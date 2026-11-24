@@ -1,0 +1,115 @@
+(() => {
+ const D=window.NoemaData,M=window.NoemaModel;
+ const titles={overview:'比较期间变化',products:'核查商品差异',stores:'核对门店差异',trend:'查看每日趋势',records:'核对销售记录',inventory:'核查库存历史',returns:'核对退货影响',channels:'核对渠道差异',refunds:'核对退款变化',costParts:'核对成本分项',departments:'比较部门成本',movements:'核对人员流动',staffing:'查看人员配置事实',performance:'查看绩效分布',employeeDetails:'查看员工明细',criteria:'确认标准与评估',conflict:'核对结果差异'};
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ function parse(w,text,base){
+  const conditions=M.fromText(w,text,base||M.defaults(w));let intent='overview';
+  if(/2030|2027|2028|未覆盖/.test(text))intent='gap';
+  else if(/无记录|没有记录|不存在|9999/.test(text))intent='empty';
+  else if(/查询失败|连接失败|服务失败/.test(text))intent='error';
+  else if(/矛盾|冲突/.test(text))intent='conflict';
+  else if(/随便|没有目标|扫全部/.test(text))intent='purpose';
+  else if(w==='hr'){
+   if(/姓名|员工明细|个人薪资|薪资明细|工资明细|员工信息/.test(text))intent='employeeDetails';
+   else if(/绩效分布/.test(text))intent='performance';
+   else if(/配置|合理/.test(text))intent='staffing';
+   else if(/流动|调动|组织调整/.test(text))intent='movements';
+   else if(/分项|成本构成|奖金/.test(text))intent='costParts';
+   else if(/哪个部门|按部门|部门成本/.test(text))intent='departments';
+   else if(!/成本|人数|薪资|费用|比较|变化/.test(text))intent='purpose';
+  } else if(/库存/.test(text))intent=w==='retail'?'inventory':'unsupported';
+  else if(/退货/.test(text))intent='returns';
+  else if(/退款/.test(text))intent='refunds';
+  else if(/按商品|哪些商品|哪个商品|商品差异|商品变化|商品排名/.test(text))intent='products';
+  else if(/按门店|哪些门店|门店差异/.test(text))intent='stores';
+  else if(/按渠道|哪些渠道|渠道差异/.test(text))intent='channels';
+  else if(/日趋势|每天|每日/.test(text))intent='trend';
+  else if(/销售记录|交易记录|销售明细/.test(text))intent='records';
+  else if(/利润|毛利|到账|预测|可售/.test(text))intent='unsupported';
+  else if(!/销售|支付|变化|下降|比较|净额|金额/.test(text))intent='purpose';
+  if(intent==='returns')conditions.metric='退货冲减';
+  if(intent==='refunds')conditions.metric='退款金额';
+  if(w==='hr'&&/成本/.test(text))conditions.metric='综合人力成本';
+  if(intent==='inventory')conditions.inventoryStart='';
+  if(intent==='overview'&&/20\d{2}[-年]\d{1,2}/.test(text)&&!/比较|对比|变化|下降|为什么/.test(text)&&[...text.matchAll(/20\d{2}[-年]\d{1,2}/g)].length===1)conditions.compare='';
+  const stores=[...text.matchAll(/11(?:09|10)/g)].map(x=>x[0]);
+  if(stores.length>1)conditions.stores=[...new Set(stores)];
+  const days=[...text.matchAll(/(20\d{2}-\d{2}-\d{2})/g)].map(x=>x[1]);
+  if(days.length>1){conditions.start=days[0];conditions.end=days[1];conditions.period=days[0].slice(0,7);conditions.compare='';}
+  if(/从高到低|下降最多|降幅最大/.test(text))conditions.sort=/下降|降幅/.test(text)?'delta':'descending';
+  const n=text.match(/前\s*(\d+)\s*[个项名]?/);if(n)conditions.topN=Number(n[1]);
+  return {intent,conditions,title:titles[intent]||text.slice(0,24),text};
+ }
+ function run(w,plan){
+  const c=clone(plan.conditions);let kind=plan.intent;
+  const map={products:['overview','products'],stores:['overview','stores'],channels:['overview','default'],trend:['overview','trend'],records:['overview','records'],returns:['overview','products'],refunds:['overview','default'],costParts:['overview','default'],departments:['overview','records'],movements:['movements','departments'],staffing:['staffing','departments'],performance:['performance','default']};
+  if(c.start&&c.end&&c.start>c.end)return {...M.query(w,c,'unsupported'),message:'开始日期晚于结束日期，请调整后查询。'};
+  if(c.start&&c.end&&(!M.acceptedMonths(w).includes(c.start.slice(0,7))||!M.acceptedMonths(w).includes(c.end.slice(0,7))))return M.query(w,c,'gap');
+  // 日期与多门店筛选在同一集中样例上计算，完成后还原，避免其他查询继承临时过滤。
+  let backup;
+  if(w==='retail'&&(c.stores?.length||c.start)){
+   backup=D.retail;D.retail=backup.filter(x=>(!c.stores?.length||c.stores.includes(x.store))&&(!c.start||x.date>=c.start)&&(!c.end||x.date<=c.end));if(c.stores?.length)c.scope='all';
+  }
+  let r;
+  try {r=M.query(w,c,...(map[kind]||[kind==='employeeDetails'?'overview':kind,'default']));}
+  finally {if(backup)D.retail=backup;}
+  r.intent=kind;r.conditions=c;r.source=M.env(w).version;
+  if(r.status==='empty'){r.insight=r.message;r.title='当前范围没有匹配记录';r.status='empty';return r;}
+  if(r.status!=='ok')return r;
+  r.kpis=r.kpis.slice(0,kind==='inventory'||kind==='performance'?4:!c.compare?1:3);
+  if(c.stores?.length)r.scopeLabel=c.stores.map(x=>'门店 '+x).join('、');
+  if(kind==='overview'){
+   const a=r.kpis[0],b=r.kpis[1],delta=r.kpis[2];
+   r.columns=[['name','指标'],['current',c.period],...(c.compare?[['previous',c.compare],['delta','差额'],['rate','变化率']]:[])];
+   const numeric=v=>Number(String(v).replace(/[, 人]/g,''))*(/人数|记录数|订单数/.test(c.metric)?1:100);
+   const current=numeric(a.value),previous=c.compare?numeric(b.value):null;
+   r.rows=[{name:c.metric,current:a.value,previous:c.compare?b.value:'—',delta:c.compare?delta.value:'—',rate:c.compare?delta.detail:'—',sortValue:current,deltaValue:previous===null?0:current-previous,file:w==='retail'?'零售样例销售记录.csv':w==='hr'?'人资样例部门期间聚合.csv':'电商样例期间汇总.csv',sourceLines:sourceLines(w,c),line:2}];
+   r.chart=[{label:c.metric,current,previous}];
+   if(w==='hr'&&/人数/.test(plan.text||'')){const people=D.hr.filter(x=>x.month===c.period&&(c.scope==='all'||x.department===c.scope));r.kpis.push({label:'本期月末人数',value:M.sum(people,'headcount')+' 人'});}
+  }
+  if(kind==='employeeDetails'){
+   const employees=D.employees.filter(x=>x.month===c.period&&(c.scope==='all'||x.department===c.scope));
+   r.title='员工明细';r.columns=[['name','姓名'],['department','部门'],['position','岗位'],['base','固定薪资'],['bonus','绩效奖金'],['employer','企业承担费用'],['grade','绩效等级']];
+   r.rows=employees.map(x=>({...x,base:M.money(x.base),bonus:M.money(x.bonus),employer:M.money(x.employer),sortValue:x.base+x.bonus+x.employer,file:'人资样例员工月度明细.csv'}));
+   r.chart=[];r.kpis=[{label:'匹配员工',value:employees.length+' 人'},{label:'统计月份',value:c.period}];r.insight=`当前范围共有 ${employees.length} 名样例员工。姓名、岗位、薪资分项和绩效均可在授权空间内查看。`;
+  }
+  if(kind==='performance'){
+   const employees=D.employees.filter(x=>x.month===c.period&&(c.scope==='all'||x.department===c.scope));
+   r.rows=['超出预期','达到预期','部分达到','待改善'].map((name,i)=>{const count=employees.filter(x=>x.grade===name).length;return {name,count,rate:(count/Math.max(1,employees.length)*100).toFixed(1)+'%',sortValue:count,line:i+2,file:'人资样例员工月度明细.csv',sourceLines:employees.filter(x=>x.grade===name).map(x=>x.line)};});
+   r.chart=r.rows.map(x=>({label:x.name,current:x.count,previous:null}));
+  }
+  if(kind==='criteria'){
+   const facts=run(w,{...plan,intent:'overview'});const n=plan.criteria?.threshold===null?NaN:Number(plan.criteria?.threshold);const current=Number(facts.kpis[0].value.replaceAll(',','')),previous=Number(facts.kpis[1]?.value.replaceAll(',',''));const rate=previous>0?(current-previous)/previous*100:null;
+   r={...facts,intent:kind,title:'人员配置评估 · 本轮确认标准',criteria:plan.criteria};
+   r.insight=Number.isFinite(n)&&rate!==null?`按本轮确认的“人均成本变动超过 ${n}% 需复核”标准，在人数保持一致的样例范围，成本变动 ${rate.toFixed(2)}%，${Math.abs(rate)>n?'需要进一步复核':'未超过该参考范围'}。这不能单独证明人员配置不合理。`:'已记录本轮确认标准；当前规则不足以直接计算达标与否，需结合业务量、岗位目标和已查事实继续核对。';
+   r.notes.unshift('本轮确认标准：'+plan.criteria.text+'。这是本轮讨论形成的参考，不自动成为企业统一制度。');
+  }
+  if(c.sort==='delta')r.rows.sort((a,b)=>(a.deltaValue||0)-(b.deltaValue||0));
+  if(c.sort==='descending')r.rows.sort((a,b)=>(b.sortValue||0)-(a.sortValue||0));
+  if(c.topN){r.fullRows=r.rows;r.rows=r.rows.slice(0,c.topN);r.notes.push(`本次展示前 ${c.topN} 项；整体金额仍按完整确认范围计算，下载保留完整查询数据。`);}
+  if(!r.rows.length){r.status='empty';r.kpis=[];r.chart=[];r.insight='当前确认范围没有匹配记录；不能将其解释为金额为零或业务没有发生。';}
+  r.notes=r.notes.filter(x=>!x.includes('没有获批')&&!x.includes('未配置许可')&&!x.includes('全部候选'));
+  return r;
+ }
+ function sourceLines(w,c){const source=w==='retail'?D.retail:w==='hr'?D.hr:D.ecommerce;return source.filter(x=>[c.period,c.compare].filter(Boolean).some(m=>(x.date||x.month).startsWith(m))&&(c.scope==='all'||(x.store||x.department||x.channel)===c.scope)).map(x=>x.line);}
+ function suggestions(w,layer){
+  const r=layer.versions.at(-1)?.result;if(!r||layer.status==='stale')return [];
+  const kind=layer.intent;
+  if(w==='hr'){
+   if(kind==='staffing')return [{intent:'criteria',title:'讨论本轮判断标准',reason:'人员与流动事实已展示，下一步需要由你选择或修改判断依据。'}];
+   if(kind==='costParts'){
+    const largest=[...r.rows].sort((a,b)=>Math.abs(b.deltaValue||0)-Math.abs(a.deltaValue||0))[0];
+    return [{intent:'departments',title:'看成本变化集中在哪些部门',reason:`${largest?.name||'成本分项'}是当前可核对的变化线索，可继续查看其组织分布。`},{intent:'movements',title:'核对期间人员流动',reason:'月末人数一致不能排除期间入职、离职或调动。'}];
+   }
+   return [{intent:'costParts',title:'核对成本分项',reason:'先区分固定薪资、奖金与企业承担费用，避免将总额变化直接归因于人数。'},{intent:'movements',title:'核对人员与组织变化',reason:'结合有效月份和历史组织归属，核对人数持平期间是否有流动。'}].filter(x=>x.intent!==kind);
+  }
+  if(kind==='inventory')return [{intent:'records',title:'返回核对相关销售记录',reason:'库存历史不能说明当前可售余额，可以继续对照已确认范围内的销售证据。'}];
+  if(kind==='products'){
+   const biggest=[...r.rows].sort((a,b)=>(a.deltaValue||0)-(b.deltaValue||0))[0];
+   return [{intent:w==='retail'?'inventory':'refunds',title:w==='retail'?'核查重点商品的库存历史':'核对重点商品的退款变化',reason:`${biggest?.name||'当前商品'}的差额值得进一步核对；记录关联不等于因果。`,product:biggest?.product||biggest?.name},{intent:w==='retail'?'returns':'channels',title:w==='retail'?'核对退货变化的影响':'查看渠道分布',reason:'另一个可行方向是检查变化构成，是否继续由你决定。'}];
+  }
+  return [{intent:'products',title:'看下降集中在哪些商品',reason:'总额只能说明变化幅度，商品对比可以帮助定位值得继续核查的范围。'},{intent:w==='retail'?'returns':'refunds',title:w==='retail'?'核对销售与退货构成':'核对支付与退款构成',reason:'先拆清金额口径，有助于区分销售减少与冲减变化。'}].filter(x=>x.intent!==kind);
+ }
+ const key=(intent,c)=>JSON.stringify([intent,Object.fromEntries(Object.entries(c).filter(([k,v])=>!['sort','topN'].includes(k)&&v!==undefined&&v!==''&&(!Array.isArray(v)||v.length)).map(([k,v])=>[k,Array.isArray(v)?[...v].sort():v]).sort(([a],[b])=>a.localeCompare(b)))]);
+ window.NoemaEngine={parse,run,suggestions,key,titles,sourceLines,clone};
+})();

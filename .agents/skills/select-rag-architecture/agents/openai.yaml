@@ -1,0 +1,4 @@
+interface:
+  display_name: "知识检索选型与构建"
+  short_description: "根据业务目标和数据特点选择检索架构，比较效果并衔接最小可运行构建"
+  default_prompt: "使用 $select-rag-architecture，结合当前业务需求、代表问题和指定数据，推荐有依据的检索架构，设计最小验证，并在本次授权范围内完成构建与交接。"

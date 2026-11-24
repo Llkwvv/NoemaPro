@@ -1,0 +1,132 @@
+services:
+  sales-db:
+    image: ${POSTGRES_IMAGE}
+    environment:
+      POSTGRES_DB: sales_ops
+      POSTGRES_USER: prep_admin
+      POSTGRES_PASSWORD_FILE: /run/secrets/sales_admin
+      TZ: UTC
+    ports: ["127.0.0.1:${SALES_PORT}:5432"]
+    volumes:
+      - sales-data:/var/lib/postgresql/data
+    secrets: [sales_admin]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U prep_admin -d sales_ops"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [prep]
+    restart: unless-stopped
+  hr-db:
+    image: ${MYSQL_IMAGE}
+    command: ["--character-set-server=utf8mb4", "--collation-server=utf8mb4_0900_ai_ci", "--local-infile=ON", "--default-time-zone=+00:00"]
+    environment:
+      MYSQL_DATABASE: hr_ops
+      MYSQL_ROOT_PASSWORD_FILE: /run/secrets/hr_admin
+      MYSQL_USER: prep_loader
+      MYSQL_PASSWORD_FILE: /run/secrets/hr_loader
+      TZ: UTC
+    ports: ["127.0.0.1:${HR_PORT}:3306"]
+    volumes:
+      - hr-data:/var/lib/mysql
+    secrets: [hr_admin, hr_loader]
+    healthcheck:
+      test: [CMD-SHELL, "MYSQL_PWD=$$(cat /run/secrets/hr_loader) mysql --protocol=TCP -h127.0.0.1 -uprep_loader -Dhr_ops -Nse 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+    networks: [prep]
+    restart: unless-stopped
+  hive-meta-db:
+    image: ${POSTGRES_IMAGE}
+    environment:
+      POSTGRES_DB: hive_meta
+      POSTGRES_USER: hive_meta
+      POSTGRES_PASSWORD_FILE: /run/secrets/meta_admin
+      TZ: UTC
+    volumes:
+      - meta-data:/var/lib/postgresql/data
+    secrets: [meta_admin]
+    healthcheck:
+      test: [CMD-SHELL, "pg_isready -U hive_meta -d hive_meta"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    networks: [prep]
+    restart: unless-stopped
+  hive-metastore:
+    image: ${HIVE_IMAGE}
+    user: "0:0"
+    entrypoint: [bash, /prep-entrypoint.sh]
+    depends_on:
+      hive-meta-db: {condition: service_healthy}
+    environment:
+      SERVICE_NAME: metastore
+      DB_DRIVER: postgres
+      HIVE_CUSTOM_CONF_DIR: /prep-conf
+      SERVICE_OPTS: "-Xmx768m"
+      PREP_STORAGE_UID: "${HOST_UID}"
+      PREP_STORAGE_GID: "${HOST_GID}"
+      TZ: UTC
+    group_add: ["${HOST_GID}"]
+    volumes:
+      - ./hive/entrypoint.sh:/prep-entrypoint.sh:ro
+      - ${PROFILE_DIR}/warehouse:/opt/hive/data/warehouse
+      - ${PROFILE_DIR}/hive/metastore:/prep-conf:ro
+      - ${DEPS_DIR}/postgresql.jar:/opt/hive/lib/postgresql.jar:ro
+    healthcheck:
+      test: [CMD-SHELL, "bash -c 'echo > /dev/tcp/127.0.0.1/9083'"]
+      interval: 10s
+      timeout: 5s
+      retries: 40
+    networks: [prep]
+    restart: unless-stopped
+  hiveserver2:
+    image: ${HIVE_IMAGE}
+    user: "0:0"
+    entrypoint: [bash, /prep-entrypoint.sh]
+    depends_on:
+      hive-metastore: {condition: service_healthy}
+    environment:
+      SERVICE_NAME: hiveserver2
+      IS_RESUME: "true"
+      HIVE_CUSTOM_CONF_DIR: /prep-conf
+      SERVICE_OPTS: "-Xmx2G"
+      PREP_STORAGE_UID: "${HOST_UID}"
+      PREP_STORAGE_GID: "${HOST_GID}"
+      TZ: UTC
+    group_add: ["${HOST_GID}"]
+    ports: ["127.0.0.1:${HIVE_PORT}:10000"]
+    volumes:
+      - ./hive/entrypoint.sh:/prep-entrypoint.sh:ro
+      - ${PROFILE_DIR}/warehouse:/opt/hive/data/warehouse
+      - ${PROFILE_DIR}/hive/server:/prep-conf:ro
+      - ${PROFILE_DIR}/secrets/hive-users.properties:/prep-auth/users.properties:ro
+      - ${PROFILE_DIR}/secrets/hive-admin:/prep-auth/admin-password:ro
+      - ${PROFILE_DIR}/secrets/hive-loader:/prep-auth/loader-password:ro
+      - ${PROFILE_DIR}/secrets/hive-reader:/prep-auth/reader-password:ro
+      - ${DEPS_DIR}/postgresql.jar:/opt/hive/lib/postgresql.jar:ro
+      - ${DEPS_DIR}/noema-hive-auth.jar:/opt/hive/lib/noema-hive-auth.jar:ro
+    healthcheck:
+      test: [CMD-SHELL, "bash -c 'echo > /dev/tcp/127.0.0.1/10000'"]
+      interval: 10s
+      timeout: 5s
+      retries: 60
+    networks: [prep]
+    restart: unless-stopped
+networks:
+  prep:
+    driver: bridge
+volumes:
+  sales-data:
+  hr-data:
+  meta-data:
+secrets:
+  sales_admin:
+    file: ${PROFILE_DIR}/secrets/sales-admin
+  hr_admin:
+    file: ${PROFILE_DIR}/secrets/hr-admin
+  hr_loader:
+    file: ${PROFILE_DIR}/secrets/hr-loader
+  meta_admin:
+    file: ${PROFILE_DIR}/secrets/meta-admin

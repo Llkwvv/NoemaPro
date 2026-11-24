@@ -1,0 +1,11 @@
+[Unit]
+Description=Noema 每日02:00处理前一上海业务日 (%i)
+
+[Timer]
+OnCalendar=*-*-* 02:00:00 Asia/Shanghai
+Persistent=true
+AccuracySec=1min
+Unit=noema-data-prep@%i.service
+
+[Install]
+WantedBy=timers.target

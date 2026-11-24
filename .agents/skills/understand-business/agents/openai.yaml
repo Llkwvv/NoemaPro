@@ -1,0 +1,4 @@
+interface:
+  display_name: "业务理解与追问"
+  short_description: "结合现有资料引导 FDE 理解业务，通过逐轮追问独立生成供 Playground 读取的索引与业务资料"
+  default_prompt: "请使用 $understand-business，结合现有业务资料和初步想法，和我逐步理解业务，最后整理供后续 Playground 读取的资料索引与关联文件。"

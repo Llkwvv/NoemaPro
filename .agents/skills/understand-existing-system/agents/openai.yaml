@@ -1,0 +1,4 @@
+interface:
+  display_name: "现有业务系统梳理"
+  short_description: "基于源码梳理已有业务系统，沉淀独立参考资料与按需读取入口"
+  default_prompt: "使用 $understand-existing-system，结合当前项目相关源码和已有资料，与我逐步梳理现有业务系统，沉淀独立参考资料，并在项目 AGENTS.md 中登记按需读取入口。"

@@ -1,0 +1,10 @@
+[Unit]
+Description=Noema 数据准备日批 (%i)
+
+[Service]
+Type=oneshot
+WorkingDirectory=@WORKSPACE@
+ExecStart="@PYTHON@" "@WORKSPACE@/data-prep/scripts/prep.py" daily --profile %i --work-dir "@WORKDIR@"
+TimeoutStartSec=infinity
+UMask=0027
+NoNewPrivileges=true

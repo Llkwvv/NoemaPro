@@ -1,0 +1,63 @@
+# 敏感凭证（绝不入库）
+.env
+.env.local
+.env.development
+.credentials.yaml
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.venv/
+backend/.venv
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+
+# 本地开发 SQLite 数据库
+backend/*.db
+
+# 测试/运行产物（Vanna RunSqlTool 写 CSV、pytest 日志）
+query_results_*.csv
+pytest_run.log
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# MCP 配置（含 API key）
+.mcp.json
+
+# gstack SOURCE 树（含 78M browser binary + 963M node_modules，不进 git）
+.gstack-src/
+.gstack/backend/data/hive/
+backend/data/verify_*.json
+
+# 企业问数案例：原始业务数据、交付参考及可再生产物不进入 Git
+/cases/DataAgentCase/Raw/
+/cases/DataAgentCase/FDE-B-lkw/
+/cases/DataAgentCase/demo-assets/
+/cases/DataAgentCase/**/.runtime/
+/cases/DataAgentCase/**/screenshots/
+/cases/DataAgentCase/**/*.env
+/cases/DataAgentCase/**/.env*
+/cases/DataAgentCase/**/*.keytab
+/cases/DataAgentCase/**/*.pem
+/cases/DataAgentCase/**/*.key
+
+# 开发前数据准备：输入包和本机核验产物可由原交接包重建
+/开发前数据准备交接包.zip
+/docs/*.zip
+/.runtime/data-prep/
+
+# 可由看板数据及模板重新生成的页面
+/Noema/docs/02_requirement-playground/index.html
+/.codex/maintenance/

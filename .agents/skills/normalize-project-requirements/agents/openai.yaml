@@ -1,4 +1,4 @@
 interface:
   display_name: "项目需求资料规范化"
-  short_description: "将客户需求、业务约定和沟通记录统一整理为需求上下文，建立可追溯索引"
-  default_prompt: "使用 $normalize-project-requirements 筛选我指定文件夹中的客户需求、业务约定和沟通记录，统一整理到 docs/01_normalize-project-requirements/，并创建或补充当前项目的 AGENTS.md。"
+  short_description: "选择业务理解或 Raw 需求资料，统一规范化并建立可追溯索引"
+  default_prompt: "使用 $normalize-project-requirements 整理当前项目需求资料。未明确指定来源时检查 docs/01_business-understanding/ 和实际 Raw/ 的有效需求正文，仅一方有内容就直接使用；两方均有内容且未明确选用来源时先确定来源。将选定来源统一整理到 docs/01_normalize-project-requirements/，并创建或补充当前项目的 AGENTS.md，保留原始资料和确认状态。"

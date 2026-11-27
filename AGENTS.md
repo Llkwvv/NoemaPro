@@ -9,6 +9,7 @@
 
 ## 背景依据
 
+- 新版业务讨论及后续 Playground 入口：[统一业务理解索引](Noema/docs/01_business-understanding/index.md)，FDE 合并理解稿，待人工校验，非客户确认或正式产品规格；下方旧索引作为原始依据与历史追溯保留。
 - 需求资料入口：[需求上下文索引](Noema/docs/01_normalize-project-requirements/index.md)。为需求看板或产品讨论查业务事实、口径或历史决定且当前依据不足时，从索引定位相关条目，必要时回到 Raw 原文；不要求每次通读。
 - 一期需求看板入口：[痛点、拟做功能与预期效果](Noema/docs/02_requirement-playground/index.html)；内容及来源定位维护在同目录 `board-data.json`，页面由 `.agents/skills/review-project-requirements/scripts/build_board.py` 生成。看板用于核对需求，不代表业务已批准或功能已实现，也不直接决定产品菜单与页面。
 - 原型设计及待确认项见 `Noema/docs/03_prototype-design/design.md`；唯一可点击原型在 `Noema/docs/04_frontend-prototype/`，启动与体验入口见其 `README.md`。它使用模拟数据，不是正式产品实现。

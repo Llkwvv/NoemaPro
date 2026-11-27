@@ -4,8 +4,6 @@
 
 **新建默认使用多页面 HTML、共享 CSS 和必要的原生 JavaScript。** 无需先创建 React 工程、安装组件库或执行 npm 构建。实现方式服务于本轮体验，不代表正式产品的技术选型；已有原型沿用其技术栈。
 
-本文目录及启动命令使用的“工作区根目录”应先按 [目录与产物约定](references/output-contract.md) 解析：已有独立开发项目时，01—04 及启动命令均归该项目；外层的 Raw 与共享 Skills 保持原位。下方单层示例用于尚未建立独立开发项目的任务，不能覆盖已明确的项目边界。
-
 ## 1. 准备环境
 
 | 项目 | 要求 | 用途 |
@@ -18,7 +16,7 @@
 
 ## 2. 把 Skill 放进自己的项目
 
-安装或分享时使用完整的 `build-frontend-prototype` 文件夹，保留内部目录和许可证。复制到容纳需求资料的工作区根目录。该目录与后续前端工程根目录不同：
+安装或分享时使用完整的 `build-frontend-prototype` 文件夹，保留内部目录和许可证。安装到实际工作区的 `.agents/skills/`（已有可加载副本时沿用）。Skill 安装位置、产物归属根目录与前端工程根目录相互独立。本文 `docs/` 路径及启动命令均按 [目录与产物约定](references/output-contract.md) 解析：明确用户或项目约定优先，否则开发项目根目录，再否则当前工作区。下图仅为安装位置与产物归属重合的单层示例；双层项目不因此在外层另建产物或复制 Skills：
 
 ```text
 工作区根目录/
@@ -33,7 +31,7 @@
 └── docs/
     ├── 01_normalize-project-requirements/ # 已有需求资料
     ├── 02_requirement-playground/         # 已有需求看板
-    ├── 03_prototype-design/               # 沟通目标、体验设计与验看记录
+    ├── 03_prototype-design/               # 体验设计、AI 审核报告、完整操作手册与人工确认清单
     └── 04_frontend-prototype/             # 可点击的演示载体，直接放源码
 ```
 
@@ -49,7 +47,7 @@
 
 ## 3. 用沟通目标与呈现意图启动原型
 
-准备需求资料后，在工作区根目录发出：
+准备需求资料后，在能加载该 Skill 的会话中发出：
 
 ```text
 使用 $build-frontend-prototype。
@@ -64,7 +62,8 @@
 让客户从业务场景、信息主次和结果呈现中看懂解决什么问题、对应什么需求；
 避免黑话和空泛口号，不把这一设计要求机械地做成页面说明、按钮或对话。
 新建默认采用 HTML、共享 CSS 和必要 JavaScript；具体交互确实需要框架时再说明理由。
-按约定把设计与验看记录放在 docs/03_prototype-design/，
+按约定把设计、AI 审核报告、完整操作手册和人工确认清单放在 docs/03_prototype-design/，
+验收手册 acceptance-guide.md 逐项写明前置条件、真实入口/按钮、操作步骤、逐步预期结果、独立业务合格标准及不合格情形、整体判定条件、重置要求和反馈位置；每步同一行提供预期结果、一个业务合格标准及一组合格/不合格/待确认判定，跨步骤标准拆入各步骤，不另设合并判定行，路径末尾复核业务充分性，人工栏按需填写；AI 实际执行可客观验证的全部步骤，修复并复验，记录 verification.md；用户只需确认 review-decisions.md 中的业务判断及必要未验证项；
 把演示源码放在 docs/04_frontend-prototype/，并完成必要的运行和场景验看。
 需求资料位置：填写自己的相对路径。
 希望呈现的方式或演示重点：填写已有想法或参考；尚无明确想法时请结合需求提出具体方向。
@@ -76,7 +75,7 @@
 
 让 Codex 按整体设计在 `docs/04_frontend-prototype/` 直接生成 `index.html`、按职责组织的业务页面、共享样式和脚本。内部示例见[目录与产物约定](references/output-contract.md)。默认无需脚手架初始化，不预建 `src/`、`package.json` 或构建配置。
 
-页面生成后，从**工作区根目录**启动已有的静态服务器。例如，本机已有 Python 3 时：
+页面生成后，从**产物归属根目录**启动已有的静态服务器。例如，本机已有 Python 3 时：
 
 ```sh
 python3 -m http.server 5198 --bind 127.0.0.1 --directory docs/04_frontend-prototype
@@ -88,7 +87,7 @@ python3 -m http.server 5198 --bind 127.0.0.1 --directory docs/04_frontend-protot
 
 ## 5. 分享与再次运行
 
-一起提供 03 设计记录和 04 原型目录。默认保留 HTML、共享 CSS/JavaScript、实际用到的资源和 `README.md`；README 写明运行目录、已验证的启动方式、体验顺序、模拟内容与重置方式。接收方按同一说明启动静态预览即可，无需 `npm ci`。
+一起提供 03 的 design.md、verification.md、acceptance-guide.md、review-decisions.md 和 04 原型目录。默认保留 HTML、共享 CSS/JavaScript、实际用到的资源和 `README.md`；README 写明运行目录、已验证的启动方式、体验顺序、模拟内容与重置方式，并链接完整操作手册、AI 审核报告与人工确认清单。按 [验收操作手册模板](references/acceptance-guide-template.md) 维护实际操作路径及独立合格标准；操作通过和业务认可分开，用户未确认不标业务通过，手册不替代实际审核报告；已通过客观检查无需人工重复，按 [人工确认清单模板](references/review-decisions-template.md) 提炼业务问题。接收方按同一说明启动静态预览即可，无需 `npm ci`。
 
 只在实际引入依赖时，才同时提供 `package.json`、相应锁文件和运行配置。产生依赖、构建输出或测试文件前配置忽略规则；`node_modules/`、`dist/`、缓存、录屏和浏览器 profile 不作为原型源码交付。
 
@@ -100,7 +99,7 @@ python3 -m http.server 5198 --bind 127.0.0.1 --directory docs/04_frontend-protot
 
 ### React 与 shadcn/ui
 
-仅用于还没有原型源码、且已经选定此路线的新项目。在工作区根目录执行；`04_frontend-prototype` 直接作为工程根目录，不再改为业务名称或嵌套一层应用：
+仅用于还没有原型源码、且已经选定此路线的新项目。在产物归属根目录执行；`04_frontend-prototype` 直接作为工程根目录，不再改为业务名称或嵌套一层应用：
 
 ```sh
 node -e "require('node:fs').mkdirSync('docs', { recursive: true })"
@@ -120,7 +119,7 @@ npm run dev -- --host 127.0.0.1
 
 打开终端给出的本地地址，通常为 `http://127.0.0.1:5173`；端口占用时以实际输出为准。按 `Ctrl+C` 停止服务。刚初始化的工程只是脚手架，具体业务页面仍由工作流设计与实现。
 
-以后从工作区根目录启动时，先执行 `cd docs/04_frontend-prototype`，再运行 npm 命令；从该工程目录返回工作区根目录使用 `cd ../..`。03 设计记录始终位于同一产物归属根目录的 `docs/03_prototype-design/`，不在前端工程里再建一套 `docs/prototype/`。
+以后从产物归属根目录启动时，先执行 `cd docs/04_frontend-prototype`，再运行 npm 命令；从该工程目录返回产物归属根目录使用 `cd ../..`。03 设计记录始终位于同一归属根目录的 `docs/03_prototype-design/`，不在前端工程里再建一套 `docs/prototype/`。
 
 不要在已有工程上重复创建同名目录或使用 `--force` 覆盖配置。已有 React/Vite 工程如需加入 shadcn/ui，让 Codex 按[官方现有工程安装说明](https://ui.shadcn.com/docs/installation/vite)检查其 Tailwind、别名和组件配置后增量接入。
 
@@ -135,7 +134,7 @@ npm run preview -- --host 127.0.0.1
 
 `build` 包含 TypeScript 构建检查；`preview` 用于本地检查构建产物，以终端输出地址为准。这不是公网发布。
 
-分享原型时同时提供 03 设计记录与 04 工程；工程保留 `README.md`、`package.json`、`package-lock.json` 和源码。接收方在 `docs/04_frontend-prototype/` 目录执行：
+分享原型时同时提供 03 设计记录、AI 审核报告、完整操作手册、人工确认清单与 04 工程；工程保留 `README.md`、`package.json`、`package-lock.json` 和源码。接收方在 `docs/04_frontend-prototype/` 目录执行：
 
 ```sh
 npm ci
@@ -150,7 +149,7 @@ npm run dev -- --host 127.0.0.1
 
 已有 Ant Design 工程直接沿用。新建原型只有在选定体验确实需要复杂表格、表单等现成能力，或用户明确指定时，才选择该路线；不能仅因企业系统里有表格就默认引入。此时不需要执行上面的 shadcn 初始化。
 
-官方 Vite 路线的基本命令如下，从工作区根目录执行，同样遵守 04 工程目录约定。此分支仅依据官方说明提供，本次未对其做完整安装与 UI 验收：
+官方 Vite 路线的基本命令如下，从产物归属根目录执行，同样遵守 04 工程目录约定。此分支仅依据官方说明提供，本次未对其做完整安装与 UI 验收：
 
 ```sh
 node -e "require('node:fs').mkdirSync('docs', { recursive: true })"

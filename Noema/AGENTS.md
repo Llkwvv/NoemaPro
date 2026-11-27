@@ -53,6 +53,7 @@ Noema/
 
 ## 需求与原型入口
 
+- [新版业务理解索引](docs/01_business-understanding/index.md)：基于 Q01～Q13 的 FDE 独立业务理解草案，不等于客户确认；尚未完成旧版覆盖性审查与合并，不能替代下方既有需求入口或当前正式开发规则。后续合并及 FDE 校验后，制作 Playground 时按此索引定位相关正文并保留待确认事项；本轮不进入其他阶段。
 - [需求上下文索引](docs/01_normalize-project-requirements/index.md)定位三类需求资料；原件位于 `../Raw/confirmed-requirements/`，原资料 ZIP 仍保留在 `../docs/`。
 - [需求看板](docs/02_requirement-playground/index.html)的内容与来源定位维护在同目录 `board-data.json`；页面为生成产物。外层工作区中的 `.agents/skills/review-project-requirements/scripts/build_board.py` 是生成入口，从外层执行时输入／输出路径需以 `Noema/docs/` 开头。
 - [原型设计与当前决定](docs/03_prototype-design/design.md#current-decisions)、[原型验看记录](docs/03_prototype-design/verification.md)、[原型启动及操作说明](docs/04_frontend-prototype/README.md)分别承载设计、真实检查与体验方法。后续原型更新沿用这个唯一工程。

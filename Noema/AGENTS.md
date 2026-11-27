@@ -53,8 +53,8 @@ Noema/
 
 ## 需求与原型入口
 
-- [统一业务理解索引](docs/01_business-understanding/index.md)：Q01～Q13、M00～M10 与有效旧需求合并的 FDE 理解稿，待人工校验，不等于客户确认、PRD、正式规格或一期承诺。新版业务讨论及后续 Playground 按此索引读取主题、替代关系和待核实项；保留下列原始需求及原型入口，正式开发仍以经确认的 PRD／Spec／Feature Map 为准。
-- [需求上下文索引](docs/01_normalize-project-requirements/index.md)定位三类需求资料；原件位于 `../Raw/confirmed-requirements/`，原资料 ZIP 仍保留在 `../docs/`。
+- [统一业务理解索引](docs/01_business-understanding/index.md)：Q01～Q13、M00～M10 与有效旧需求合并的独立 FDE 理解稿，待人工校验，不等于客户确认、PRD、正式规格或一期承诺。新版业务讨论及后续规范化直接按此索引读取主题、替代关系和待核实项；正式开发仍以经确认的 PRD／Spec／Feature Map 为准。
+- [需求上下文索引](docs/01_normalize-project-requirements/index.md) 为规范化产物入口，当前保留旧版供现有看板与原型回查；新版规范化另行执行。旧版独立[历史归档索引](docs/archive/legacy-requirements/index.md)保留全部历史编号、确认状态、来源及固定 Git 版本，仅作历史证据，不作为新版当前业务规则。Raw 原件位于 `../Raw/confirmed-requirements/`；历史 ZIP 路径见归档，未随当前 Git 树提供。
 - [需求看板](docs/02_requirement-playground/index.html)的内容与来源定位维护在同目录 `board-data.json`；页面为生成产物。外层工作区中的 `.agents/skills/review-project-requirements/scripts/build_board.py` 是生成入口，从外层执行时输入／输出路径需以 `Noema/docs/` 开头。
 - [原型设计与当前决定](docs/03_prototype-design/design.md#current-decisions)、[原型验看记录](docs/03_prototype-design/verification.md)、[原型启动及操作说明](docs/04_frontend-prototype/README.md)分别承载设计、真实检查与体验方法。后续原型更新沿用这个唯一工程。
 - 01—04 派生产物及正式 PRD／Spec 均属于本项目 `docs/`；不得因 Skills 位于外层工作区而在外层另建同用途文档。

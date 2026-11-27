@@ -2,7 +2,7 @@
 id: BU-INDEX-002
 type: 业务理解索引
 origin_kind: analysis
-source: "NoemaPro 项目 FDE 对话 Q01～Q13、M00～M10；旧版规范化正文、Raw 索引、看板和原型决定（逐条来源见正文）"
+source: "NoemaPro 项目 FDE 对话 Q01～Q13、M00～M10；旧版规范化归档正文、Raw 索引、看板和原型决定（逐条来源见正文）"
 source_sha256: null
 source_date: null
 participants: [FDE, ChatGPT]
@@ -17,6 +17,12 @@ status: FDE 新旧合并业务理解稿；合并与文档检查完成后待 FDE 
 本资料包以 FDE 与 ChatGPT 的 Q01～Q13、M00～M10 以及旧版有效资料合并而成。产品方向：自助式智能数据分析平台，核心价值为自主探索与发现数据价值，主要服务业务人员和数据分析人员。支持双分析起点、人机协同、数据接入准备及数据集生命周期、八类专业分析、获准跨域联合分析、多级 AI 执行、默认拒绝与多层级授权继承、自由与项目化分析、资产协作、行业分析方案及业务验证体系。保留生产级质量目标，完整规划并重新确定阶段交付。
 
 **状态：新旧业务理解合并稿，M00～M10 总体原则已确认，待 FDE 校验。** 用于后续 Playground 的统一业务理解入口，非客户已批准需求、PRD、产品规格、一期承诺或实际验收。原件、旧规范化资料、看板、原型决定及代码保留；历史适用条件与明确替代关系见正文。
+
+## 资料独立性与历史证据边界
+
+本资料包的三份正文是完整的当前 FDE 业务理解，业务规则、行业口径、验证场景和确认状态均在本目录内陈述。阅读当前业务不要求读取规范化产物或历史资料。历史来源链接仅用于查证原文、数据观察、决策演变及替代关系，不作为补全当前规则的隐含前提。
+
+旧版规范化资料已完整归档至 [历史资料索引](../archive/legacy-requirements/index.md)（4份正文及1份索引），原 Raw 文件保留；归档前固定提交为 `1aab7ccd4ce6d679abe2f419f7c909605e6f4f64`。本目录历史旧条目链接指向归档，旧看板及原型决定的引用固定到归档前 Git 版本，不依赖后续重生成文件。现有规范化目录暂时原样保留，不能用其中旧规则替代本稿；新版规范化须以本目录为唯一直接来源另行执行。未取得的原始数据、附件及真实业务事实仍待核实。
 
 ## 正文清单及阅读路由
 
@@ -88,9 +94,9 @@ Q03 是 FDE 自由陈述并在后续按两类核心用户收敛，不记录成�
 
 ## 保留的旧版资料及追溯依据
 
-- [旧版规范化需求索引](../01_normalize-project-requirements/index.md)：旧正文、字段候选、历史沟通、缺失原引；原始依据见该索引及 [Raw 原始索引](../../../Raw/confirmed-requirements/index.md)。
-- [旧版看板数据](../02_requirement-playground/board-data.json)：14组历史梳理，原样保留，不是新版看板。
-- [原型设计及24项决定](../03_prototype-design/design.md#current-decisions)、[原型入口](../04_frontend-prototype/README.md)：原样保留，具体布局视觉留后续设计，原型不等于新版实现。
+- [旧版规范化历史归档索引](../archive/legacy-requirements/index.md)：旧正文、字段候选、历史沟通、缺失原引；原始依据见该索引及 [Raw 原始索引](../../../Raw/confirmed-requirements/index.md)。
+- [旧版看板数据](https://github.com/Llkwvv/NoemaPro/blob/1aab7ccd4ce6d679abe2f419f7c909605e6f4f64/Noema/docs/02_requirement-playground/board-data.json)：14组历史梳理，链接固定至旧版本，不是新版看板。
+- [原型设计及24项决定](https://github.com/Llkwvv/NoemaPro/blob/1aab7ccd4ce6d679abe2f419f7c909605e6f4f64/Noema/docs/03_prototype-design/design.md#current-decisions)、[原型入口](https://github.com/Llkwvv/NoemaPro/blob/1aab7ccd4ce6d679abe2f419f7c909605e6f4f64/Noema/docs/04_frontend-prototype/README.md)：固定历史版本，仅供回查；具体布局视觉留后续设计，原型不等于新版实现。
 - [独立数据准备工程说明](../../../data-prep/README.md)：与产品内自助准备分开，按需回查验证环境，不纳入产品功能直接合并。
 
 ## 后续使用

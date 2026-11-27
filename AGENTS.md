@@ -9,8 +9,8 @@
 
 ## 背景依据
 
-- 新版业务讨论及后续 Playground 入口：[统一业务理解索引](Noema/docs/01_business-understanding/index.md)，FDE 合并理解稿，待人工校验，非客户确认或正式产品规格；下方旧索引作为原始依据与历史追溯保留。
-- 需求资料入口：[需求上下文索引](Noema/docs/01_normalize-project-requirements/index.md)。为需求看板或产品讨论查业务事实、口径或历史决定且当前依据不足时，从索引定位相关条目，必要时回到 Raw 原文；不要求每次通读。
+- 新版业务讨论及后续规范化的直接来源：[统一业务理解索引](Noema/docs/01_business-understanding/index.md)，独立 FDE 合并理解稿，待人工校验，非客户确认或正式产品规格。旧规范化资料的历史依据见[历史归档索引](Noema/docs/archive/legacy-requirements/index.md)，仅用于追溯，不作为新版当前规则。
+- [需求上下文索引](Noema/docs/01_normalize-project-requirements/index.md) 是规范化产物入口；当前仍为旧版，保留供既有看板与原型查证，不替代新版业务理解。后续规范化以明确选定的来源执行，历史核对使用归档及 Raw 原文；不要求每次通读。
 - 一期需求看板入口：[痛点、拟做功能与预期效果](Noema/docs/02_requirement-playground/index.html)；内容及来源定位维护在同目录 `board-data.json`，页面由 `.agents/skills/review-project-requirements/scripts/build_board.py` 生成。看板用于核对需求，不代表业务已批准或功能已实现，也不直接决定产品菜单与页面。
 - 原型设计及待确认项见 `Noema/docs/03_prototype-design/design.md`；唯一可点击原型在 `Noema/docs/04_frontend-prototype/`，启动与体验入口见其 `README.md`。它使用模拟数据，不是正式产品实现。
 - 引用材料时保留稳定 BU 编号、确认状态及适用条件；FDE 选择、客户事实、分析假设和实际验收结果分别按来源表述。发现规格与资料冲突时，先核对明确的确认或替代关系，不按更新时间自动裁决。

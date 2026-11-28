@@ -130,7 +130,7 @@ Feature AC 明确后使用 `$project-evals` 设计本次 `evals/FNNN.json`，先
 ### 4. Architecture、Plan 与 Tasks
 
 1. 根据 confirmed PRD、Product Spec、Feature Map、Feature Spec 和已确认技术选择填写 `docs/architecture/architecture.md` 与 `AGENTS.md`；没有阻塞决策后把 Architecture 标为 `status: confirmed`。
-2. 回到 `$feature-spec-planning`，基于 Architecture 完成本次授权 Feature 的 `plan.md` 与 `tasks.md`。不按前端、后端或集成车道拆 Task，不使用 FE/BE/INT 标签；运行 `validate_feature_specs.py --feature FNNN --require-ready`，多个 Feature 重复传入 `--feature`。其余 Feature 可保留 draft 或延期状态。
+2. 完整实现方案讨论或关键技术假设未收敛时，衔接同级 `$feature-implementation-discussion`（可用时），只解决真正影响选型与重大风险的最小前置验证；普通实施测试保留在正式 Task，不预写一遍业务功能。回到 `$feature-spec-planning`，基于 Architecture 完成本次授权 Feature 的 `plan.md` 与 `tasks.md`。不按前端、后端或集成车道拆 Task，不使用 FE/BE/INT 标签；运行 `validate_feature_specs.py --feature FNNN --require-ready`，多个 Feature 重复传入 `--feature`。其余 Feature 可保留 draft 或延期状态。
 3. 本次包含业务前端时，在写页面代码前完成下方“首次前端实现前”的设计；即使已有 API、选择了组件库或未单独制作原型，也不能跳过。
 4. 在 `frontend/`、`backend/` 中创建项目真正需要的框架、manifest、入口、测试和配置。由 `$project-evals`
    复用或补齐本次行为检查，绑定用例；只在真实入口与输入存在后要求 `--require-bound` 通过。

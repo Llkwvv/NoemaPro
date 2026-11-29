@@ -1,4 +1,4 @@
 interface:
-  display_name: "逐模块页面设计工作坊"
-  short_description: "Codex 操作可视化画布，逐模块讨论、设计、增量修改与确认"
-  default_prompt: "读取整体体验设计和已确认决定，使用 OpenPencil 生成当前模块可编辑方案；由你操作画布，我查看、反馈和确认。"
+  display_name: "页面设计工作坊"
+  short_description: "高质量轻量视觉基线、按需深度设计和已有原型精细化"
+  default_prompt: "读取整体体验与已有决定，首次原型默认建立面向最终风格的 Visual Baseline，以少量代表页与共享规则支持完整可用原型；按需使用 OpenPencil，Codex 操作，我只参与必要决策。已有原型仅增量优化并实际验看。"

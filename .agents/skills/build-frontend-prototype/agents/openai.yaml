@@ -1,4 +1,4 @@
 interface:
   display_name: "用体验原型对齐需求"
   short_description: "把需求转成整体应用体验，设计页面空间、列表浏览与工作承接，用可点击原型帮助甲方对齐"
-  default_prompt: "使用 $build-frontend-prototype，结合需求与呈现意图形成整体业务和信息架构，按包内产品设计方法细化页面空间、列表浏览与工作承接，再以模拟交互和 Emil 细节打磨完成可点击原型，按 03/04 约定交付并验看，生成含单步操作、预期结果、独立标准及按需三选一判定的 acceptance-guide.md，AI 实际执行全部可客观验证步骤、修复并复验，输出 verification.md；另提供只含业务判断及必要未验证项的 review-decisions.md，不要求人工重复已验证步骤，不开发完整系统。"
+  default_prompt: "使用 $build-frontend-prototype，结合需求与呈现意图形成整体业务和信息架构，按包内产品设计方法细化页面空间、列表浏览与工作承接，先建立面向最终风格的轻量视觉基线（按需调用 $page-design-workshop），以统一共享样式和完整模拟交互完成唯一可点击原型，达到能看能用即交付，后续精细化按需；实际浏览器检查主要页面视觉质量，按 03/04 约定交付并验看，生成含单步操作、预期结果、独立标准及按需三选一判定的 acceptance-guide.md，AI 实际执行全部可客观验证步骤、修复并复验，输出 verification.md；另提供只含业务判断及必要未验证项的 review-decisions.md，不要求人工重复已验证步骤，不开发完整系统。"

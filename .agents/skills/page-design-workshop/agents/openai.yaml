@@ -1,0 +1,4 @@
+interface:
+  display_name: "逐模块页面设计工作坊"
+  short_description: "Codex 操作可视化画布，逐模块讨论、设计、增量修改与确认"
+  default_prompt: "读取整体体验设计和已确认决定，使用 OpenPencil 生成当前模块可编辑方案；由你操作画布，我查看、反馈和确认。"

@@ -1,4 +1,4 @@
 interface:
   display_name: "页面设计工作坊"
-  short_description: "高质量轻量视觉基线、按需深度设计和已有原型精细化"
-  default_prompt: "读取整体体验与已有决定，首次原型默认建立面向最终风格的 Visual Baseline，以少量代表页与共享规则支持完整可用原型；按需使用 OpenPencil，Codex 操作，我只参与必要决策。已有原型仅增量优化并实际验看。"
+  short_description: "首版 OpenPencil 视觉基线与集中风格确认，已有原型按需精细化"
+  default_prompt: "读取整体体验与已确认决定。首版由你使用 OpenPencil 制作少量真实业务代表页，我查看、反馈并集中确认整体风格；其余由你自主设计并映射到唯一运行原型。已有适用方向直接继承，已有原型按需增量优化，不要求选择模式。"

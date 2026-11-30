@@ -61,6 +61,8 @@ python3 <SKILL_DIR>/scripts/validate_evals.py <项目根> --suite evals/F001.jso
 
 ## 3. 执行、记录与接回开发流程
 
+独立或组合验收若反证已有需求、共享合同、架构、依赖、实现方案或历史通过证据，按同级 [全生命周期反证与恢复](../feature-implementation-discussion/references/technical-failure-recovery.md) §5–6 区分检查错误、证据失效、普通缺陷与权威决定失效；保留失败/过期记录，暂停受影响完成判定并回溯真实原因。只有获授权的真实合同变化才调整预期，复验通过前不恢复完成状态。
+
 读取 [执行与维护衔接](references/execution.md)。按本次范围运行绑定检查；失败后在已有开发授权内修复并重验受影响项。单纯要求评估时报告失败，不自动更改产品。不能为了让代码通过而删用例、降低阈值或改写预期。
 
 - `plan.md` 的验收映射关联 eval ID；`tasks.md` 的验证与完成证据引用实际检查和结果，不复制一套业务规则。

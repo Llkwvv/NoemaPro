@@ -16,6 +16,7 @@ Feature。文档初始化不是完成信号。
 - 目标已有可运行源码、manifest、页面、API 或历史数据：在同一项目按 `$maintain-project` 处理本次迭代；不重新初始化。
 - 用户只要求从想法形成 PRD，尚未要求初始化或开发：使用 `$product-prd`。
 - 用户已有 confirmed PRD，只要求冻结项目总行为合同：使用 `$product-spec`。
+- 用户只要求项目级架构讨论、选型或可行性审查：使用 `$product-architecture`（同级可用时），不启动项目初始化或 Feature 实施。
 - 用户已有 confirmed PRD 与 Product Spec，只要求拆 Feature 文档：使用 `$feature-spec-planning`。
 - 只根据已有源码补建文档：按项目已有的文档维护约定处理，不运行初始化流程。
 
@@ -103,6 +104,10 @@ Feature 目录由 `$feature-spec-planning` 在 Map 明确后创建。不在开�
 - 存在会改变产品行为的缺口时，保留 `draft`，只向用户呈报这些决定，未确认前不写产品代码；
 - confirmed 后运行其 `validate_prd.py --require-confirmed`。
 
+### UI/UX 规范（适用项目按需，与 PRD 并行）
+
+项目已有经确认的体验原型、设计记录且需要正式前端设计合同、同级 $product-ui-ux 可用时，复用该 Skill 提炼唯一 UI/UX 规范，默认 `docs/design/ui-ux.md`。可与 PRD 并行，不重建原型；对齐已有产品验收与设计规则后供总 Spec 引用。既有有效规范直接继承；未要求额外规范或无界面时不新增阻塞门槛。
+
 ### 2. Product Spec
 
 使用同级 `$product-spec`，把 confirmed PRD 转成 `docs/specs/product-spec.md`：
@@ -112,7 +117,11 @@ Feature 目录由 `$feature-spec-planning` 在 Map 明确后创建。不在开�
 - 不重复 Feature 细节，不选择技术栈；
 - confirmed 后运行其 `validate_product_spec.py --require-confirmed`。
 
-### 3. Feature Map 与 Feature Spec
+### 3. Architecture
+
+基于 confirmed PRD、Product Spec、已有 UI/UX 规范（若有）、实际环境与历史验证，使用同级 `$product-architecture`（可用时）收敛项目级技术路线、系统职责、外部服务、持久化、安全和部署边界，执行真正影响全局路线的最小必要可行性验证；优先复用已有证据，首选失败时在约束内验证替代，不提前设计局部 Feature。缺少该 Skill 时按同样边界自主审查。架构级必要假设或重大取舍未闭环时保持 draft，不冻结受影响的 Plan/Tasks。既有有效架构直接核对复用，不要求重建。Feature Map/Spec 可按业务独立梳理或交错推进，不猜局部实现。
+
+### 4. Feature Map 与 Feature Spec
 
 使用同级 `$feature-spec-planning`：
 
@@ -127,14 +136,15 @@ Feature AC 明确后使用 `$project-evals` 设计本次 `evals/FNNN.json`，先
 
 确认意味着用户批准了实际语义，不要求用户说特定口令。当前请求已经明确给出并授权的范围无需再次确认。
 
-### 4. Architecture、Plan 与 Tasks
+### 5. Plan 与 Tasks
 
-1. 根据 confirmed PRD、Product Spec、Feature Map、Feature Spec 和已确认技术选择填写 `docs/architecture/architecture.md` 与 `AGENTS.md`；没有阻塞决策后把 Architecture 标为 `status: confirmed`。
+1. 核对 Architecture 已确认及必要架构级证据适用性；如 Feature 边界或实际验证反证全局路线，回 `$product-architecture` 最小重审，不在局部 Plan 私自改写全局架构。同步 AGENTS 必要全局约束，不重开未受影响项。
 2. 完整实现方案讨论或关键技术假设未收敛时，衔接同级 `$feature-implementation-discussion`（可用时），只解决真正影响选型与重大风险的最小前置验证；普通实施测试保留在正式 Task，不预写一遍业务功能。回到 `$feature-spec-planning`，基于 Architecture 完成本次授权 Feature 的 `plan.md` 与 `tasks.md`。不按前端、后端或集成车道拆 Task，不使用 FE/BE/INT 标签；运行 `validate_feature_specs.py --feature FNNN --require-ready`，多个 Feature 重复传入 `--feature`。其余 Feature 可保留 draft 或延期状态。
 3. 本次包含业务前端时，在写页面代码前完成下方“首次前端实现前”的设计；即使已有 API、选择了组件库或未单独制作原型，也不能跳过。
 4. 在 `frontend/`、`backend/` 中创建项目真正需要的框架、manifest、入口、测试和配置。由 `$project-evals`
    复用或补齐本次行为检查，绑定用例；只在真实入口与输入存在后要求 `--require-bound` 通过。
 5. 只实现用户点名或本次明确授权的 Feature；按 `tasks.md` 依赖执行，一个 Task 可跨页面、服务、数据和测试。
+   实施中发现核心方案失效或继续实施可能带来重大不可接受风险时，强制暂停受影响任务，按 [技术方案失效与恢复](../feature-implementation-discussion/references/technical-failure-recovery.md) 重新探查、处置阻塞、增量规划及复验后恢复；独立授权任务继续。普通缺陷直接修复；任何阶段发现需求、设计、架构、依赖或验收反证时，同一参考 §5–6 适用，不静默覆盖前序合同。若同级 Skill 未安装，仍按上述原则保持阻塞，不绕过产品合同或开工门槛。
 6. 通过 `$project-evals` 执行本次必要用例，记录真实结果、运行条件和未验证项；只有完成证据和最窄验证
    真实通过后才勾选 Task。Feature 完成后将 Map 行与 tasks 状态改为 `completed`，
    运行 `validate_feature_specs.py --feature FNNN --require-complete`。
@@ -177,7 +187,7 @@ Feature AC 明确后使用 `$project-evals` 设计本次 `evals/FNNN.json`，先
 
 - 外层 `Raw/` 与大驼峰开发项目同级，客户原件与项目产物分开存放；
 - 标准骨架在首次产品代码之前建立；
-- `docs/PRD.md`、`product-spec.md` 与 `feature-map.md` confirmed，授权 Feature 三件套通过 ready 校验；
+- `docs/PRD.md`、`product-spec.md`、Architecture 与 `feature-map.md` confirmed，授权 Feature 三件套通过 ready 校验；
 - 授权 Feature 的 Task 有真实完成证据并通过 complete 校验；
 - README 与 AGENTS 命令对应真实脚本；
 - 本次包含前端时，业务名称有来源，页面结构与详情落点有设计依据，必要界面路径有真实验看结果；

@@ -1,0 +1,4 @@
+interface:
+  display_name: "项目级技术架构"
+  short_description: "整体架构选型与核心技术可行性验证"
+  default_prompt: "使用 $product-architecture，结合当前项目的 PRD、Product Spec、UI/UX 规范和已有验证记录，完成项目级技术架构设计、选型及必要的核心技术可行性验证。"

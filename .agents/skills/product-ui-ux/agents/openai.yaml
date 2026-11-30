@@ -1,0 +1,4 @@
+interface:
+  display_name: "产品 UI/UX 设计规范"
+  short_description: "从已确认体验原型提炼正式视觉、页面、组件与交互规范"
+  default_prompt: "使用 $product-ui-ux，结合需求看板、已确认的体验原型及设计记录，为当前项目完成正式 UI/UX 设计规范；复用已有确认，不重新设计或修改原型。"

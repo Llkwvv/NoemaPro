@@ -12,7 +12,7 @@ description: 把已确认的项目级 docs/PRD.md 转成唯一的 docs/specs/pro
 
 1. 锁定项目根，读取适用的 `AGENTS.md`、`docs/PRD.md`、已有总规格、共享规格和架构文档。
    若存在 AGENTS 指向的现有系统资料索引，或项目内的 `docs/existing-system/index.md`，按本次共享行为读取相关主题；缺少索引不阻塞本流程，也不自动补建。现状用于理解既有行为，目标合同仍来自已确认 PRD，具体源码目录说明留在 Architecture/Plan。
-2. 运行同级 `$product-prd` 校验器，确认 PRD 为 `status: confirmed`；PRD 未确认时停止。
+2. 运行同级 `$product-prd` 校验器，确认 PRD 为 `status: confirmed`；PRD 未确认时停止。项目已有或本轮要求正式 UI/UX 规范时，读取 `docs/design/ui-ux.md`（或项目约定路径），核对适用版本、确认状态及与 PRD 的一致性，引用其视觉/布局/组件/交互呈现；总 Spec 仍定义行为语义、状态后果和共享不变量。存在实质合同冲突时先解决，不复制设计参数；未要求且没有单独 UI/UX 规范不新增阻塞条件。
 3. 一个项目只维护一份 `docs/specs/product-spec.md`。已有文件时保留稳定 PSC ID、有效合同和确认历史，
    增量合并，不整文件覆盖。
 4. 按以下边界写文档：
@@ -20,6 +20,7 @@ description: 把已确认的项目级 docs/PRD.md 转成唯一的 docs/specs/pro
 | 文档 | 唯一职责 |
 |---|---|
 | `docs/PRD.md` | 为什么做、给谁、范围、REQ/NFR 和产品验收 |
+| `docs/design/ui-ux.md`（若存在） | 已确认的视觉、页面、组件与交互呈现规则；不定义业务语义 |
 | `docs/specs/product-spec.md` | 跨 Feature 的统一产品行为与不变量 |
 | `docs/specs/feature-map.md` | Feature 边界、需求/PSC 归属、依赖和状态 |
 | `docs/specs/FNNN-*/spec.md` | 单个 Feature 的流程、状态、边界和局部验收 |
@@ -86,6 +87,8 @@ python3 "<SKILL_DIR>/scripts/validate_product_spec.py" \
 结构通过冒充用户确认，也不判断产品方案是否优秀。
 
 ## 变更与下游规则
+
+发现共享合同被新事实、架构约束、局部规格或集成验收反证时，按同级 [全生命周期反证与恢复](../feature-implementation-discussion/references/technical-failure-recovery.md) §5–6 暂缓受影响确认/实施，核对原依据，按实际权威归属增量修订及复验；触及产品目标、范围或验收先回 PRD，不私改共享语义。
 
 - 产品目标、范围、需求或验收变化：先更新并确认 PRD，再更新总 Spec、Feature Map 和受影响 Feature。
 - 只改变跨 Feature 行为合同：更新并重新确认总 Spec，再更新 Map 与受影响 Feature Spec。

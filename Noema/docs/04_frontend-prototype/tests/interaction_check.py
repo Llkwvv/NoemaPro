@@ -41,7 +41,7 @@ with sync_playwright() as pw:
         with page.expect_download() as info:click(action)
         path=CAPTURE/name;info.value.save_as(str(path));return path
     def fresh():click('new')
-    page.goto(BASE,wait_until='networkidle');capture('01-login')
+    page.goto(BASE+'/case-analysis.html',wait_until='networkidle');capture('01-login')
     login('sales-chen');assert page.locator('.sidebar [data-action=space]').count()==2
     page.locator('.sidebar [data-action=space][data-space=retail]').click()
     ask('门店1109的销售为什么下降了？');assert page.locator('#confirm-form').count()==1
@@ -86,7 +86,7 @@ with sync_playwright() as pw:
     ask('更新第一个问题，门店1110');confirm();assert next(s for s in state()['sessions'] if s['id']==sid)==original
     page.goto(BASE+'/history.html');assert page.locator('[data-action=delete]').count()==1
     record('同部门第二账号只读→复用→修改副本，原分析不变；成员无他人删除入口')
-    page.goto(BASE+'/?workspace=hr&analysis='+sid);assert '无权访问' in page.locator('#app').inner_text()
+    page.goto(BASE+'/case-analysis.html?workspace=hr&analysis='+sid);assert '无权访问' in page.locator('#app').inner_text()
     click('logout');login('hr-xu');assert '无权访问' in page.locator('#app').inner_text();click('home');assert page.locator('.sidebar [data-action=space]').count()==1
     page.locator('.sidebar [data-action=space][data-space=hr]').click();ask('评估人员配置是否合理');confirm()
     r=active()['layers'][0]['versions'][-1]['result'];assert sum(x['headcount'] for x in r['rows'])==600

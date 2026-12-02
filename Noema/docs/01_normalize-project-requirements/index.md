@@ -208,3 +208,7 @@ Q03 是 FDE 自由陈述并在后续按两类核心用户收敛，不记录成�
 - [REF-036 · 回查历史原条目](../archive/legacy-requirements/index.md#ref-036)
 <a id="ref-037"></a>
 - [REF-037 · 回查历史原条目](../archive/legacy-requirements/index.md#ref-037)
+
+## 原作业原件恢复（2026-12-02）
+
+见 [业务理解索引的原作业覆盖核查](../01_business-understanding/index.md#2026-12-02-原作业原件恢复与覆盖核查) 及 [教师原始资料归档](../../../Raw/assignment-B/README.md)。本轮补充原作业细则的权威来源及覆盖映射，未重跑或改写 73 条既有规范化正文；新版看板与正式验收须同时继承上述补充细则，不把原作业必做能力延期为无交付承诺的可选项。尚未完成正式规格及运行验收。

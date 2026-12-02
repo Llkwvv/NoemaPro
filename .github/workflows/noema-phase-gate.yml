@@ -1,0 +1,29 @@
+name: Noema phase gate
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  phase-gate:
+    name: noema-phase-gate
+    runs-on: ubuntu-latest
+    steps:
+      # Trusted base only. Never checkout or run candidate code on pull_request_target.
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+      - name: Check policy and candidate paths
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]
+          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
+          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
+          node .github/scripts/noema-phase-gate.mjs self-test
+          node .github/scripts/noema-phase-gate.mjs diff --base "$BASE_SHA" --head "$HEAD_SHA"

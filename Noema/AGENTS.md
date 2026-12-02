@@ -55,7 +55,7 @@ Noema/
 
 - [统一业务理解索引](docs/01_business-understanding/index.md)：Q01～Q13、M00～M10 与有效旧需求合并的独立 FDE 理解稿，为当前规范化资料的直接来源，待人工校验，不等于客户确认、PRD、正式规格或一期承诺。业务理解修订及来源核对按此索引读取；正式开发仍以经确认的 PRD／Spec／Feature Map 为准。
 - [需求上下文索引](docs/01_normalize-project-requirements/index.md) 为当前规范化需求及后续新版看板的按需读取入口，来源为独立业务理解资料；确认状态沿用来源。旧 BU-001 编号及 REF 锚点仅为兼容跳转，旧版独立[历史归档索引](docs/archive/legacy-requirements/index.md)保存原文、来源和固定 Git 版本，不作为新版当前规则。既有看板、原型仍为旧阶段产物；外层工作区对规范化状态的旧描述以本项目当前实际索引为准。Raw 原件位于 `../Raw/confirmed-requirements/`；历史 ZIP 路径见归档，未随当前 Git 树提供。
-- [需求看板](docs/02_requirement-playground/index.html)的内容与来源定位维护在同目录 `board-data.json`；页面为生成产物。外层工作区中的 `.agents/skills/review-project-requirements/scripts/build_board.py` 是生成入口，从外层执行时输入／输出路径需以 `Noema/docs/` 开头。
+- [需求看板](docs/02_requirement-playground/index.html)的内容、业务阅读分组与来源定位维护在同目录 `board-data.json`；页面为生成产物。项目专用生成入口：从外层执行 `python3 Noema/docs/02_requirement-playground/build_grouped_board.py`（先调用现有 `.agents/skills/review-project-requirements/scripts/build_board.py` 校验来源和生成原模板，再添加分组与页内目录）。阅读顺序不代表研发优先级或依赖；不直接修改生成 HTML。
 - [原型设计与当前决定](docs/03_prototype-design/design.md#current-decisions)、[原型验看记录](docs/03_prototype-design/verification.md)、[原型启动及操作说明](docs/04_frontend-prototype/README.md)分别承载设计、真实检查与体验方法。后续原型更新沿用这个唯一工程。
 - 01—04 派生产物及正式 PRD／Spec 均属于本项目 `docs/`；不得因 Skills 位于外层工作区而在外层另建同用途文档。
 - 涉及业务事实、口径或历史选择而当前依据不足时，按需从索引定位条目，再回查原文。当前决定明确覆盖旧材料的直接冲突部分；原件与历史确认状态保留。

@@ -153,72 +153,6 @@
       ]
     },
     {
-      "id": "human-ai-collaboration",
-      "pain": {
-        "title": "自主操作与对话容易割裂",
-        "description": "分析人员要反复筛选、分组和改图；仅靠自然语言也难以精细调整。"
-      },
-      "feature": {
-        "title": "人机双向协同分析",
-        "actions": [
-          "用户直接选择数据、筛选、分组、方法和图表，也可用中文对话。",
-          "AI 理解当前操作和结果，用户可直接调整 AI 的条件、方法和成果。",
-          "共享上下文，明确新增或更新对象；已有明确操作不重复追问。"
-        ]
-      },
-      "effect": {
-        "title": "既降低门槛，又保留专业控制",
-        "description": "减少重复表达和切换工作造成的上下文丢失。"
-      },
-      "references": [
-        {
-          "source": "REQ",
-          "location": "BU-REQ-002-02, BU-REQ-002-03"
-        },
-        {
-          "source": "AGR",
-          "location": "BU-AGR-002-02, BU-AGR-002-18"
-        },
-        {
-          "source": "INT",
-          "location": "BU-INT-002-02, BU-INT-002-18"
-        }
-      ]
-    },
-    {
-      "id": "guided-investigation",
-      "pain": {
-        "title": "复杂任务不知道先查什么，反复确认又消耗时间",
-        "description": "业务排查需要步骤引导；不同任务风险与使用者偏好不一样。"
-      },
-      "feature": {
-        "title": "多级 AI 执行与用户接管",
-        "actions": [
-          "支持逐步确认、计划确认后连续执行、风险动态确认、目标授权自主分析。",
-          "按任务与风险推荐方式，用户可调整、暂停、干预、接管或停止。",
-          "不越权，不静默改目标和关键口径；具体风险及确认触发待定。"
-        ]
-      },
-      "effect": {
-        "title": "按任务复杂度减少无谓操作",
-        "description": "用户可以把重复分析交给 AI，同时保留重要判断和必要确认。"
-      },
-      "references": [
-        {
-          "source": "REQ",
-          "location": "BU-REQ-002-02, BU-REQ-002-04, BU-REQ-002-13"
-        },
-        {
-          "source": "AGR",
-          "location": "BU-AGR-002-09, BU-AGR-002-17"
-        },
-        {
-          "source": "INT",
-          "location": "BU-INT-002-09, BU-INT-002-19, BU-INT-002-25"
-        }
-      ]
-    },
-    {
       "id": "data-access",
       "pain": {
         "title": "新专题数据分散，获取依赖他人",
@@ -322,72 +256,6 @@
         {
           "source": "INT",
           "location": "BU-INT-002-06"
-        }
-      ]
-    },
-    {
-      "id": "cross-domain-analysis",
-      "pain": {
-        "title": "需要综合看问题，却不能盲目拼表",
-        "description": "经营与人资等来源可能有联合分析价值，但分别获准查看并不代表可联算或披露。"
-      },
-      "feature": {
-        "title": "授权域内多源与跨域联合分析",
-        "actions": [
-          "核对数据对象、关系键、基数、粒度、覆盖、单位和指标口径。",
-          "分别检查有效数据权限、联合计算及结果披露许可。",
-          "条件不成立时保持独立分析；线上线下及人均产出等为待核实候选案例。"
-        ]
-      },
-      "effect": {
-        "title": "在证据与权限成立时获得综合视角",
-        "description": "避免同名字段误关联、重复累计和越权披露。"
-      },
-      "references": [
-        {
-          "source": "REQ",
-          "location": "BU-REQ-002-04, BU-REQ-002-05, BU-REQ-002-18"
-        },
-        {
-          "source": "AGR",
-          "location": "BU-AGR-002-10, BU-AGR-002-13, BU-AGR-002-21"
-        },
-        {
-          "source": "INT",
-          "location": "BU-INT-002-21, BU-INT-002-26"
-        }
-      ]
-    },
-    {
-      "id": "field-visibility",
-      "pain": {
-        "title": "自助分析容易越过数据和披露边界",
-        "description": "不同人员的查看、聚合、导出权限可能不同；汇总或历史也可能间接暴露受限值。"
-      },
-      "feature": {
-        "title": "精细化数据与操作授权",
-        "actions": [
-          "无有效授权默认拒绝；支持部门、角色、用户、数据源、表、字段、行及资产操作多层级授权、继承与批量配置。",
-          "用户与 AI 同边界；条件、分组、图表、证据、历史、缓存、分享、导出与刷新统一检查。",
-          "可拆分获准部分明确返回，不可拆分或可泄露受限值则停止；71列候选未批准，具体继承冲突及聚合披露政策待定。"
-        ]
-      },
-      "effect": {
-        "title": "自助能力不等于扩大访问权",
-        "description": "获准范围内可完整分析，拒绝或部分结果不泄露受限数据。"
-      },
-      "references": [
-        {
-          "source": "REQ",
-          "location": "BU-REQ-002-09"
-        },
-        {
-          "source": "AGR",
-          "location": "BU-AGR-002-10, BU-AGR-002-16, BU-AGR-002-27"
-        },
-        {
-          "source": "INT",
-          "location": "BU-INT-002-10, BU-INT-002-22"
         }
       ]
     },
@@ -661,6 +529,72 @@
       ]
     },
     {
+      "id": "human-ai-collaboration",
+      "pain": {
+        "title": "自主操作与对话容易割裂",
+        "description": "分析人员要反复筛选、分组和改图；仅靠自然语言也难以精细调整。"
+      },
+      "feature": {
+        "title": "人机双向协同分析",
+        "actions": [
+          "用户直接选择数据、筛选、分组、方法和图表，也可用中文对话。",
+          "AI 理解当前操作和结果，用户可直接调整 AI 的条件、方法和成果。",
+          "共享上下文，明确新增或更新对象；已有明确操作不重复追问。"
+        ]
+      },
+      "effect": {
+        "title": "既降低门槛，又保留专业控制",
+        "description": "减少重复表达和切换工作造成的上下文丢失。"
+      },
+      "references": [
+        {
+          "source": "REQ",
+          "location": "BU-REQ-002-02, BU-REQ-002-03"
+        },
+        {
+          "source": "AGR",
+          "location": "BU-AGR-002-02, BU-AGR-002-18"
+        },
+        {
+          "source": "INT",
+          "location": "BU-INT-002-02, BU-INT-002-18"
+        }
+      ]
+    },
+    {
+      "id": "guided-investigation",
+      "pain": {
+        "title": "复杂任务不知道先查什么，反复确认又消耗时间",
+        "description": "业务排查需要步骤引导；不同任务风险与使用者偏好不一样。"
+      },
+      "feature": {
+        "title": "多级 AI 执行与用户接管",
+        "actions": [
+          "支持逐步确认、计划确认后连续执行、风险动态确认、目标授权自主分析。",
+          "按任务与风险推荐方式，用户可调整、暂停、干预、接管或停止。",
+          "不越权，不静默改目标和关键口径；具体风险及确认触发待定。"
+        ]
+      },
+      "effect": {
+        "title": "按任务复杂度减少无谓操作",
+        "description": "用户可以把重复分析交给 AI，同时保留重要判断和必要确认。"
+      },
+      "references": [
+        {
+          "source": "REQ",
+          "location": "BU-REQ-002-02, BU-REQ-002-04, BU-REQ-002-13"
+        },
+        {
+          "source": "AGR",
+          "location": "BU-AGR-002-09, BU-AGR-002-17"
+        },
+        {
+          "source": "INT",
+          "location": "BU-INT-002-09, BU-INT-002-19, BU-INT-002-25"
+        }
+      ]
+    },
+    {
       "id": "multiple-goals",
       "pain": {
         "title": "多步分析容易忘记已查和未查事项",
@@ -690,39 +624,6 @@
         {
           "source": "INT",
           "location": "BU-INT-002-11, BU-INT-002-18, BU-INT-002-25"
-        }
-      ]
-    },
-    {
-      "id": "project-analysis",
-      "pain": {
-        "title": "临时查询和长期专题的组织需求不同",
-        "description": "简单问数不应被迫建项目；复杂专题又需要集中组织数据、过程及成果。"
-      },
-      "feature": {
-        "title": "自由分析与项目化分析",
-        "actions": [
-          "快速查询、探索和独立图表无需强制创建项目。",
-          "长期专题按目标组织数据集、过程、分析资产和成果。",
-          "支持独立保存及复用；自由成果归入项目而不重算为候选规则。"
-        ]
-      },
-      "effect": {
-        "title": "简单任务轻量、复杂任务有组织",
-        "description": "项目归属、引用复制、跨项目协作及删除依赖待细化。"
-      },
-      "references": [
-        {
-          "source": "REQ",
-          "location": "BU-REQ-002-10, BU-REQ-002-13"
-        },
-        {
-          "source": "AGR",
-          "location": "BU-AGR-002-11, BU-AGR-002-18"
-        },
-        {
-          "source": "INT",
-          "location": "BU-INT-002-11"
         }
       ]
     },
@@ -805,6 +706,39 @@
       ]
     },
     {
+      "id": "stage-summary",
+      "pain": {
+        "title": "查了很多结果，仍难整理成汇报",
+        "description": "使用者需要把有效发现、证据和未解事项组织成可理解的阶段结论。"
+      },
+      "feature": {
+        "title": "阶段小结与专题分析报告",
+        "actions": [
+          "主动回顾或结束多步骤分析时，按需总结有效成功结果、目标、范围、主要发现、证据及限制。",
+          "整体报告综合有效结果和图表，支持 PDF 或可编辑 Word；完整报告区别于单结果 CSV。",
+          "失效结果不作为当前已证实结论，保存报告快照；明确单步不强制长小结。"
+        ]
+      },
+      "effect": {
+        "title": "方便本人判断、汇报和交接",
+        "description": "成果有依据可复核，不将候选解释或待核实事项包装成确定结论。"
+      },
+      "references": [
+        {
+          "source": "REQ",
+          "location": "BU-REQ-002-08, BU-REQ-002-14"
+        },
+        {
+          "source": "AGR",
+          "location": "BU-AGR-002-08, BU-AGR-002-19, BU-AGR-002-20"
+        },
+        {
+          "source": "INT",
+          "location": "BU-INT-002-08, BU-INT-002-25"
+        }
+      ]
+    },
+    {
       "id": "history-csv",
       "pain": {
         "title": "重复查询后无法准确回看旧结果",
@@ -846,35 +780,35 @@
       ]
     },
     {
-      "id": "result-protection",
+      "id": "project-analysis",
       "pain": {
-        "title": "调整查询后旧结果可能被误覆盖",
-        "description": "查询失败、取消或上游变化时，仍需要保留已经取得的有效证据。"
+        "title": "临时查询和长期专题的组织需求不同",
+        "description": "简单问数不应被迫建项目；复杂专题又需要集中组织数据、过程及成果。"
       },
       "feature": {
-        "title": "有效结果与依赖保护",
+        "title": "自由分析与项目化分析",
         "actions": [
-          "新增结果独立保存，明确更新成功才替换目标当前结果；历史执行与报告快照不静默改写。",
-          "失败、取消、停止或过期响应不覆盖较新成功结果。",
-          "仅标记受变更影响的依赖结果待重查，独立结果保留；按授权选择重跑。"
+          "快速查询、探索和独立图表无需强制创建项目。",
+          "长期专题按目标组织数据集、过程、分析资产和成果。",
+          "支持独立保存及复用；自由成果归入项目而不重算为候选规则。"
         ]
       },
       "effect": {
-        "title": "避免丢失有效分析成果",
-        "description": "能够区分最新成功结果、历史快照和待重查结果。"
+        "title": "简单任务轻量、复杂任务有组织",
+        "description": "项目归属、引用复制、跨项目协作及删除依赖待细化。"
       },
       "references": [
         {
           "source": "REQ",
-          "location": "BU-REQ-002-08, BU-REQ-002-10"
+          "location": "BU-REQ-002-10, BU-REQ-002-13"
         },
         {
           "source": "AGR",
-          "location": "BU-AGR-002-18, BU-AGR-002-19, BU-AGR-002-20"
+          "location": "BU-AGR-002-11, BU-AGR-002-18"
         },
         {
           "source": "INT",
-          "location": "BU-INT-002-23, BU-INT-002-25"
+          "location": "BU-INT-002-11"
         }
       ]
     },
@@ -943,39 +877,6 @@
       ]
     },
     {
-      "id": "stage-summary",
-      "pain": {
-        "title": "查了很多结果，仍难整理成汇报",
-        "description": "使用者需要把有效发现、证据和未解事项组织成可理解的阶段结论。"
-      },
-      "feature": {
-        "title": "阶段小结与专题分析报告",
-        "actions": [
-          "主动回顾或结束多步骤分析时，按需总结有效成功结果、目标、范围、主要发现、证据及限制。",
-          "整体报告综合有效结果和图表，支持 PDF 或可编辑 Word；完整报告区别于单结果 CSV。",
-          "失效结果不作为当前已证实结论，保存报告快照；明确单步不强制长小结。"
-        ]
-      },
-      "effect": {
-        "title": "方便本人判断、汇报和交接",
-        "description": "成果有依据可复核，不将候选解释或待核实事项包装成确定结论。"
-      },
-      "references": [
-        {
-          "source": "REQ",
-          "location": "BU-REQ-002-08, BU-REQ-002-14"
-        },
-        {
-          "source": "AGR",
-          "location": "BU-AGR-002-08, BU-AGR-002-19, BU-AGR-002-20"
-        },
-        {
-          "source": "INT",
-          "location": "BU-INT-002-08, BU-INT-002-25"
-        }
-      ]
-    },
-    {
       "id": "reusable-analysis-plan",
       "pain": {
         "title": "成熟分析方法每次都要重新组织",
@@ -1005,6 +906,105 @@
         {
           "source": "INT",
           "location": "BU-INT-002-06, BU-INT-002-08"
+        }
+      ]
+    },
+    {
+      "id": "field-visibility",
+      "pain": {
+        "title": "自助分析容易越过数据和披露边界",
+        "description": "不同人员的查看、聚合、导出权限可能不同；汇总或历史也可能间接暴露受限值。"
+      },
+      "feature": {
+        "title": "精细化数据与操作授权",
+        "actions": [
+          "无有效授权默认拒绝；支持部门、角色、用户、数据源、表、字段、行及资产操作多层级授权、继承与批量配置。",
+          "用户与 AI 同边界；条件、分组、图表、证据、历史、缓存、分享、导出与刷新统一检查。",
+          "可拆分获准部分明确返回，不可拆分或可泄露受限值则停止；71列候选未批准，具体继承冲突及聚合披露政策待定。"
+        ]
+      },
+      "effect": {
+        "title": "自助能力不等于扩大访问权",
+        "description": "获准范围内可完整分析，拒绝或部分结果不泄露受限数据。"
+      },
+      "references": [
+        {
+          "source": "REQ",
+          "location": "BU-REQ-002-09"
+        },
+        {
+          "source": "AGR",
+          "location": "BU-AGR-002-10, BU-AGR-002-16, BU-AGR-002-27"
+        },
+        {
+          "source": "INT",
+          "location": "BU-INT-002-10, BU-INT-002-22"
+        }
+      ]
+    },
+    {
+      "id": "cross-domain-analysis",
+      "pain": {
+        "title": "需要综合看问题，却不能盲目拼表",
+        "description": "经营与人资等来源可能有联合分析价值，但分别获准查看并不代表可联算或披露。"
+      },
+      "feature": {
+        "title": "授权域内多源与跨域联合分析",
+        "actions": [
+          "核对数据对象、关系键、基数、粒度、覆盖、单位和指标口径。",
+          "分别检查有效数据权限、联合计算及结果披露许可。",
+          "条件不成立时保持独立分析；线上线下及人均产出等为待核实候选案例。"
+        ]
+      },
+      "effect": {
+        "title": "在证据与权限成立时获得综合视角",
+        "description": "避免同名字段误关联、重复累计和越权披露。"
+      },
+      "references": [
+        {
+          "source": "REQ",
+          "location": "BU-REQ-002-04, BU-REQ-002-05, BU-REQ-002-18"
+        },
+        {
+          "source": "AGR",
+          "location": "BU-AGR-002-10, BU-AGR-002-13, BU-AGR-002-21"
+        },
+        {
+          "source": "INT",
+          "location": "BU-INT-002-21, BU-INT-002-26"
+        }
+      ]
+    },
+    {
+      "id": "result-protection",
+      "pain": {
+        "title": "调整查询后旧结果可能被误覆盖",
+        "description": "查询失败、取消或上游变化时，仍需要保留已经取得的有效证据。"
+      },
+      "feature": {
+        "title": "有效结果与依赖保护",
+        "actions": [
+          "新增结果独立保存，明确更新成功才替换目标当前结果；历史执行与报告快照不静默改写。",
+          "失败、取消、停止或过期响应不覆盖较新成功结果。",
+          "仅标记受变更影响的依赖结果待重查，独立结果保留；按授权选择重跑。"
+        ]
+      },
+      "effect": {
+        "title": "避免丢失有效分析成果",
+        "description": "能够区分最新成功结果、历史快照和待重查结果。"
+      },
+      "references": [
+        {
+          "source": "REQ",
+          "location": "BU-REQ-002-08, BU-REQ-002-10"
+        },
+        {
+          "source": "AGR",
+          "location": "BU-AGR-002-18, BU-AGR-002-19, BU-AGR-002-20"
+        },
+        {
+          "source": "INT",
+          "location": "BU-INT-002-23, BU-INT-002-25"
         }
       ]
     },
@@ -1324,6 +1324,115 @@
           "source": "ASSIGN",
           "location": "作业任务、第二节、第四节、第五节 最终提交内容"
         }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "start",
+      "title": "开始分析",
+      "description": "从业务问题或获准数据出发，明确目标与分析范围。",
+      "row_ids": [
+        "business-question",
+        "confirm-scope",
+        "data-exploration"
+      ]
+    },
+    {
+      "id": "prepare",
+      "title": "获取与准备数据",
+      "description": "获得可用数据，核对口径并形成可复用的数据集。",
+      "row_ids": [
+        "data-access",
+        "data-preparation",
+        "dataset-lifecycle"
+      ]
+    },
+    {
+      "id": "basic",
+      "title": "基础数据分析",
+      "description": "先查明细和汇总，再做对比、趋势与排名。",
+      "row_ids": [
+        "ad-hoc-query",
+        "comparison-ranking"
+      ]
+    },
+    {
+      "id": "deep",
+      "title": "深入数据分析",
+      "description": "从现象进入多维拆解、业务分析和问题排查。",
+      "row_ids": [
+        "multidimensional-analysis",
+        "business-analysis-methods",
+        "deep-investigation"
+      ]
+    },
+    {
+      "id": "advanced",
+      "title": "高级专业分析",
+      "description": "在数据与方法条件充分时开展统计、建模和预测。",
+      "row_ids": [
+        "statistical-analysis",
+        "analytical-modeling",
+        "time-series-forecast"
+      ]
+    },
+    {
+      "id": "process",
+      "title": "完整分析过程",
+      "description": "贯穿前述各环节的人机协同、授权执行与进度管理。",
+      "row_ids": [
+        "human-ai-collaboration",
+        "guided-investigation",
+        "multiple-goals"
+      ]
+    },
+    {
+      "id": "results",
+      "title": "结果验证与交付",
+      "description": "核查口径和证据、处理失败，形成报告及可回看的导出结果。",
+      "row_ids": [
+        "evidence-view",
+        "failure-gaps",
+        "stage-summary",
+        "history-csv"
+      ]
+    },
+    {
+      "id": "reuse",
+      "title": "成果沉淀与复用",
+      "description": "从自由分析到专题项目，保存组件、报表和可复用方案。",
+      "row_ids": [
+        "project-analysis",
+        "analysis-components",
+        "bi-dashboard",
+        "reusable-analysis-plan"
+      ]
+    },
+    {
+      "id": "governance",
+      "title": "全局管理与安全",
+      "description": "贯穿全旅程的权限、跨域授权、结果保护与资产协作，不是最后才实施。",
+      "row_ids": [
+        "field-visibility",
+        "cross-domain-analysis",
+        "result-protection",
+        "asset-collaboration"
+      ]
+    },
+    {
+      "id": "validation",
+      "title": "行业应用与验证",
+      "description": "以原作业指定门店数据为必做基线，扩展其他行业验证并核验真实交付。",
+      "row_ids": [
+        "industry-knowledge",
+        "sales-returns",
+        "inventory-history",
+        "ecommerce-change",
+        "hr-cost-structure",
+        "hr-organization-allocation",
+        "hr-performance",
+        "production-validation"
       ]
     }
   ]

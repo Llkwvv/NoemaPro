@@ -1,0 +1,6 @@
+# Only experimental local runtime artifacts; never commit source/state databases.
+runtime/
+__pycache__/
+*.py[cod]
+backend/tests/__pycache__/
+frontend/tests/previews/

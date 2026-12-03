@@ -1,0 +1,4 @@
+interface:
+  display_name: "通用个人审美模型"
+  short_description: "个人审美逆向学习、按需产品适配与可追溯维护"
+  default_prompt: "使用 $personal-aesthetic-model，在获准范围按需读取个人审美知识；自主分析或适配实际产品，保留不确定性，不将专业参数决策转嫁用户。"

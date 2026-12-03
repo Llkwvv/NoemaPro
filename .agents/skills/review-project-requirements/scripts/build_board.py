@@ -58,6 +58,59 @@ def required_text(value, label):
     return value
 
 
+def reading_groups(data, row_ids):
+    """Optional reading-only partition; rows remain the canonical order."""
+    if "groups" not in data:
+        return "", {}
+    groups = data["groups"]
+    if not isinstance(groups, list) or not groups:
+        raise ValueError("groups 必须为非空数组；未分组时省略该字段")
+    seen = set()
+    ordered = []
+    headers = {}
+    links = []
+    # Avoid collisions with existing row anchors and their three heading IDs.
+    occupied = {anchor for rid in row_ids
+                for anchor in (rid, rid + "-pain", rid + "-feature", rid + "-effect")}
+    for number, group in enumerate(groups, 1):
+        if not isinstance(group, dict):
+            raise ValueError("阅读分组必须为对象")
+        gid = required_text(group.get("id"), "分组编号")
+        if not re.fullmatch(r"[A-Za-z0-9_-]+", gid) or gid in seen:
+            raise ValueError(f"分组编号无效或重复：{gid}")
+        seen.add(gid)
+        anchor = "journey-" + gid
+        if anchor in occupied:
+            raise ValueError(f"分组锚点与需求行冲突：{anchor}")
+        occupied.add(anchor)
+        title = html.escape(required_text(group.get("title"), f"{gid}.title"))
+        description = html.escape(required_text(group.get("description"), f"{gid}.description"))
+        members = group.get("row_ids")
+        if not isinstance(members, list) or not members or any(
+            not isinstance(rid, str) or not rid for rid in members
+        ):
+            raise ValueError(f"分组需要非空行编号数组：{gid}")
+        start = len(ordered) + 1
+        ordered.extend(members)
+        end = len(ordered)
+        links.append(f'<a href="#{anchor}">{number:02d} {title}</a>')
+        headers[members[0]] = (
+            f'<header class="journey-group" id="{anchor}">'
+            f'<h2><span>{number:02d}</span> {title}'
+            f'<span class="group-range">第 {start:02d}–{end:02d} 条 · {len(members)} 条需求</span>'
+            f'</h2><p>{description}</p></header>'
+        )
+    if ordered != row_ids:
+        raise ValueError("groups.row_ids 必须按 rows 顺序完整覆盖每行且恰好一次（不得漏项、重复、未知或乱序）")
+    nav = (
+        '<nav class="journey-nav" aria-label="业务阅读目录"><strong>业务阅读目录</strong>'
+        + "".join(links)
+        + '<p>以下为需求阅读顺序，不代表产品建设优先级或研发实施依赖。'
+          '横切能力可贯穿多个业务环节，并非阅读到该组才开始建设。</p></nav>'
+    )
+    return nav, headers
+
+
 def build(input_path, output_path):
     data = json.loads(input_path.read_text(encoding="utf-8"))
     if data.get("schema_version") != 1:
@@ -143,6 +196,14 @@ def build(input_path, output_path):
             "__EFFECT_DESCRIPTION__": esc(effect["description"]),
         }))
 
+    # Validate after the original row/source checks, before writing anything.
+    navigation, headers = reading_groups(data, [row["id"] for row in data["rows"]])
+    if headers:
+        rendered = [
+            (headers[row["id"]] + "\n" if row["id"] in headers else "") + markup
+            for row, markup in zip(data["rows"], rendered)
+        ]
+
     controls = (
         (assets / "reading-controls.html").read_text(encoding="utf-8")
         if reading_controls else ""
@@ -155,6 +216,7 @@ def build(input_path, output_path):
         "__PROJECT_BOUNDARY__": html.escape(project["boundary"]),
         "__EFFECT_NOTE__": html.escape(project["effect_note"]),
         "__BOARD_ROWS__": "\n".join(rendered),
+        "__READING_GROUP_NAV__": navigation,
         "__READING_CONTROLS__": controls,
         "__ILLUSTRATION_DEFS__": illustration_defs,
     }

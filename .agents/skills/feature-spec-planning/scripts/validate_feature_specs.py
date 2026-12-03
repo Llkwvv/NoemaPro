@@ -502,6 +502,7 @@ def validate_project(
     require_ready: bool = False,
     require_complete: bool = False,
     selected_features: set[str] | None = None,
+    map_only: bool = False,
 ) -> dict[str, object]:
     project = project.resolve()
     errors: list[str] = []
@@ -622,7 +623,9 @@ def validate_project(
     if cycle:
         errors.append(f"Feature dependency cycle: {' -> '.join(cycle)}")
 
-    selected = selected_features or known_features
+    if map_only and (require_complete or selected_features):
+        errors.append("map-only cannot be combined with completion or selected Features")
+    selected = set() if map_only else (selected_features or known_features)
     unknown_selected = sorted(selected - known_features)
     if unknown_selected:
         errors.append(f"requested unknown Features: {', '.join(unknown_selected)}")
@@ -657,7 +660,7 @@ def validate_project(
                 warnings,
             )
         )
-    if (require_ready or require_complete) and selected == known_features:
+    if not map_only and (require_ready or require_complete) and selected == known_features:
         uncovered_prd_acceptance = sorted(known_prd_acceptance - mapped_prd_acceptance)
         if uncovered_prd_acceptance:
             errors.append(
@@ -682,6 +685,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("project", type=Path)
     parser.add_argument("--require-ready", action="store_true")
     parser.add_argument("--require-complete", action="store_true")
+    parser.add_argument("--map-only", action="store_true", help="Check product mapping and dependencies without requiring Feature documents")
     parser.add_argument("--feature", action="append", default=[], help="Validate only this FNNN; repeatable")
     return parser.parse_args()
 
@@ -694,6 +698,7 @@ def main() -> int:
         require_ready=args.require_ready,
         require_complete=args.require_complete,
         selected_features=selected,
+        map_only=args.map_only,
     )
     print(json.dumps(result, ensure_ascii=False, indent=2))
     return 0 if result["ok"] else 1

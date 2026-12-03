@@ -5,6 +5,12 @@ description: 根据 PRD、Product Spec 与架构，按业务功能、处理阶�
 
 # Feature 规格与任务规划
 
+## 跨 Skill 治理衔接
+
+应用 [共享治理合同](../workflow-governance/references/governance.md)：Map 候选确认用 guard confirm-feature-map（map-only，不提前要求三件套）；准备 Feature 用 prepare-feature，正式开发用 start-feature。沿用既有必要依赖与真实独立验收规则，不把 ready/完成标签或模拟视图当证据。按已授权阶段及实际需求分配 Feature；允许未受影响的长期草案、独立工作继续。共享工作域不是固定技术车道。
+
+如果同级 workflow-governance 尚未安装，仍按现有本 Skill 的授权、确认及证据规则执行；不得把缺失检查器当作自动放行。正式自动门禁配置存在时必须按 [guard 使用规则](../workflow-governance/references/guard.md) 执行。
+
 把已确认的 PRD 和产品总规格转成职责清楚、可独立验证和迭代的 Feature 文档。交付结果可以供业务用户使用，
 也可以由明确的下游模块消费；按当前目标和用户意图选择拆分主线，不固定采用业务旅程或技术模块。
 依赖只有 Markdown 模板与 Python 标准库校验器；不依赖外部规格框架、命令插件或技术分层 Pack。
@@ -82,6 +88,8 @@ Map 在拆分方案获得确认前标为 `draft`。默认由 Agent 提出推荐�
 拆分，或明确委托 Agent 自行决定该 Map，则在授权范围内完成判断并记录依据，无需重复确认。上游文档已确认
 不等于当前拆分已批准。满足上游条件、覆盖与边界检查且无影响拆分的阻塞后，才标记 `status: confirmed`。
 修改已确认 Map 时，说明边界、覆盖和依赖的变化并按同一授权规则确认，不能在子目录里改边界。
+
+首次确认 Map 或必要依赖变化后，按同级 [动态 Feature 就绪图](../feature-implementation-discussion/references/dependency-readiness.md) 生成/刷新通用交互式就绪图（无交互能力则提供图与队列表）。该视图不新增正式文件或审批，不自动展开未授权 Feature；与实现讨论共用同一状态和排序规则。
 
 ## 2. 为每个 Feature 落三件套
 
@@ -174,6 +182,7 @@ python3 "<SKILL_DIR>/scripts/validate_feature_specs.py" \
 - 局部行为变化且上游合同仍能承接：更新对应 Feature Spec、Plan/Tasks 与受影响验收；发现上游冲突时先处理冲突，不在局部静默改规则。
 - 只有架构决定或实现方法变化：更新受影响的 Architecture、Plan/Tasks 和验证安排，不改仍然有效的 Feature Spec、Product Spec 或 PRD。预期行为未变的缺陷修复保留原验收要求。
 - 后续新增工作使用新的 Task ID，保留已完成任务及证据；按本轮实际进展更新状态，不把上轮完成状态套用于新增任务。超量任务复核仍按本 Skill 执行，不用删除历史任务绕过校验。
+- Feature 独立验收完成或失效后，按共享依赖就绪图规范刷新真实快照并提示新解锁项；同轮多项合并刷新，不必等待同层全部完成。完成状态仍由实际证据决定。
 - 每次只实现用户授权或当前计划明确选择的 Feature，不自动扩展到下一个。
 
 ## 完成标准

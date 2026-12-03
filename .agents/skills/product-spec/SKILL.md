@@ -5,6 +5,12 @@ description: 把已确认的项目级 docs/PRD.md 转成唯一的 docs/specs/pro
 
 # 产品总规格
 
+## 跨 Skill 治理衔接
+
+按 [共享治理合同](../workflow-governance/references/governance.md) 继承当前有效 PRD、业务限制、已授权范围和实际确认依据。正式确认候选使用共享 guard 的 confirm-product-spec；检查共享行为语义而非只检查 PSC 数量。不得把原型/实验或未批准的设计升级为正式合同。
+
+如果同级 workflow-governance 尚未安装，仍按现有本 Skill 的授权、确认及证据规则执行；不得把缺失检查器当作自动放行。正式自动门禁配置存在时必须按 [guard 使用规则](../workflow-governance/references/guard.md) 执行。
+
 把已确认 PRD 转成所有 Feature 必须共同遵守的产品行为合同。只依赖 Markdown 模板和 Python 标准库
 校验器，不依赖 Spec Kit、Superpowers 或外部规格框架。
 

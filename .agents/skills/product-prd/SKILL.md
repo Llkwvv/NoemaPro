@@ -5,6 +5,14 @@ description: 把产品想法、需求讨论、调研结论或已确认范围整�
 
 # 产品级 PRD
 
+## 跨 Skill 治理衔接
+
+按 [共享治理合同](../workflow-governance/references/governance.md) 区分长期蓝图、候选阶段和当前批准范围，核对来源语义与实际决策依据。必要质量门槛、业务输入/系统责任及验收判据归 PRD；重要新旧规则有处理结果，不凭 P0 标签开工。正式确认候选使用共享 guard 的 confirm-prd，结构校验与独立授权审查分开；下游仅增量复核。
+
+如果同级 workflow-governance 尚未安装，仍按现有本 Skill 的授权、确认及证据规则执行；不得把缺失检查器当作自动放行。正式自动门禁配置存在时必须按 [guard 使用规则](../workflow-governance/references/guard.md) 执行。
+
+进入/确认前按 [阶段准入协议](../workflow-governance/references/stage-admission.md) 核对本轮目标与实际选定上游；直接充分已确认资料可写 PRD，不强制原型或看板。必要依赖未闭环则保留受影响 draft，正式 confirm-prd 仍须原有 guard；上游交接不代替产品确认。
+
 把已经收敛的产品决定写成可由人和 Codex 共同消费的产品合同。只依赖对话、项目证据、Markdown
 模板和本 Skill 的轻量校验器，不依赖 Spec Kit、Superpowers 或其他提示词框架。
 
@@ -35,7 +43,7 @@ PRD 至少回答：
 - 为什么做、给谁用、在什么场景使用；
 - 产品目标、成功信号、判断口径和反指标；需要量化时写基线、目标、数据来源和观察周期；
 - P0/P1 核心旅程及可观察完成结果；
-- In-Scope、Out-of-Scope 和优先级；
+- In-Scope、Out-of-Scope 和优先级；需求看板的阅读组序和行号不作为优先级或范围批准依据，独立核对目标、价值、风险及确认依据；
 - 每项需求的触发、输入、业务行为、输出、边界和恢复；
 - 与产品相关、可验证的性能、安全、隐私、合规及可用性底线；
 - 风险、依赖、开放问题和已确认决策。

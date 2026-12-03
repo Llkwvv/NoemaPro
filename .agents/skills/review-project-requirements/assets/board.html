@@ -134,6 +134,16 @@ h1{font-size:40px;line-height:56px;font-weight:800;letter-spacing:.1px;color:#08
   .board .pain-copy p{font-size:calc(16px * var(--scale));line-height:calc(var(--body-line) * var(--scale))}.flow-arrow{display:none}.board-notes{margin:0 0 4px}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.journey-nav{display:flex;flex-wrap:wrap;gap:8px 12px;padding:14px 18px;margin:0 0 18px;border:1px solid #e1e5df;border-radius:13px;background:#f5f7f2;color:#3d5845;align-items:center;font-size:calc(14px * var(--scale));line-height:1.5}
+.journey-nav a{color:#355747;text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere}
+.journey-nav a:focus-visible{outline:2px solid #486d55;outline-offset:4px}
+.journey-nav p{flex-basis:100%;color:#56685b}
+.journey-group{grid-column:1/-1;margin:13px 10px 0;padding:14px 18px;background:#f0f4ef;border:1px solid #dce6dc;border-radius:11px;scroll-margin-top:16px;color:#243d30;overflow-wrap:anywhere}
+.journey-group h2{font-size:calc(19px * var(--scale));line-height:1.4;font-weight:650;display:flex;gap:11px;align-items:baseline;flex-wrap:wrap}
+.journey-group h2 span{font-size:calc(13px * var(--scale));font-weight:500;color:#526b5a}
+.journey-group p{font-size:calc(14px * var(--scale));line-height:1.6;color:#56685b;margin:5px 0 0}
+.journey-group .group-range{margin-left:auto}
+@media(max-width:1050px){.journey-group{margin:12px 0}.journey-nav{padding:12px}.journey-group .group-range{margin-left:0}}
 </style>
 </head>
 <body data-reading-density="comfortable">
@@ -155,6 +165,7 @@ __ILLUSTRATION_DEFS__
     </div>
   </header>
 __READING_CONTROLS__
+__READING_GROUP_NAV__
   <section class="board" aria-label="客户痛点、对应功能与预期效果">
     <div class="column-frames" aria-hidden="true"><div></div><div></div><div></div></div>
     <div class="column-head pain-head"><svg class="board-icon" viewBox="0 0 39 42" aria-hidden="true" focusable="false"><use href="#art-column-person"/></svg><div class="column-head-title"><span class="column-number">01</span><div><h2>客户痛点</h2><p>他们遇到了什么问题？</p></div></div></div>

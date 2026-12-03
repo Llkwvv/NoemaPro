@@ -5,6 +5,12 @@ description: "只读回查其他 Codex 历史会话：定位会话，了解用�
 
 # 读取会话上下文
 
+## 跨 Skill 治理衔接
+
+应用 [共享治理合同](../workflow-governance/references/governance.md)。历史会话只作为理解与取证补充；接续优先实际项目仓库、分支/工作区、有效产品与设计合同、Feature Map、源码及验收证据；guard status 可生成只读恢复快照。没有会话权限且决定未沉淀时报告真实缺口，仅阻塞实际依赖事项；不把旧会话授权或摘要自动变成当前权限或完成状态。
+
+如果同级 workflow-governance 尚未安装，仍按现有本 Skill 的授权、确认及证据规则执行；不得把缺失检查器当作自动放行。正式自动门禁配置存在时必须按 [guard 使用规则](../workflow-governance/references/guard.md) 执行。
+
 通过官方 App Server 读取可访问的历史沟通和执行记录，把与当前任务有关的背景带入当前窗口。先阅读证据，再形成解释；不把检索片段或另一位助手的总结当作完整事实。
 
 ## 触发与范围

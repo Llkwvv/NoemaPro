@@ -1,0 +1,28 @@
+name: Trusted FDE admission
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened, ready_for_review]
+permissions:
+  contents: read
+jobs:
+  trusted-admission:
+    runs-on: ubuntu-latest
+    environment: fde-governance
+    timeout-minutes: 8
+    steps:
+      # Base only. Never execute candidate code, interpolate PR text, or load a PR-supplied policy.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Evaluate actual candidate against trusted base
+        env:
+          FDE_GATE_POLICY: ${{ vars.FDE_GATE_POLICY }}
+        run: python3 .github/scripts/trusted-fde-admission.py evaluate --result "$RUNNER_TEMP/fde-admission.json"
+      - name: Publish dedicated App check on exact PR head
+        env:
+          FDE_APP_ID: ${{ vars.FDE_APP_ID }}
+          FDE_APP_PRIVATE_KEY: ${{ secrets.FDE_APP_PRIVATE_KEY }}
+        run: python3 .github/scripts/trusted-fde-admission.py publish --result "$RUNNER_TEMP/fde-admission.json"

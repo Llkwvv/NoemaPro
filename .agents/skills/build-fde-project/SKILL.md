@@ -5,6 +5,14 @@ description: 面向 FDE 项目交付，从零创建采用标准骨架的产品�
 
 # FDE 项目构建与交付
 
+## 跨 Skill 治理衔接
+
+应用 [共享治理合同](../workflow-governance/references/governance.md)。初始化不等于正式准入；原型/探针/集成实验可获准隔离探索，进入正式工程时逐项评估复用、合同、架构、安全、Mock 清理及实际验证。正式方案讨论前 guard prepare-feature，写正式实现前 guard start-feature，完成候选验收用 accept-feature；仅在真实权限及当前必要门槛成立时推进。保留已有 PRD/PSC/Feature/Evals 校验器和独立业务验收；status 可恢复当前范围、缺口及版本。
+
+如果同级 workflow-governance 尚未安装，仍按现有本 Skill 的授权、确认及证据规则执行；不得把缺失检查器当作自动放行。正式自动门禁配置存在时必须按 [guard 使用规则](../workflow-governance/references/guard.md) 执行。
+
+初始化或接续前按 [阶段准入协议](../workflow-governance/references/stage-admission.md) 恢复真实目标、依赖、授权及证据；初始化 AGENTS 模板包含强制触发，存量项目增量合并有效条款。没有必要早期依赖不强制补建，已存在必要依赖不能以已有正式草稿自动跳过。
+
 把标准骨架、产品合同和 Feature 规格作为首次产品代码之前的必要准备，然后继续实现用户已经授权的
 Feature。文档初始化不是完成信号。
 
@@ -153,6 +161,8 @@ Feature AC 明确后使用 `$project-evals` 设计本次 `evals/FNNN.json`，先
    产物先配置忽略规则，不把结构校验冒充验收。完成授权范围后停止，不自动实现下一个 Feature。
 
 ### 首次前端实现前
+
+缺少适用视觉方向或新产品首次设计时，可按需调用同级 [personal-aesthetic-model](../personal-aesthetic-model/SKILL.md) 提供候选审美策略，优先继承已有已确认 UI/UX 规范；不提前开展无关类别研究，不额外建立原型、审批或正式门禁。缺个人模型时由专业设计判断继续，受影响视觉方向按既有确认规则处理，独立已准入功能继续。
 
 把界面设计作为首次实现的一部分，不等用户指出“看不懂、像说明页、点进去找不到”后才补。使用项目已有的前端设计文档或相关 Feature Plan，简记下列决定即可，不另设审批关卡：
 

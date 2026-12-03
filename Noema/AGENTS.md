@@ -55,7 +55,7 @@ Noema/
 
 - [统一业务理解索引](docs/01_business-understanding/index.md)：Q01～Q13、M00～M10 与有效旧需求合并的独立 FDE 理解稿，为当前规范化资料的直接来源，待人工校验，不等于客户确认、PRD、正式规格或一期承诺。业务理解修订及来源核对按此索引读取；正式开发仍以经确认的 PRD／Spec／Feature Map 为准。
 - [需求上下文索引](docs/01_normalize-project-requirements/index.md) 为当前规范化需求及后续新版看板的按需读取入口，来源为独立业务理解资料；确认状态沿用来源。旧 BU-001 编号及 REF 锚点仅为兼容跳转，旧版独立[历史归档索引](docs/archive/legacy-requirements/index.md)保存原文、来源和固定 Git 版本，不作为新版当前规则。既有看板、原型仍为旧阶段产物；外层工作区对规范化状态的旧描述以本项目当前实际索引为准。Raw 原件位于 `../Raw/confirmed-requirements/`；历史 ZIP 路径见归档，未随当前 Git 树提供。
-- [需求看板](docs/02_requirement-playground/index.html)的内容、业务阅读分组与来源定位维护在同目录 `board-data.json`；页面为生成产物。项目专用生成入口：从外层执行 `python3 Noema/docs/02_requirement-playground/build_grouped_board.py`（先调用现有 `.agents/skills/review-project-requirements/scripts/build_board.py` 校验来源和生成原模板，再添加分组与页内目录）。阅读顺序不代表研发优先级或依赖；不直接修改生成 HTML。
+- [需求看板](docs/02_requirement-playground/index.html)的内容、业务阅读分组与来源定位维护在同目录 `board-data.json`；页面为生成产物。中央 1.13.0 原生分组生成入口：从外层执行 `python3 .agents/skills/review-project-requirements/scripts/build_board.py --input Noema/docs/02_requirement-playground/board-data.json --output Noema/docs/02_requirement-playground/index.html`。旧项目分组 wrapper 保留历史兼容，不再叠加生成；待阶段准入后才实际生成及验看。阅读顺序不代表研发优先级或依赖；不直接修改生成 HTML。
 - [原型设计与当前决定](docs/03_prototype-design/design.md#current-decisions)、[原型验看记录](docs/03_prototype-design/verification.md)、[原型启动及操作说明](docs/04_frontend-prototype/README.md)分别承载设计、真实检查与体验方法。后续原型更新沿用这个唯一工程。
 - 01—04 派生产物及正式 PRD／Spec 均属于本项目 `docs/`；不得因 Skills 位于外层工作区而在外层另建同用途文档。
 - 涉及业务事实、口径或历史选择而当前依据不足时，按需从索引定位条目，再回查原文。当前决定明确覆盖旧材料的直接冲突部分；原件与历史确认状态保留。
@@ -106,5 +106,5 @@ Noema/
 - 每次接续、改变任务性质或提交前，先读当前 Git HEAD、工作区、[业务理解索引](docs/01_business-understanding/index.md#阶段接续与准入纠偏2026-12-02)，从外层 Git 根执行 `node .github/scripts/noema-phase-gate.mjs status`，再执行 `node .github/scripts/noema-phase-gate.mjs check --action <实际动作>`。0 仅表示当前锁未拒绝该动作；1 BLOCKED、2 REVIEW_REQUIRED 一律不得作为自动放行。无法运行时如实说明，默认不推进受阻下游。只读审计、已授权的独立隔离探索与独立数据准备不由该锁禁止，但不得假借其名绕过依赖。
 - 当前允许业务理解的实际整改；锁住依赖本阶段的规范化、看板、原型、正式合同及正式工程修改。阶段退出先在权威索引记录角色、任务、流程、痛点、系统职责、有效边界与来源、缺口处置（闭环/有依据延后/不适用），保留真实决定及证据。实际未核实的客户事实不得标为确认。下游同步需在本锁经独立核对解除后再推进。
 - 门禁策略、工作流、AGENTS 或权威来源原件变更均需单独核对；不能由执行 Agent 自签、修改状态标签或同一候选变更解除当前锁。解除/缩小锁须真实阶段退出证据和有权主体独立审查，单独受审变更；不得要求重复确认已有效的决定。阶段通过仍不自动授予后续重大决策、费用或外部写入。
-- 中央 `workflow-governance` 正式 guard 仍适用于正式合同/Feature/交付；本项目早期锁是补充，不代替中央 guard，不建立第二套业务状态。当前未安装时，按已核验中央版本及实际证据处理，不冒称正式 PASS。
+- 中央 `workflow-governance` 1.13.0 的正式 guard 与 Repository Gate 为统一执行能力。继续保留本项目已有阶段锁及本地诊断入口；由受保护 main 的独立 App 检查绑定实际候选 SHA，外部策略由仓库所有者维护。未实际完成 App、environment、必需检查绑定和防绕过验收前，状态仍为 NOT_ENFORCED；不得把旧诊断结果视为强制执行。接入及信任边界见 [部署说明](../.github/FDE-GOVERNANCE-SETUP.md)。
 - 研发变更使用 PR，通过可信基线的阶段检查；不得直接推送绕过门禁。分支保护及必需检查需要仓库管理员实际启用，未启用不得称强制拦截已生效。

@@ -5,6 +5,12 @@ description: 根据项目 PRD、Product Spec 和 Feature AC 设计验收用例�
 
 # 项目验收与 Evals
 
+## 跨 Skill 治理衔接
+
+应用 [共享治理合同](../workflow-governance/references/governance.md)。通过 guard coverage 辅助计算当前显式 Feature 范围的定义、绑定及已有受信通过覆盖；部分失败/阻塞和组合验收仍由本 Skill 的真实执行记录报告。验收报告区分实际适用 REQ/AC/PSC、用例、绑定、执行、通过和必要端到端路径，保留各分母和多对多映射、未知及已授权排除；不能用通过率掩盖覆盖缺口。六维评价按项目与阶段裁剪，关键失败不能以平均分抵消，客观视觉与个人审美分开。实际测试仍由本 Skill 执行；guard accept-feature/deliver 只核对完成候选、绑定及独立受信审查证据，不运行测试。授权整改后回归，必要人工复核给最短操作/结果/判据。
+
+如果同级 workflow-governance 尚未安装，仍按现有本 Skill 的授权、确认及证据规则执行；不得把缺失检查器当作自动放行。正式自动门禁配置存在时必须按 [guard 使用规则](../workflow-governance/references/guard.md) 执行。
+
 把已有验收合同转为具体输入、操作、判定和证据。PRD / Spec 决定业务行为；用例引用它们，项目原生测试执行检查，验证记录保存结果。
 
 ## 入口与范围

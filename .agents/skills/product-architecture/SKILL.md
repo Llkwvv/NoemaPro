@@ -5,6 +5,12 @@ description: 基于项目级产品合同与真实工程条件，开展整体架�
 
 # 项目级技术架构
 
+## 跨 Skill 治理衔接
+
+应用 [共享治理合同](../workflow-governance/references/governance.md) 的六工作域与横切质量原则；工作域按实际契约和必要依赖决定独立并行、条件并行、必要串行，不强制物理分层或多 Agent。技术实验隔离，复用真实证据，正式架构确认候选使用 guard confirm-architecture；必要核心假设失败时回到最小权威源，不冻结。
+
+如果同级 workflow-governance 尚未安装，仍按现有本 Skill 的授权、确认及证据规则执行；不得把缺失检查器当作自动放行。正式自动门禁配置存在时必须按 [guard 使用规则](../workflow-governance/references/guard.md) 执行。
+
 将产品需要的能力与硬约束转为一份可实施、可验证且不过度设计的技术基线。支持新项目从零选型和已有项目增量审查，自动依据实际状态处理，不要求用户选择模式。默认唯一架构文档 `docs/architecture/architecture.md`，遵循项目现有权威路径；仅讨论时在对话交付，不擅自落盘，完整架构设计/落盘任务在授权内更新文档。禁止生成平行架构事实源。
 
 ## 1. 输入、授权与范围

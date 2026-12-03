@@ -1,0 +1,69 @@
+# 独立执行门禁 · Repository Gate
+
+## 保证目标与威胁模型
+
+1.12.0 的 guard 检查真实范围证据，但 Agent 可能不调用、选错目标或修改候选检查器。本协议将保护范围的**写入正式 Git ref**交给独立执行边界；无须相信研发 Agent 的调用轨迹、申报范围或完成标签。控制面由项目权威/独立审核服务持有；研发身份无直接绕过权限。门禁缺失、失败、未知或输入变化均不得当作 PASS。不能保证模型每一句话、未受控本机文件、外部系统或无限管理员权限下的行为；也不以路径/签名检查证明业务语义正确。承诺仅适用于真实接入且验证过的受保护 ref 和策略覆盖范围。
+
+## 受保护控制面
+
+- 可信执行器从独立安装的固定中央 Commit 加载完整 workflow-governance 及其依赖；不执行候选代码、候选工作流或候选配置。策略、阶段范围投影、受信签名配置、凭证和执行权限由受保护 runner/服务端管理员控制，存于被检查仓库之外；不可由候选分支或研发 Agent 选择/改写。可信 Git 仓库及其配置由同一边界管理。
+- 项目权威根据当前实际范围、必要依赖和权威记录确定覆盖路径。不是另一套业务状态库；策略仅定义受保护 ref、写入授权及实际路径到既有阶段目标的路由。路由必须完整，未知默认拒绝；路径不代表语义完成。对控制面、原件、既有正式合同等不应由当前 Agent 改写的路径明确保护。默认拒绝 AGENTS/override、CLAUDE、CODEOWNERS、.agents/.codex/.github、guard 本体、链接/子模块等变更。控制面更新由独立有权主体受审执行，不能同一个候选自解锁。
+- **authorized-current** 仅用于已实际获准、必要依赖已满足或无必要依赖的当前工作，独立合法工作亦可。它不是阶段完成证明，也不能替代正式 guard、业务授权或质量验收。**stage-required** 由可信执行器根据实际变更路径选择一个或多个既有阶段目标，对已受信基线执行 stage-check enter；全部 PASS 才允许写入。**deny** 或未映射路径不允许自动推进。正式 PRD/PSC/Feature/交付如适用，必须保留原有可信正式 guard/验收作为额外必要门禁；此检查不自动认证正式合同/实现完成。
+- 任何证明必须绑定真实项目身份、受信规则版本和实际证据。可复用已存在且仍有效的决定与签名证明，不重复确认。候选中的上游完成宣称、证据替换、范围缩小不解锁下游；同一候选改动本次准入引用的来源，拒绝并先独立核对/合并上游，再按新基线检查下游。
+
+## 执行接口与配置
+
+`repository_gate.py` 为 workflow-governance 的独立 Git 执行适配器，复用同目录 guard.py；不新增业务状态。命令由可信调用者执行（非候选 checkout）：
+
+    python3 <TRUSTED_SKILLS>/workflow-governance/scripts/repository_gate.py check \
+      --repo <受信Git仓库> --policy <外部绝对路径/policy.json> \
+      --project-id <owner/repo> --base <当前保护ref完整SHA> --head <候选完整SHA> \
+      --stage-plan <外部绝对路径/scope.json> --receipt-dir <外部绝对路径/receipts> \
+      --allowed-signers <外部绝对路径/allowed_signers>
+
+policy 示例（synthetic，仅说明格式，禁止直接作为业务项目授权）：
+
+```json
+{
+  "schema": 1,
+  "project_id": "example/project",
+  "protected_ref": "refs/heads/main",
+  "protected_paths": ["docs/authority.md", "Raw"],
+  "routes": [
+    {"id": "current", "roots": ["docs/business"], "kind": "authorized-current",
+     "basis": "实际授权及现有范围的定位", "objectives": []},
+    {"id": "next", "roots": ["docs/design"], "kind": "stage-required",
+     "basis": "实际必要依赖的定位", "objectives": ["O02"]},
+    {"id": "independent", "roots": ["experiments/independent"], "kind": "authorized-current",
+     "basis": "实际独立探索授权的定位", "objectives": []},
+    {"id": "formal", "roots": ["frontend", "backend"], "kind": "deny",
+     "basis": "正式实现尚未准入", "objectives": []}
+  ]
+}
+```
+
+每个 roots 为真实 repo 根相对路径，大小写精确且边界匹配，不允许重叠；项目已有非标准布局通过实际路径映射适配。stage-plan 使用 [阶段准入协议](stage-admission.md) schema，所有证据路径相对实际 repo 根（包括嵌套开发目录）。由可信调用者在仓库外提供，不采用候选版本。脚本从已确认基线 Git blob 恢复实际引用的普通文件，不 checkout 候选、不运行候选脚本。阶段计划在私有只读检查目录中固定映射为 __fde_trusted_stage_plan.json；签名审核者从 check 报告中取 stage_checks[objective] 的 inputs、ruleset、action、features、map_scope、review_required，遵循 [原签名协议](guard.md)。证明命名 stage-enter-O02.json 和 .sig；由实际有权外部主体生成，不能由被检查 Agent 自签。只有既有受信证明和实际证据匹配才解锁。
+
+实际 Git 变更而非 Agent 申报范围决定路由；基线必须是保护 ref 当前完整 SHA，候选为基线的线性后继，逐个新提交检查（防止改下游再撤销、重命名隐藏），非线性/陈旧候选先 rebase 或在独立草稿分支 squash 后重新检查。限制是强制模式的明确安全取舍；非保护分支可保留正常探索历史，不自动视为正式成果。Git 对象替换被禁用，保护 ref 禁止删除/非快进，控制/非分支 ref 更新在服务端模式单独拒绝。不存在签名、策略或检查器时不得降级为可提交。
+
+## 部署 A：自管 Git 服务端（强制模式）
+
+由服务器管理员在受保护的 bare repository 的实际 hooks 路径安装 pre-receive（保留并组合已有拒绝型门禁）；部署目录、hook 和外部策略不得由研发身份写入。示意 shell（替换并正确引用实际绝对路径）：
+
+    #!/bin/sh
+    exec /usr/bin/python3 /trusted/fde/skills/workflow-governance/scripts/repository_gate.py \
+      pre-receive --repo /srv/git/project.git --policy /trusted/project/policy.json \
+      --project-id owner/repo --stage-plan /trusted/project/scope.json \
+      --receipt-dir /trusted/project/receipts --allowed-signers /trusted/project/allowed_signers
+
+从 Git 自身接收 stdin 中 old/new/ref，不采信客户端参数。只对明确保护 ref 执行准入，其他 heads 可作为非权威草稿。所有实际写保护 ref 的通道必须经过该 hook（含服务 API、管理员工具等；禁用旁路 ref 直接写权限）。已有 hook 失败仍拒绝。可复用同一 check 接口做本地预演，但客户端 hook、--no-verify 和 Agent 是否调用预演不影响服务器决定。生产生效前使用独立测试分支/仓库实际验证错误 push 被服务器拒绝、保护 ref SHA 不变，合法当前和独立工作可通过；同时验证无控制面权限的真实研发身份。
+
+## 部署 B：GitHub 等托管 Git
+
+托管平台通常不允许安装自定义服务端 pre-receive。由项目权威接入**独立可信的必需检查**：从受保护的独立执行源运行上述 check，获取平台事件的实际候选 SHA 与当时保护 ref，更新受信 Git 仓库的对应 ref、拉取候选对象但不 checkout/执行；策略与证明从独立受保护配置取得。检查结论必须由独立可信应用/组织级受保护工作流关联到精确候选、基线及实际拟合并结果；分支/ruleset 要求该可信来源的检查通过、保护基线更新后重新检查、禁止直接推送/强推/删除及研发身份绕过。优先使用受保护的外部检查应用、组织必需工作流及实际支持的合并策略；不可只要求一个任何候选工作流都能伪造的同名 status。不可只配置 pull_request_target 绿色结果（该事件的 ref/SHA 和实际 PR head 可能不同）；必须验证状态确实绑定待合并对象及最新基线。合并结果应满足线性检查与已核验内容；合并队列的实际 merge group 同样需受信检查，否则禁用该入口。
+
+实际平台设置、权限、检查来源、事件触发和拒绝行为必须逐项实测；无法配置或没有受信外部应用、可绕过直推、不能绑定精确候选或未执行反例时，报告 NOT_ENFORCED/未接入，不宣称托管项目已强制。安装 Skill、生成 workflow、打开 PR、中央 CI 通过均不是部署证据。不自动修改所有项目设置、同步或发布。
+
+## 执行可靠性验收
+
+中央自动化实际调用 Git 向隔离 bare server 推送合成仓库：当前阶段允许、独立工作允许、旧下游已存在仍阻塞、无 Agent 预检仍阻塞、--no-verify 无法绕过、篡改控制面、混合上游下游、自称完成、改后撤销、未知路径/重命名/链接、缺策略、旧基线/强推/删除、未签名依赖及有效独立签名解锁。服务器拒绝时验证正式 ref 没有改变。此类真实 Git 交互是强制边界回归，不是实际客户项目或真实模型执行轨迹。中央版本、合成服务端验证、业务项目接入、真实身份拒绝验证、实际 Agent Evals 分别报告；只有后四项适用真实证据成立才能宣称对应项目的保证生效。项目每次接续仍执行 resume/stage-check，只有受信证据才能宣布正式完成；仓库门禁用于兜底，不替代业务判断或会话内说明。

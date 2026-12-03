@@ -41,10 +41,7 @@ def event_scope():
 def check(base,head,number):
     if git("rev-parse","HEAD")!=base:
         raise ValueError("checkout is not the exact trusted base")
-    git("fetch","--no-tags","origin","refs/heads/main",f"refs/pull/{number}/head")
-    if git("rev-parse","FETCH_HEAD") not in {base,head}:
-        raise ValueError("unexpected fetched objects")
-    # Fetch each ref explicitly to avoid depending on multi-ref FETCH_HEAD order.
+    # Fetch candidate objects without checkout; current base is checked independently.
     git("fetch","--no-tags","origin",f"refs/pull/{number}/head")
     if git("rev-parse","FETCH_HEAD")!=head:
         raise ValueError("PR head changed; wait for the new event")

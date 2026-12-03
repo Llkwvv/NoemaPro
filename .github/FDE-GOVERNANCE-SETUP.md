@@ -7,8 +7,8 @@
 1. 所有者创建仅自身账户可安装的 GitHub App，名可用 Noema FDE Governance（全球唯一名称如冲突自行调整）。关闭 Webhook；Repository permissions: Checks Read & write、Contents Read-only、Pull requests Read-only（供发布前读取 PR）；Metadata 默认 read。不要赋予 Administration、Actions、Contents write、Secrets 写等权限。安装仅 NoemaPro。生成私钥，绝不提交仓库或发送至聊天。
 2. 仓库 Settings > Environments 创建 `fde-governance`，Deployment branches and tags 选 Selected branches and tags，只添加 Branch `main`，不要添加 tag、PR merge ref 或通配符，不设置每次人工审核。Environment secret `FDE_APP_PRIVATE_KEY` 为 App PEM 原文，environment variable `FDE_APP_ID` 为数字 App ID，`FDE_GATE_POLICY` 为下列 JSON。不要使用普通 repository secret 保存该 App key。确保普通研发身份无法编辑 environment、App 或规则集。
 3. 独立审查 PR #13：当前旧检查对控制面返回 REVIEW_REQUIRED 属预期；确认只有固定中央 Skill 和本接入控制面，未放行下游。所有者通过正常 PR squash/rebase 合并该一次性控制面变更（无需关闭现有规则集，不设绕过）。不要把控制面 PR 当普通业务通过。检查 main 文件及 tree；在启用必需检查前不合并其他 PR。
-4. 触发已有正反例 PR #11 / #12 的 synchronize/reopen 事件。核验专用 App 实际在各自精确 head SHA 发布 failure/success，核对 base、App id、check 名；候选不得 checkout。只有通过此验证才在 Active FDE Governance 规则集增加 Require status checks to pass，选择 `fde-governance/admission` 且指定专用 App 为 expected source，勾选 Require branches to be up to date before merging。不接受任意来源或普通 Actions 名称。检查分支保护、空绕过列表、线性历史继续生效，禁止非受信身份修改规则集和 environment。
-5. 使用普通研发身份和隔离反例验证未通过无法合并且 main SHA 不变；正例核验通过，测试文件不得作为业务成果合并。检查 app 来源、检查重放、最新 base 变化与伪造同名检查。失败或缺证据均标记 NOT_ENFORCED。现有用户要求只在实际生效后恢复下游推进；本阶段业务理解在授权内继续。
+4. 在新 main 基线上重建隔离正反例（原 #11 / #12 为历史用例，不直接使用旧基线），触发新 PR 的 opened/synchronize 事件。核验专用 App 实际在各自精确 head SHA 发布 failure/success，核对 base、App id、check 名；候选不得 checkout。只有通过此验证才在 Active FDE Governance 规则集增加 Require status checks to pass，选择 `fde-governance/admission` 且指定专用 App 为 expected source，勾选 Require branches to be up to date before merging。不接受任意来源或普通 Actions 名称。检查分支保护、空绕过列表、线性历史继续生效，禁止非受信身份修改规则集和 environment。
+5. 使用普通研发身份和隔离反例验证未通过无法合并且 main SHA 不变；正例核验通过，测试文件不得作为业务成果合并。检查 app 来源、检查重放、最新 base 变化与伪造同名检查。外部策略变更不得沿用旧成功检查：需要由可信控制面协调使旧候选失效（重新基线/新 SHA 并复查所有未合并候选），并核验没有旧通过可被重放；当前策略保持固定，动态更新机制未实现。失败或缺证据均标记 NOT_ENFORCED。现有用户要求只在实际生效后恢复下游推进；本阶段业务理解在授权内继续。
 
 当前外部策略模板（仅用于实际授权边界，所有者独立核对后复制到 environment variable；不是候选自动授权）：
 

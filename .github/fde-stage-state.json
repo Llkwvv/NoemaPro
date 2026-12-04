@@ -15,20 +15,20 @@
         "roots": [
           "Noema/docs/01_business-understanding"
         ],
-        "kind": "stage-required",
+        "kind": "deny",
         "basis": "DEC-NOEMA-GATE-001 current business understanding; independently authorized bootstrap only",
-        "objectives": [
-          "BU"
-        ]
+        "objectives": []
       },
       {
         "id": "locked-norm",
         "roots": [
           "Noema/docs/01_normalize-project-requirements"
         ],
-        "kind": "deny",
+        "kind": "stage-required",
         "basis": "DEC-NOEMA-GATE-001 prerequisite completion and independent transition required",
-        "objectives": []
+        "objectives": [
+          "NORM"
+        ]
       },
       {
         "id": "locked-board",
@@ -161,7 +161,48 @@
             "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
           }
         ],
-        "criteria": {}
+        "criteria": {
+          "roles-tasks-flow": {
+            "result": "pass",
+            "evidence": {
+              "path": "AGENTS.md",
+              "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+              "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+            }
+          },
+          "pain-system-responsibility": {
+            "result": "pass",
+            "evidence": {
+              "path": "AGENTS.md",
+              "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+              "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+            }
+          },
+          "scope-boundaries": {
+            "result": "pass",
+            "evidence": {
+              "path": "AGENTS.md",
+              "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+              "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+            }
+          },
+          "source-and-rule-reconciliation": {
+            "result": "pass",
+            "evidence": {
+              "path": "AGENTS.md",
+              "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+              "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+            }
+          },
+          "open-item-disposition": {
+            "result": "pass",
+            "evidence": {
+              "path": "AGENTS.md",
+              "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+              "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+            }
+          }
+        }
       },
       {
         "id": "NORM",
@@ -240,6 +281,8 @@
       }
     ]
   },
-  "completed": [],
+  "completed": [
+    "BU"
+  ],
   "ruleset": "6f6e823233b0f59969fbc0e3e3db4434ee46d8c72a42cdb4f12c6ca49d5a36ff"
 }

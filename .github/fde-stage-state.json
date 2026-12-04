@@ -24,20 +24,20 @@
         "roots": [
           "Noema/docs/01_normalize-project-requirements"
         ],
-        "kind": "stage-required",
-        "basis": "Proposed NORM admission on reviewed BU; unique direct input is the merged BU package; no board/prototype/formal authorization",
-        "objectives": [
-          "NORM"
-        ]
+        "kind": "deny",
+        "basis": "Proposed freeze of NORM after independent completion review; actual merged normalized evidence ce67844228d96296f7d5c8177696fa1de6301772",
+        "objectives": []
       },
       {
         "id": "locked-board",
         "roots": [
           "Noema/docs/02_requirement-playground"
         ],
-        "kind": "deny",
-        "basis": "DEC-NOEMA-GATE-001 prerequisite completion and independent transition required",
-        "objectives": []
+        "kind": "stage-required",
+        "basis": "Proposed BOARD admission on independently reviewed NORM; use merged normalized source package; no prototype or formal authorization",
+        "objectives": [
+          "BOARD"
+        ]
       },
       {
         "id": "locked-design",
@@ -272,7 +272,40 @@
             "sha256": "69b3400a36a81187c18161872912ef367eb885b9f355c3ff57e90d4110cfacba"
           }
         ],
-        "criteria": {}
+        "criteria": {
+          "selected-source": {
+            "result": "pass",
+            "evidence": {
+              "path": "Noema/docs/01_normalize-project-requirements/index.md",
+              "anchor": "### selected-source",
+              "sha256": "5e55c7c2ad76eda5e8cb6fa1674af898fa36ccffd642979913bb5e14e9cf2293"
+            }
+          },
+          "semantic-preservation": {
+            "result": "pass",
+            "evidence": {
+              "path": "Noema/docs/01_normalize-project-requirements/index.md",
+              "anchor": "### semantic-preservation",
+              "sha256": "5e55c7c2ad76eda5e8cb6fa1674af898fa36ccffd642979913bb5e14e9cf2293"
+            }
+          },
+          "traceability-and-coverage": {
+            "result": "pass",
+            "evidence": {
+              "path": "Noema/docs/01_normalize-project-requirements/index.md",
+              "anchor": "### traceability-and-coverage",
+              "sha256": "5e55c7c2ad76eda5e8cb6fa1674af898fa36ccffd642979913bb5e14e9cf2293"
+            }
+          },
+          "open-item-disposition": {
+            "result": "pass",
+            "evidence": {
+              "path": "Noema/docs/01_normalize-project-requirements/index.md",
+              "anchor": "### open-item-disposition",
+              "sha256": "5e55c7c2ad76eda5e8cb6fa1674af898fa36ccffd642979913bb5e14e9cf2293"
+            }
+          }
+        }
       },
       {
         "id": "BOARD",
@@ -285,6 +318,26 @@
             "path": "AGENTS.md",
             "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
             "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+          },
+          {
+            "path": "Noema/docs/01_normalize-project-requirements/index.md",
+            "anchor": "## 2026-12-04 需求规范化完成证据（待独立批准）",
+            "sha256": "5e55c7c2ad76eda5e8cb6fa1674af898fa36ccffd642979913bb5e14e9cf2293"
+          },
+          {
+            "path": "Noema/docs/01_normalize-project-requirements/客户需求/业务需求理解.md",
+            "anchor": "## BU-REQ-002-03",
+            "sha256": "5610149647ab793e74d19f2ba82bd161939bae7faa57644942f3084d59242a47"
+          },
+          {
+            "path": "Noema/docs/01_normalize-project-requirements/业务约定/业务边界与待确认规则.md",
+            "anchor": "## BU-AGR-002-16",
+            "sha256": "35e788f514c7cd7439cc62ea7c2d52fe520a21a4ff2d070e2845fff503d42762"
+          },
+          {
+            "path": "Noema/docs/01_normalize-project-requirements/沟通记录/FDE业务讨论.md",
+            "anchor": "## BU-INT-002-30",
+            "sha256": "352ebcd092443ccebe22f89d776813b1f85066f49d1ed6669c8c091a9f0d98ed"
           }
         ],
         "criteria": {}
@@ -337,7 +390,8 @@
     ]
   },
   "completed": [
-    "BU"
+    "BU",
+    "NORM"
   ],
   "ruleset": "6f6e823233b0f59969fbc0e3e3db4434ee46d8c72a42cdb4f12c6ca49d5a36ff"
 }

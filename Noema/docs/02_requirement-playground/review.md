@@ -31,3 +31,28 @@ FDE 反馈原看板阅读顺序混乱，确认按业务流程优先、复杂度�
 10. 行业应用与验证（8 组）：以原作业指定门店数据为必做基线，扩展其他行业验证并核验真实交付。
 
 持久化方式：`board-data.json` 的 groups 与 rows 同序；`build_grouped_board.py` 调用已有 Skill 生成器，再按项目分组添加标题和目录，避免重新生成时丢失分组。不修改中央 Skill 或同步规则。本次使用连接器重排现有页面并验证全部 37 行内容不变、顺序一致、10 个分组锚点完整，未执行本地 Python 生成器及实际浏览器测试；项目脚本运行与视觉检查仍需工程环境验证。原有审查限制不变。
+
+## 2026-12-04 已批准规范化来源的增量核对（当前候选，尚未阶段验收）
+
+实际受保护基线 `b12f6286dfdc597ded9a876afdc3a37e40e0d1df`，BU/NORM 已独立完成，当前仅 BOARD 准入。直接来源为已批准的规范化三正文和索引（PR #24）；原作业三份资料仅沿用已有追溯链。核对源实际内容及指纹，7 份来源均有实际读取；不以旧看板作为事实源、不重新分析原数据库。与上一规范化基线 77a4d45 比较，73 个旧条目完整保留，实质内容变化 REQ03/13/15、AGR16，新增 INT29/30。24 行直接引用上述变更的旧编号，按真实影响检查；其余行既有业务规则不变，不为刷新指纹改写无关内容。
+
+### 痛点—功能—效果及范围覆盖
+
+保留37个稳定行 ID 和10个阅读分组及原有顺序、浅色三列模板、阅读设置。实际修改 9 行：business-question、data-exploration、deep-investigation、human-ai-collaboration、multiple-goals、industry-knowledge、sales-returns、inventory-history、production-validation。业务差异为：通用产品及角色任务边界、双起点可转换及非强制流程、系统承担证据组织与必要技术交接、共享获准能力、零售真实数据观察与应用验收分开、合法行业验证与条件性客户部署。更新全局边界及效果声明。其余 28 行内容与引用保持不变；未新建正式需求、功能分期或角色权限。候选痛点、未验证收益仍为预期，不以个人银行数据开发经验推定实际银行制度或金融业务范围。
+
+实际核对 129 个引用对象，261 个稳定编号出现，71 个唯一现行 BU 条目可定位；其余四条 INT14（生成授权）、INT15（资料观察）、INT27（合并授权）、INT28（逐条历史映射）为来源治理及追溯记录，不作为独立业务功能。通过 [规范化索引](../01_normalize-project-requirements/index.md) 及 [INT28](../01_normalize-project-requirements/沟通记录/FDE业务讨论.md#bu-int-002-28) 回查；不遗漏业务能力。原作业十项映射：business-question/confirm-scope（问数与澄清）、ad-hoc-query/sales-returns/comparison-ranking（销售及期间对比）、inventory-history（库存）、multiple-goals（上下文）、evidence-view（表图及追溯）、history-csv（历史及完整导出）、failure-gaps（错误）、data-access（只读）；production-validation 保留真实运行和交付要求。细则继续引用实际原件及规范化索引。未重复核实外部历史附件及行业数据。
+
+### 生成及可验看证据（未完成 Python 和浏览器验收）
+
+本地 Git checkout 实际失败（DNS: Could not resolve host: github.com）；当前远程可信工作流仅执行准入，不执行候选生成器。为避免只修改业务数据而页面过时，本轮使用保护基线真实中央 board.html、board-row.html、reading-controls.html 以及旧页面内嵌 PNG，依据实际 build_board.py 渲染规则在连接器执行环境独立生成候选 HTML（不是调用原 Python 脚本）。12 幅 PNG 解码后的 Git blob SHA-1 均与保护基线资产树一致，尺寸一致；核对源 SHA-256、37 行及连续位置、10 个目录及组锚点、全页面 ID 不重复、全部三列文字和动作、阅读控件存在、同一数据两次渲染逐字符一致。生成候选只作为可审阅预览，不能声称中央 Python 生成及桌面／窄屏真实操作验证已执行。保留原看板项目 wrapper 为历史入口，正式生成使用中央单一生成器，禁止叠加分组。
+
+正式验收仍需在真实 checkout 对本候选运行：
+```bash
+python3 .agents/skills/review-project-requirements/scripts/build_board.py --input Noema/docs/02_requirement-playground/board-data.json --output Noema/docs/02_requirement-playground/index.html
+git diff --exit-code -- Noema/docs/02_requirement-playground/index.html
+```
+随后打开实际 HTML 验证桌面三列、窄屏每行纵向、目录跳转、字号/行距/留白调整及恢复默认。若生成有差异，以中央脚本输出为准并重新核对。此未完成项阻止 BOARD 退出，不阻碍当前阶段候选提交；本轮不申请阶段完成、不改原型及下游。
+
+### 未决事项承接
+
+AGR16/INT29/30 已明确特定客户流程不适用当前自主规划，不再作为必须等待的任务；未来实际新增客户目标时才核实。具体权限和派生披露、AI 风险触发、数据/资产生命周期、专业方法深度、行业方案、跨域案例、跨产品契约、分期和生产标准按批准的后续合同承接。不将教师作业最低功能和真实应用验证延期为可选；不承诺量化收益，不把静态样本、模拟数据或看板验收当作真实应用交付。

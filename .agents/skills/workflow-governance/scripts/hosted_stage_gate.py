@@ -220,6 +220,7 @@ def evaluate(repo,project,base,head,approval=""):
                     report["errors"].append("independent deployment approval of exact transition required")
                     return report
                 attest(repo,base,project,np,nr,new_dir)
+                report["stage_checks"]={op+":"+i:"PASS" for op,i in nr}
                 report["status"]="PASS"
                 return report
             require(not (set(c["path"] for c in changes)&evidence),"candidate changes frozen completion evidence")

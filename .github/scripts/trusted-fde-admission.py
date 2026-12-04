@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 import base64
 import json
+import importlib.util
 import os
 from pathlib import Path
 import re
@@ -21,6 +22,12 @@ CHECK = "fde-governance/admission"
 SHA = re.compile(r"[a-f0-9]{40}\Z")
 ROOT = Path(__file__).resolve().parents[2]
 GATE = ROOT / ".agents/skills/workflow-governance/scripts/hosted_stage_gate.py"
+REVIEW_ENV = "fde-stage-review"
+OWNER_ID = 59168726
+WORKFLOW_ID = 439228001
+NATIVE_SPEC = importlib.util.spec_from_file_location("native_stage_review", GATE.with_name("native_stage_review.py"))
+NATIVE = importlib.util.module_from_spec(NATIVE_SPEC)
+NATIVE_SPEC.loader.exec_module(NATIVE)
 
 def git(*args):
     return subprocess.check_output(["git","-C",str(ROOT),*args],text=True,
@@ -38,7 +45,7 @@ def event_scope():
         raise ValueError("unexpected PR scope")
     return base,head,number
 
-def check(base,head,number):
+def check(base,head,number,approved=False):
     if git("rev-parse","HEAD")!=base:
         raise ValueError("checkout is not the exact trusted base")
     # Fetch candidate objects without checkout; current base is checked independently.
@@ -52,11 +59,33 @@ def check(base,head,number):
         raise ValueError("trusted base worktree is modified")
     # Execute central Guard against immutable baseline state. No candidate code.
     cmd=["python3",str(GATE),"--repo",str(ROOT),"--project-id",REPO,"--base",base,"--head",head]
-    env={k:v for k,v in os.environ.items() if not k.startswith("FDE_APP_")}
-    run=subprocess.run(cmd,env=env,capture_output=True,text=True,timeout=300)
-    report=json.loads(run.stdout)
-    if report.get("base")!=base or report.get("head")!=head or report.get("project_id")!=REPO:
-        raise ValueError("checker report not bound to exact candidate")
+    env={k:v for k,v in os.environ.items() if not k.startswith(("FDE_APP_","FDE_NATIVE_"))
+         and k!="FDE_TRANSITION_APPROVAL"}
+    # Legacy variables cannot grant approval in this adapter.
+    def evaluate(digest=""):
+        run=subprocess.run(cmd,env={**env,"FDE_TRANSITION_APPROVAL":digest},
+                           capture_output=True,text=True,timeout=300)
+        report=json.loads(run.stdout)
+        if report.get("base")!=base or report.get("head")!=head or report.get("project_id")!=REPO:
+            raise ValueError("checker report not bound to exact candidate")
+        return run,report
+    run,report=evaluate()
+    native_receipt={}
+    if approved:
+        digest=report.get("approval_digest","")
+        expected=os.environ.get("FDE_NATIVE_EXPECTED_DIGEST","")
+        if (report.get("kind")!="transition" or report.get("status")!="REVIEW_REQUIRED"
+                or not isinstance(digest,str) or not re.fullmatch(r"[a-f0-9]{64}",digest)
+                or digest!=expected):
+            raise ValueError("approved run no longer matches structurally valid exact candidate")
+        native_receipt=verify_native_review()
+        run,report=evaluate(digest)
+        if report.get("approval_digest")!=digest or report.get("kind")!="transition":
+            raise ValueError("approved transition changed during verification")
+        if report.get("status")=="PASS" and (not report.get("stage_checks")
+                or set(report["stage_checks"].values())!={"PASS"}):
+            raise ValueError("signed transition sub-checks not successful")
+        print("Verified native owner review: "+json.dumps(native_receipt,sort_keys=True))
     status=report.get("status","BLOCKED")
     passed=run.returncode==0 and status=="PASS"
     stages=report.get("approved_stage_checks",{})
@@ -74,7 +103,7 @@ def check(base,head,number):
     return {"base":base,"head":head,"number":number,"passed":passed,
             "status":status,"changes":len(report.get("changes",[])),
             "kind":report.get("kind","ordinary"),"stage_summary":stage_summary[:4000],
-            "approval_digest":digest}
+            "approval_digest":digest,"native_receipt":native_receipt}
 
 def api(method,path,token,data=None):
     req=urllib.request.Request("https://api.github.com"+path,method=method,
@@ -85,6 +114,29 @@ def api(method,path,token,data=None):
     # Never print API responses or credentials on failure.
     with urllib.request.urlopen(req,timeout=30) as res:
         return json.loads(res.read())
+def verify_native_review():
+    token=os.environ["FDE_NATIVE_REVIEW_TOKEN"]
+    run_id=int(os.environ["GITHUB_RUN_ID"])
+    attempt=int(os.environ["GITHUB_RUN_ATTEMPT"])
+    if os.environ.get("GITHUB_REF")!="refs/heads/main":
+        raise ValueError("review must run on trusted main ref")
+    prefix="/repos/"+REPO
+    run=api("GET",f"{prefix}/actions/runs/{run_id}",token)
+    environment=api("GET",f"{prefix}/environments/{REVIEW_ENV}",token)
+    history=api("GET",f"{prefix}/actions/runs/{run_id}/approvals",token)
+    policy=environment.get("deployment_branch_policy") or {}
+    if policy.get("custom_branch_policies") is not True or policy.get("protected_branches") is not False:
+        raise ValueError("review environment must restrict deployments to exact main branch")
+    branches=api("GET",f"{prefix}/environments/{REVIEW_ENV}/deployment-branch-policies?per_page=100",token)
+    if branches.get("total_count")!=1 or len(branches.get("branch_policies",[]))!=1:
+        raise ValueError("review branch policy must have one rule")
+    branch=branches["branch_policies"][0]
+    if branch.get("name")!="main" or branch.get("type")!="branch":
+        raise ValueError("review environment branch restriction mismatch")
+    return NATIVE.validate_review(run=run,history=history,environment=environment,
+                run_id=run_id,run_attempt=attempt,repository=REPO,workflow_id=WORKFLOW_ID,
+                environment_name=REVIEW_ENV,reviewer_id=OWNER_ID)
+
 def b64(data):
     return base64.urlsafe_b64encode(data).rstrip(b"=").decode()
 def installation_token():
@@ -124,6 +176,7 @@ def publish(result):
              f"Trusted base: {base}\nCandidate: {head}\nResult: {'PASS' if passed else 'BLOCKED / REVIEW_REQUIRED'}\n"
              f"Kind: {result.get('kind','ordinary')}\nStage checks: {result.get('stage_summary','{}')}\n"
              f"Approval digest: {result.get('approval_digest','') or 'not applicable'}\n"
+             f"Native review: {json.dumps(result.get('native_receipt',{}),sort_keys=True)}\n"
              "Repository admission only; semantic review is independently authorized."}})
     if check.get("head_sha")!=head or check.get("app",{}).get("id")!=app_id:
         raise ValueError("check result identity mismatch")
@@ -131,22 +184,40 @@ def publish(result):
     return passed
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("mode",choices=["evaluate","publish"])
+    p.add_argument("mode",choices=["evaluate","evaluate-approved","publish","publish-preflight"])
     p.add_argument("--result",required=True,type=Path)
     a=p.parse_args()
     try:
-        if a.mode=="evaluate":
+        if a.mode in {"evaluate","evaluate-approved"}:
             b,h,n=event_scope()
             # Missing config, checker failure or unexpected input must never produce success.
             result={"base":b,"head":h,"number":n,"passed":False,"status":"BLOCKED"}
             try:
-                result=check(b,h,n)
+                result=check(b,h,n,approved=a.mode=="evaluate-approved")
             except Exception as exc:
                 print("Admission failed closed: "+type(exc).__name__)
             a.result.write_text(json.dumps(result),encoding="utf-8")
             print("Admission result: "+result["status"])
-            return 0 # publish failure as a real check, rather than omit it
-        return 0 if publish(json.loads(a.result.read_text(encoding="utf-8"))) else 1
+            if a.mode=="evaluate":
+                digest=result.get("approval_digest","")
+                pending=(result.get("kind")=="transition" and result.get("status")=="REVIEW_REQUIRED"
+                         and isinstance(digest,str) and bool(re.fullmatch(r"[a-f0-9]{64}",digest)))
+                out=os.environ.get("GITHUB_OUTPUT")
+                if out:
+                    with Path(out).open("a",encoding="utf-8") as f:
+                        f.write("review_required="+("true" if pending else "false")+"\n")
+                        f.write("digest="+(digest if pending else "")+"\n")
+                if pending and os.environ.get("GITHUB_STEP_SUMMARY"):
+                    with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a",encoding="utf-8") as f:
+                        f.write(f"### Independent stage review required\n\n[Review exact PR #{n}](https://github.com/{REPO}/pull/{n}/files)\n\n")
+                        f.write("Inspect the completion evidence and next-stage scope before approving the deployment.\n\n")
+                        f.write(f"Base: `{b}`\n\nHead: `{h}`\n\nStage checks: `{result['stage_summary']}`\n")
+            return 0 # publish a real failure when blocked
+        result=json.loads(a.result.read_text(encoding="utf-8"))
+        passed=publish(result)
+        pending=(a.mode=="publish-preflight" and result.get("kind")=="transition"
+                 and result.get("status")=="REVIEW_REQUIRED")
+        return 0 if passed or pending else 1
     except Exception as exc:
         print("Trusted gate error: "+type(exc).__name__)
         return 1

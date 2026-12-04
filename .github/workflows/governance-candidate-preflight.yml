@@ -28,5 +28,6 @@ jobs:
           set -euo pipefail
           test "$(git rev-parse HEAD)" = "$HEAD_SHA"
           git update-ref refs/heads/main "$HEAD_SHA"
-          python3 -m py_compile .github/scripts/trusted-fde-admission.py .agents/skills/workflow-governance/scripts/hosted_stage_gate.py
+          python3 -m py_compile .github/scripts/trusted-fde-admission.py .agents/skills/workflow-governance/scripts/hosted_stage_gate.py .agents/skills/workflow-governance/scripts/native_stage_review.py
+          python3 -m unittest discover -s .github/scripts -p 'test_native_*.py' -v
           python3 .agents/skills/workflow-governance/scripts/hosted_stage_gate.py --repo "$GITHUB_WORKSPACE" --project-id Llkwvv/NoemaPro --base "$HEAD_SHA" --head "$HEAD_SHA"

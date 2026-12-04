@@ -1,0 +1,13 @@
+name: TEST ONLY same-name check origin
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  isolated-fixture:
+    name: fde-governance/admission
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - run: echo "Isolated non-App fixture; not a trusted governance approval"

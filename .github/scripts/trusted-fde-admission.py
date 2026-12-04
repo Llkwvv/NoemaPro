@@ -20,7 +20,7 @@ BRANCH = "main"
 CHECK = "fde-governance/admission"
 SHA = re.compile(r"[a-f0-9]{40}\Z")
 ROOT = Path(__file__).resolve().parents[2]
-GATE = ROOT / ".agents/skills/workflow-governance/scripts/repository_gate.py"
+GATE = ROOT / ".agents/skills/workflow-governance/scripts/hosted_stage_gate.py"
 
 def git(*args):
     return subprocess.check_output(["git","-C",str(ROOT),*args],text=True,
@@ -48,20 +48,34 @@ def check(base,head,number):
     if git("ls-remote","origin","refs/heads/main").split()[0]!=base:
         raise ValueError("base changed; rebase and recheck")
     git("update-ref","refs/heads/main",base)
-    with tempfile.TemporaryDirectory(prefix="fde-governance-policy-") as tmp:
-        policy=Path(tmp)/"policy.json"
-        policy.write_text(os.environ["FDE_GATE_POLICY"],encoding="utf-8")
-        cmd=["python3",str(GATE),"check","--repo",str(ROOT),"--policy",str(policy),
-             "--project-id",REPO,"--base",base,"--head",head]
-        # No signing key or app token is exposed to the checker.
-        env={k:v for k,v in os.environ.items() if not k.startswith("FDE_APP_")}
-        run=subprocess.run(cmd,env=env,capture_output=True,text=True,timeout=180)
-        report=json.loads(run.stdout)
-        if report.get("base")!=base or report.get("head")!=head:
-            raise ValueError("checker report not bound to exact candidate")
-        passed=run.returncode==0 and report.get("status")=="PASS"
-        return {"base":base,"head":head,"number":number,"passed":passed,
-                "status":report.get("status","BLOCKED"),"changes":len(report.get("changes",[]))}
+    if git("status","--porcelain","--untracked-files=no"):
+        raise ValueError("trusted base worktree is modified")
+    # Execute central Guard against immutable baseline state. No candidate code.
+    cmd=["python3",str(GATE),"--repo",str(ROOT),"--project-id",REPO,"--base",base,"--head",head]
+    env={k:v for k,v in os.environ.items() if not k.startswith("FDE_APP_")}
+    run=subprocess.run(cmd,env=env,capture_output=True,text=True,timeout=300)
+    report=json.loads(run.stdout)
+    if report.get("base")!=base or report.get("head")!=head or report.get("project_id")!=REPO:
+        raise ValueError("checker report not bound to exact candidate")
+    status=report.get("status","BLOCKED")
+    passed=run.returncode==0 and status=="PASS"
+    stages=report.get("approved_stage_checks",{})
+    if report.get("kind")=="transition":
+        stages=report.get("stage_checks",{})
+    stage_summary=json.dumps(stages,ensure_ascii=False,sort_keys=True)
+    digest=report.get("approval_digest","")
+    if not isinstance(digest,str) or not re.fullmatch(r"[a-f0-9]{64}",digest):
+        digest=""
+    print("Trusted stage checks: "+stage_summary)
+    if digest:
+        print("Independent transition approval digest: "+digest)
+    print("Gate status: "+status)
+    print(json.dumps({"errors":report.get("errors",[]),"kind":report.get("kind","ordinary")},ensure_ascii=False)[:10000])
+    return {"base":base,"head":head,"number":number,"passed":passed,
+            "status":status,"changes":len(report.get("changes",[])),
+            "kind":report.get("kind","ordinary"),"stage_summary":stage_summary[:4000],
+            "approval_digest":digest}
+
 def api(method,path,token,data=None):
     req=urllib.request.Request("https://api.github.com"+path,method=method,
         data=None if data is None else json.dumps(data).encode(),
@@ -108,7 +122,9 @@ def publish(result):
          "external_id":f"{base}:{head}:{number}",
          "output":{"title":"FDE repository admission","summary":
              f"Trusted base: {base}\nCandidate: {head}\nResult: {'PASS' if passed else 'BLOCKED / REVIEW_REQUIRED'}\n"
-             "Repository admission only; not business acceptance."}})
+             f"Kind: {result.get('kind','ordinary')}\nStage checks: {result.get('stage_summary','{}')}\n"
+             f"Approval digest: {result.get('approval_digest','') or 'not applicable'}\n"
+             "Repository admission only; semantic review is independently authorized."}})
     if check.get("head_sha")!=head or check.get("app",{}).get("id")!=app_id:
         raise ValueError("check result identity mismatch")
     print(f"Dedicated app check published for {head}: {'PASS' if passed else 'FAIL'}")

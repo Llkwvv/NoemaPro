@@ -180,7 +180,7 @@ def restore_file(repo, entries, target, name):
     p.parent.mkdir(parents=True,exist_ok=True)
     p.write_bytes(git(repo,"cat-file","blob",oid))
 
-def stage_on_base(repo, base, changed, objective, plan_file, receipt_dir, signers, project_id):
+def stage_on_base(repo, base, changed, objective, plan_file, receipt_dir, signers, project_id, operation="enter"):
     """Evaluate only baseline evidence with externally fixed scope, not candidate labels."""
     with tempfile.TemporaryDirectory(prefix="fde-base-evidence-") as tmp:
         root=Path(tmp).resolve()
@@ -198,9 +198,9 @@ def stage_on_base(repo, base, changed, objective, plan_file, receipt_dir, signer
             names.update(x["path"] for x in obj["sources"])
             if obj.get("disposition") is not None:
                 names.add(obj["disposition"]["basis"]["path"])
-            if identity!=objective:
+            if identity!=objective or operation=="complete":
                 names.update(x["evidence"]["path"] for x in obj["criteria"].values())
-        proof=receipt_dir/("stage-enter-"+objective+".json") if receipt_dir else None
+        proof=receipt_dir/("stage-"+operation+"-"+objective+".json") if receipt_dir else None
         sig=Path(str(proof)+".sig") if proof else None
         if proof and proof.is_file():
             receipt=G.read_json(proof)
@@ -212,7 +212,7 @@ def stage_on_base(repo, base, changed, objective, plan_file, receipt_dir, signer
         conflicts=sorted(set(changed)&names)
         if conflicts:
             return {"status":"BLOCKED","errors":["candidate changes prerequisite or authority evidence: "+", ".join(conflicts)]}
-        return G.stage_check(root,PLAN_NAME,objective,"enter",
+        return G.stage_check(root,PLAN_NAME,objective,operation,
                              proof if proof and proof.is_file() else None,
                              sig if sig and sig.is_file() else None,signers,project_id)
 

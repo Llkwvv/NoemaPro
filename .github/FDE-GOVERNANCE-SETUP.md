@@ -1,3 +1,25 @@
+# NoemaPro 1.14.0 阶段流转接入（候选）
+
+本次保留 DEC-NOEMA-GATE-001，当前目标仍 BU。FDE-SKILLS 固定中央提交 `51ff34ecc780eff013e774366e2cef413b38d588`，中央真实 CI 47248698281 已通过。原专用 App 6035198、environment fde-governance、main-only、Actions policies、active ruleset 28624648、strict up-to-date 与无绕过列表均保持。初始 state 含 BU 的真实 Guard enter；其他目标未完成、未获授权。未部署前不声称新检查生效。
+
+## 信任边界与运行
+
+受保护 main 的 `.github/fde-stage-state.json` 是固定策略/计划投影，不是业务事实源。当前 policy 从固定 state 读取，原 environment 的 FDE_GATE_POLICY 保留兼容但新版不读取，不再通过修改可变变量开放路径。App key 只在 publish 步骤，FDE_TRANSITION_APPROVAL 仅 evaluate 步骤。普通 PR 无须审批摘要；可信 runner 从实际 Git base 执行阶段 Guard、真实变更路由、证据指纹、有效签名传输与必需检查。候选代码不执行。普通 candidate preflight 无 environment/secret，不能当作受信准入或独立审批。旧静态诊断脚本保留历史回归，新 diagnostic 只读核对实际受保护基线，不再用硬编码 BU 锁决定阶段。
+
+阶段流转先提交并合并当前业务成果（不是自动完成），再单独提交一个只变更 state 的 PR；计划使用真实已合并业务资料及独立审查证据，保留实际 topology，冻结已完成依据，不能同时修改下游。现有明确计划映射 BU→NORM→BOARD→DESIGN→PROTOTYPE→REVIEW，最后一项的验看记录映射 verification.md；设计路径仅 design.md，其他未知路径默认拒绝。此为当前已知早期任务链的最小映射，不是未来产品统一固定瀑布；真实依赖变化、上游整改或拓扑调整另行受审，不能自动重开。正式 PRD/Spec/Architecture/前后端/Evals 保持 deny，尚未部署正式合同级 Guard 适配。
+
+可信运行器先核查当前目标完整证据及下一目标 enter，若结构充分但无独立批准，输出 REVIEW_REQUIRED 及唯一 approval_digest。仓库所有者对实际内容与范围独立审查后，在 environment fde-governance 的 variable FDE_TRANSITION_APPROVAL 保存该摘要（不得由研发 Agent 管理）。基于同一精确 head 触发 ready_for_review 或重跑失败检查，旧头/基线/规则指纹不同不能复用。只有真正 PASS 才按正常 PR 合并。单文件 state 更新的新 main 使旧候选失效。普通后续 PR 无需重复人工确认。删除变量并不能撤销已经发布的成功 check；如需撤销，在合并前关闭候选并使其失效。阶段通过不代表产品运行验收或真实客户事实；重要语义授权仍需有权主体。
+
+## 安全升级与验收
+
+现有 1.13.0 门禁拒绝所有控制面候选（预期），不能靠修改候选 CI 或放宽 ruleset 让自己通过。旧版没有精确控制升级入口，因此本次独立 owner 需在真实候选预检完成、明确审查全部控制变更后，以独立持有的专用 App 凭证在本机发布精确 base/head 的一次性控制批准；不得分享 PEM 或 token 给 Agent，不关闭规则集、不设全局绕过、不授权阶段解锁。先核验正常 ready_for_review 事件及全部旧检查已结束，再发布专用 App 精确候选 check；合并时保护继续生效。首次及未来规则/控制面升级必须以实际独立 authority 审查，不能由普通状态流转 self-unlock。候选 preflight 不等于独立批准。
+
+新 main 合并后需实测：BU 合法 PR 实际 Guard enter PASS；下游候选 BLOCKED、同名非 App 检查不能替代；缺证明/错误摘要/混合流转/旧基线拒绝，真正独立批准的精确流转、后续目标可进入、已完成证据变更及进一步下游仍拒绝。实际业务阶段不为测试而虚假宣布完成；如真实阶段尚未通过审查，阶段转换正例仅合成仓库验证。保留 PR #16，不随控制面 PR 合并。GitHub connector 无 environment/ruleset 管理能力及独立 App 凭证，不能代表所有者执行独立授权。中央 CI 不代表项目已部署。
+
+---
+
+## 1.13.0 初始部署历史（原文保留，旧静态策略不再适用于新版）
+
 # NoemaPro 独立准入接入（候选，未部署）
 
 本次是 DEC-NOEMA-GATE-001 的控制面接入，不解除业务理解锁。专用 App 检查名 `fde-governance/admission`；旧 `noema-phase-gate` 仍为诊断。无需常驻服务器，但必须由仓库所有者管理独立 App 与 environment。

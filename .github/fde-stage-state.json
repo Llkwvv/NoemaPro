@@ -15,20 +15,20 @@
         "roots": [
           "Noema/docs/01_business-understanding"
         ],
-        "kind": "stage-required",
+        "kind": "deny",
         "basis": "DEC-NOEMA-GATE-001 current business understanding; independently authorized bootstrap only",
-        "objectives": [
-          "BU"
-        ]
+        "objectives": []
       },
       {
         "id": "locked-norm",
         "roots": [
           "Noema/docs/01_normalize-project-requirements"
         ],
-        "kind": "deny",
+        "kind": "stage-required",
         "basis": "DEC-NOEMA-GATE-001 prerequisite completion and independent transition required",
-        "objectives": []
+        "objectives": [
+          "NORM"
+        ]
       },
       {
         "id": "locked-board",
@@ -240,6 +240,8 @@
       }
     ]
   },
-  "completed": [],
+  "completed": [
+    "BU"
+  ],
   "ruleset": "6f6e823233b0f59969fbc0e3e3db4434ee46d8c72a42cdb4f12c6ca49d5a36ff"
 }

@@ -1,6 +1,7 @@
-name: Noema phase gate
+name: Noema trusted stage context
 on:
   pull_request_target:
+    branches: [main]
     types: [opened, synchronize, reopened, ready_for_review]
 permissions:
   contents: read
@@ -9,21 +10,18 @@ jobs:
     name: noema-phase-gate
     runs-on: ubuntu-latest
     steps:
-      # Trusted base only. Never checkout or run candidate code on pull_request_target.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
-      - name: Check policy and candidate paths
+          persist-credentials: false
+      - name: Read actual trusted base and stage entry evidence
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
-          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
-          PR_NUMBER: ${{ github.event.pull_request.number }}
         shell: bash
         run: |
           set -euo pipefail
-          [[ "$PR_NUMBER" =~ ^[0-9]+$ ]]
-          git fetch --no-tags origin "refs/pull/$PR_NUMBER/head"
-          test "$(git rev-parse FETCH_HEAD)" = "$HEAD_SHA"
-          node .github/scripts/noema-phase-gate.mjs self-test
-          node .github/scripts/noema-phase-gate.mjs diff --base "$BASE_SHA" --head "$HEAD_SHA"
+          test "$(git rev-parse HEAD)" = "$BASE_SHA"
+          git update-ref refs/heads/main "$BASE_SHA"
+          git status --porcelain --untracked-files=no
+          python3 .agents/skills/workflow-governance/scripts/hosted_stage_gate.py --repo "$GITHUB_WORKSPACE" --project-id Llkwvv/NoemaPro --base "$BASE_SHA" --head "$BASE_SHA"

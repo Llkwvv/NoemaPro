@@ -67,3 +67,14 @@ policy 示例（synthetic，仅说明格式，禁止直接作为业务项目授�
 ## 执行可靠性验收
 
 中央自动化实际调用 Git 向隔离 bare server 推送合成仓库：当前阶段允许、独立工作允许、旧下游已存在仍阻塞、无 Agent 预检仍阻塞、--no-verify 无法绕过、篡改控制面、混合上游下游、自称完成、改后撤销、未知路径/重命名/链接、缺策略、旧基线/强推/删除、未签名依赖及有效独立签名解锁。服务器拒绝时验证正式 ref 没有改变。此类真实 Git 交互是强制边界回归，不是实际客户项目或真实模型执行轨迹。中央版本、合成服务端验证、业务项目接入、真实身份拒绝验证、实际 Agent Evals 分别报告；只有后四项适用真实证据成立才能宣称对应项目的保证生效。项目每次接续仍执行 resume/stage-check，只有受信证据才能宣布正式完成；仓库门禁用于兜底，不替代业务判断或会话内说明。
+
+
+## 托管阶段流转：固定主分支状态（1.14.0）
+
+可选 `scripts/hosted_stage_gate.py` 将阶段计划、准入策略、路径到目标/依赖的映射及已经独立核查的完成证据固化为受保护基线的 `.github/fde-stage-state.json`。这只是治理投影，不是第二业务事实源。初始 schema 1 包含 project_id、原 schema 1 policy、topology（每个可流转的精确 root → id/stage/depends_on）、plan=null、completed=[]、ruleset=null（兼容原授权当前路由）；如项目已独立批准无必要前提的当前目标，也可在初始状态直接用 stage-required 指向该目标，plan 提供真实 scope/source，completed=[]、ruleset 为当前实际指纹，普通工作即会执行 Guard enter，但绝不宣告 complete。初始文件及可信运行器需独立控制面审查；正式合同路径继续 deny，直到正式门禁实际接入。
+
+普通候选从 base 读取该文件并调用原 repository_gate；不读取候选的策略，不依赖可变外部策略决定普通写入。已完成路径和完成证据冻结；进入下一目标使用真实 Git 基线文件和原 Guard stage-check enter。已独立批准状态中的计划固定，规则指纹或证据变化默认拒绝。可信 runner 仅为已经独立批准且重新通过结构/指纹核对的状态生成短寿命 SSH 传输证明，复用原 Guard 验签；不是让研发 Agent 签名、也不是将结构核验冒充语义审查。
+
+阶段流转单独提交：从最新 main 直接产生一个只修改 STATE 的 commit，保留 topology、根清单及保护路径，只能将实际活跃且有完整完成证据的目标冻结，并把具有全部必要依赖的 deny 路由转为 stage-required；最后一个映射目标完成可不打开新路由，保持全部映射目标关闭。所有已完成目标使用真实 base 运行 stage-check complete，新进入目标运行 enter；缺失/失败/陈旧证据不能取得批准摘要。外部独立权威审核具体证据和范围，向受保护部署配置提供唯一的 FDE_TRANSITION_APPROVAL（report.approval_digest，绑定项目、base、head、当前 Guard 规则指纹）。同名 PR 评论、Agent 提交的 approval 或候选 workflow 不被接受。部署身份必须确实与研发身份隔离；若研发身份可编辑该变量则 NOT_ENFORCED。无批准或摘要不匹配时 REVIEW_REQUIRED，不允许合并；实际合并后新的主分支提交使旧候选失效，后续常规 PR 无须重复审批。撤销已发布的成功 check 需在合并前关闭候选并使其失效；仅删除变量不会撤销既有平台 check。拓扑、完成证据修订、规则升级、正式门禁接入仍需要独立控制面更新，不能借普通 stage transition 自解锁。
+
+GitHub 集成继续要求精确候选检查名与专用 App 来源、strict up-to-date、无研发绕过。环境变量只由可信 owner 管理，传入 evaluate 步骤；App key 仅 publish 步骤使用。运行前读取真实 base 工作树并执行适用诊断，执行 hosted gate 得到实际 Git 路由及 stage-check 证据。首次将控制代码接入已受保护项目时，旧门禁本来应阻止控制变更；独立 owner 需要按实际受控升级通道批准精确控制面候选，禁止全局关闭规则或放开任意路径。中央测试不替代真实宿主验收。

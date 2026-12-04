@@ -21,3 +21,6 @@ description: 在 FDE 项目跨 Skill 接续、确认正式合同、准备/实施
 检查器：
     python3 <SKILLS>/workflow-governance/scripts/guard.py check --project <root> --action start-feature --feature F001
 使用 status 恢复、impact 核对必要依赖影响、coverage 计算选定范围的结构覆盖与已受信通过证据；实际路径、受信审查证明及退出码见 guard.md。检查器不执行业务测试、不修改项目、不自动授权。CI 及分支保护须在相应仓库实际接入后才能宣称强制执行。
+
+
+托管项目需要阶段流转时，使用 [受保护主分支状态与独立流转协议](references/repository-enforcement.md#托管阶段流转固定主分支状态1140)；可信 runner 执行实际 Guard 和固定版本路由，独立权威只批准必要的精确流转，不逐次批准普通研发。未实测宿主、未验证独立权限或正式合同门禁未接入，不得宣称全面自动化。

@@ -9,7 +9,7 @@ jobs:
   trusted-admission:
     runs-on: ubuntu-latest
     environment: fde-governance
-    timeout-minutes: 8
+    timeout-minutes: 10
     steps:
       # Base only. Never execute candidate code, interpolate PR text, or load a PR-supplied policy.
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -19,7 +19,7 @@ jobs:
           persist-credentials: false
       - name: Evaluate actual candidate against trusted base
         env:
-          FDE_GATE_POLICY: ${{ vars.FDE_GATE_POLICY }}
+          FDE_TRANSITION_APPROVAL: ${{ vars.FDE_TRANSITION_APPROVAL }}
         run: python3 .github/scripts/trusted-fde-admission.py evaluate --result "$RUNNER_TEMP/fde-admission.json"
       - name: Publish dedicated App check on exact PR head
         env:

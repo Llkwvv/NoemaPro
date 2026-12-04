@@ -1,0 +1,245 @@
+{
+  "schema": 1,
+  "project_id": "Llkwvv/NoemaPro",
+  "policy": {
+    "schema": 1,
+    "project_id": "Llkwvv/NoemaPro",
+    "protected_ref": "refs/heads/main",
+    "protected_paths": [
+      "Raw",
+      "docs"
+    ],
+    "routes": [
+      {
+        "id": "current-business",
+        "roots": [
+          "Noema/docs/01_business-understanding"
+        ],
+        "kind": "stage-required",
+        "basis": "DEC-NOEMA-GATE-001 current business understanding; independently authorized bootstrap only",
+        "objectives": [
+          "BU"
+        ]
+      },
+      {
+        "id": "locked-norm",
+        "roots": [
+          "Noema/docs/01_normalize-project-requirements"
+        ],
+        "kind": "deny",
+        "basis": "DEC-NOEMA-GATE-001 prerequisite completion and independent transition required",
+        "objectives": []
+      },
+      {
+        "id": "locked-board",
+        "roots": [
+          "Noema/docs/02_requirement-playground"
+        ],
+        "kind": "deny",
+        "basis": "DEC-NOEMA-GATE-001 prerequisite completion and independent transition required",
+        "objectives": []
+      },
+      {
+        "id": "locked-design",
+        "roots": [
+          "Noema/docs/03_prototype-design/design.md"
+        ],
+        "kind": "deny",
+        "basis": "DEC-NOEMA-GATE-001 prerequisite completion and independent transition required",
+        "objectives": []
+      },
+      {
+        "id": "locked-prototype",
+        "roots": [
+          "Noema/docs/04_frontend-prototype"
+        ],
+        "kind": "deny",
+        "basis": "DEC-NOEMA-GATE-001 prerequisite completion and independent transition required",
+        "objectives": []
+      },
+      {
+        "id": "locked-review",
+        "roots": [
+          "Noema/docs/03_prototype-design/verification.md"
+        ],
+        "kind": "deny",
+        "basis": "DEC-NOEMA-GATE-001 prerequisite completion and independent transition required",
+        "objectives": []
+      },
+      {
+        "id": "isolated-exploration",
+        "roots": [
+          "Noema/docs/exploration"
+        ],
+        "kind": "authorized-current",
+        "basis": "Separately authorized isolated exploration only",
+        "objectives": []
+      },
+      {
+        "id": "independent-data-prep",
+        "roots": [
+          "data-prep"
+        ],
+        "kind": "authorized-current",
+        "basis": "Independent preparation only within actual authorization",
+        "objectives": []
+      },
+      {
+        "id": "locked-formal",
+        "roots": [
+          "Noema/docs/PRD.md",
+          "Noema/docs/specs",
+          "Noema/docs/architecture",
+          "Noema/frontend",
+          "Noema/backend",
+          "Noema/evals"
+        ],
+        "kind": "deny",
+        "basis": "Formal Guard and actual formal prerequisites not yet integrated/authorized",
+        "objectives": []
+      }
+    ]
+  },
+  "topology": {
+    "Noema/docs/01_business-understanding": {
+      "id": "BU",
+      "stage": "business-understanding",
+      "depends_on": []
+    },
+    "Noema/docs/01_normalize-project-requirements": {
+      "id": "NORM",
+      "stage": "normalize-requirements",
+      "depends_on": [
+        "BU"
+      ]
+    },
+    "Noema/docs/02_requirement-playground": {
+      "id": "BOARD",
+      "stage": "requirement-playground",
+      "depends_on": [
+        "NORM"
+      ]
+    },
+    "Noema/docs/03_prototype-design/design.md": {
+      "id": "DESIGN",
+      "stage": "prototype-design",
+      "depends_on": [
+        "BOARD"
+      ]
+    },
+    "Noema/docs/04_frontend-prototype": {
+      "id": "PROTOTYPE",
+      "stage": "prototype-implementation",
+      "depends_on": [
+        "DESIGN"
+      ]
+    },
+    "Noema/docs/03_prototype-design/verification.md": {
+      "id": "REVIEW",
+      "stage": "prototype-review",
+      "depends_on": [
+        "PROTOTYPE"
+      ]
+    }
+  },
+  "plan": {
+    "schema": 1,
+    "scope": {
+      "path": "AGENTS.md",
+      "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+      "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+    },
+    "objectives": [
+      {
+        "id": "BU",
+        "stage": "business-understanding",
+        "depends_on": [],
+        "sources": [
+          {
+            "path": "AGENTS.md",
+            "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+            "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+          }
+        ],
+        "criteria": {}
+      },
+      {
+        "id": "NORM",
+        "stage": "normalize-requirements",
+        "depends_on": [
+          "BU"
+        ],
+        "sources": [
+          {
+            "path": "AGENTS.md",
+            "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+            "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+          }
+        ],
+        "criteria": {}
+      },
+      {
+        "id": "BOARD",
+        "stage": "requirement-playground",
+        "depends_on": [
+          "NORM"
+        ],
+        "sources": [
+          {
+            "path": "AGENTS.md",
+            "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+            "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+          }
+        ],
+        "criteria": {}
+      },
+      {
+        "id": "DESIGN",
+        "stage": "prototype-design",
+        "depends_on": [
+          "BOARD"
+        ],
+        "sources": [
+          {
+            "path": "AGENTS.md",
+            "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+            "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+          }
+        ],
+        "criteria": {}
+      },
+      {
+        "id": "PROTOTYPE",
+        "stage": "prototype-implementation",
+        "depends_on": [
+          "DESIGN"
+        ],
+        "sources": [
+          {
+            "path": "AGENTS.md",
+            "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+            "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+          }
+        ],
+        "criteria": {}
+      },
+      {
+        "id": "REVIEW",
+        "stage": "prototype-review",
+        "depends_on": [
+          "PROTOTYPE"
+        ],
+        "sources": [
+          {
+            "path": "AGENTS.md",
+            "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+            "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+          }
+        ],
+        "criteria": {}
+      }
+    ]
+  },
+  "completed": [],
+  "ruleset": "6f6e823233b0f59969fbc0e3e3db4434ee46d8c72a42cdb4f12c6ca49d5a36ff"
+}

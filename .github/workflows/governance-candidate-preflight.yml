@@ -1,0 +1,32 @@
+name: Candidate governance preflight (not trusted admission)
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - '.github/**'
+      - '.agents/skills/workflow-governance/**'
+      - 'AGENTS.md'
+      - 'Noema/AGENTS.md'
+permissions:
+  contents: read
+jobs:
+  candidate-control-preflight:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      # Candidate-only test. No environment, App key, independent approval or privileged token.
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Validate candidate state and adapter syntax (not authorization)
+        env:
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$HEAD_SHA"
+          git update-ref refs/heads/main "$HEAD_SHA"
+          python3 -m py_compile .github/scripts/trusted-fde-admission.py .agents/skills/workflow-governance/scripts/hosted_stage_gate.py
+          python3 .agents/skills/workflow-governance/scripts/hosted_stage_gate.py --repo "$GITHUB_WORKSPACE" --project-id Llkwvv/NoemaPro --base "$HEAD_SHA" --head "$HEAD_SHA"

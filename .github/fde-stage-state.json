@@ -42,20 +42,20 @@
         "roots": [
           "Noema/docs/03_prototype-design/design.md"
         ],
-        "kind": "stage-required",
-        "basis": "Proposed DESIGN admission on approved BOARD, without implementation or prototype review authorization",
-        "objectives": [
-          "DESIGN"
-        ]
+        "kind": "deny",
+        "basis": "Proposed freeze of corrected DESIGN on f34f8aff41c1868cbd53e392e224ba67a2d4700b after independent review; v0.7 adopted baseline retained",
+        "objectives": []
       },
       {
         "id": "locked-prototype",
         "roots": [
           "Noema/docs/04_frontend-prototype"
         ],
-        "kind": "deny",
-        "basis": "DEC-NOEMA-GATE-001 prerequisite completion and independent transition required",
-        "objectives": []
+        "kind": "stage-required",
+        "basis": "Proposed PROTOTYPE admission on corrected design only; no review or formal engineering authorization",
+        "objectives": [
+          "PROTOTYPE"
+        ]
       },
       {
         "id": "locked-review",
@@ -423,7 +423,40 @@
             "sha256": "7620fa511fbbbfa129a0d2b1919c8a1c8fbad5cd8080bdb2a42be7fce6c1c802"
           }
         ],
-        "criteria": {}
+        "criteria": {
+          "task-and-object-coverage": {
+            "result": "pass",
+            "evidence": {
+              "path": "Noema/docs/03_prototype-design/design.md",
+              "anchor": "### task-and-object-coverage",
+              "sha256": "6bd95f8ef3a95319369be9473a5f73638fbd2d5eff44895a1a1cc4113c0f1bec"
+            }
+          },
+          "journeys-and-shared-state": {
+            "result": "pass",
+            "evidence": {
+              "path": "Noema/docs/03_prototype-design/design.md",
+              "anchor": "### journeys-and-shared-state",
+              "sha256": "6bd95f8ef3a95319369be9473a5f73638fbd2d5eff44895a1a1cc4113c0f1bec"
+            }
+          },
+          "necessary-design-decisions": {
+            "result": "pass",
+            "evidence": {
+              "path": "Noema/docs/03_prototype-design/design.md",
+              "anchor": "### necessary-design-decisions",
+              "sha256": "6bd95f8ef3a95319369be9473a5f73638fbd2d5eff44895a1a1cc4113c0f1bec"
+            }
+          },
+          "open-item-disposition": {
+            "result": "pass",
+            "evidence": {
+              "path": "Noema/docs/03_prototype-design/design.md",
+              "anchor": "### open-item-disposition",
+              "sha256": "6bd95f8ef3a95319369be9473a5f73638fbd2d5eff44895a1a1cc4113c0f1bec"
+            }
+          }
+        }
       },
       {
         "id": "PROTOTYPE",
@@ -436,6 +469,46 @@
             "path": "AGENTS.md",
             "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
             "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+          },
+          {
+            "path": "Noema/docs/01_normalize-project-requirements/index.md",
+            "anchor": "## 2026-12-04 需求规范化完成证据（待独立批准）",
+            "sha256": "5e55c7c2ad76eda5e8cb6fa1674af898fa36ccffd642979913bb5e14e9cf2293"
+          },
+          {
+            "path": "Noema/docs/01_normalize-project-requirements/客户需求/业务需求理解.md",
+            "anchor": "## BU-REQ-002-03",
+            "sha256": "5610149647ab793e74d19f2ba82bd161939bae7faa57644942f3084d59242a47"
+          },
+          {
+            "path": "Noema/docs/01_normalize-project-requirements/业务约定/业务边界与待确认规则.md",
+            "anchor": "## BU-AGR-002-16",
+            "sha256": "35e788f514c7cd7439cc62ea7c2d52fe520a21a4ff2d070e2845fff503d42762"
+          },
+          {
+            "path": "Noema/docs/01_normalize-project-requirements/沟通记录/FDE业务讨论.md",
+            "anchor": "## BU-INT-002-30",
+            "sha256": "352ebcd092443ccebe22f89d776813b1f85066f49d1ed6669c8c091a9f0d98ed"
+          },
+          {
+            "path": "Noema/docs/02_requirement-playground/review.md",
+            "anchor": "## 2026-12-04 实际生成与浏览器回归（补充上一节未完成项）",
+            "sha256": "dda50b5bad516281e3e6e6a24607d1446f75b8d51cab9f4762bf1bfe5287fa86"
+          },
+          {
+            "path": "Noema/docs/02_requirement-playground/board-data.json",
+            "anchor": "\"id\": \"business-question\"",
+            "sha256": "8799bc12b9f9b87f8978fce11683ee309065ea4159352ad787178776a4b5a3a6"
+          },
+          {
+            "path": "Noema/docs/02_requirement-playground/index.html",
+            "anchor": "<article id=\"business-question\"",
+            "sha256": "7620fa511fbbbfa129a0d2b1919c8a1c8fbad5cd8080bdb2a42be7fce6c1c802"
+          },
+          {
+            "path": "Noema/docs/03_prototype-design/design.md",
+            "anchor": "## 设计阶段退出证据（AI 复核候选，非独立批准）",
+            "sha256": "6bd95f8ef3a95319369be9473a5f73638fbd2d5eff44895a1a1cc4113c0f1bec"
           }
         ],
         "criteria": {}
@@ -460,7 +533,8 @@
   "completed": [
     "BU",
     "NORM",
-    "BOARD"
+    "BOARD",
+    "DESIGN"
   ],
   "ruleset": "6f6e823233b0f59969fbc0e3e3db4434ee46d8c72a42cdb4f12c6ca49d5a36ff"
 }

@@ -1,3 +1,23 @@
+# NoemaPro 1.14.1 原生独立阶段审批（接入候选）
+
+## 一次配置，此后只点击批准
+
+现有 1.14.0 已实际完成 BU → NORM 流转，当前状态以受保护 main 的 .github/fde-stage-state.json 为准。旧 AGENTS 中 BU 初始状态是历史启动描述；其实际字节已被 BU 证据冻结，不在本次改写或变更已批准来源指纹。该历史描述不得覆盖实际 state。正式合同及未获准路径保持原有锁。
+
+在 Settings → Environments **新建 fde-stage-review**；Required reviewers 仅选择项目所有者 Llkwvv（ID 59168726），Deployment branches and tags 选择 Selected branches and tags → 添加 branch main（不是 tag），关闭 Allow administrators to bypass configured protection rules。该新环境不设置 App 私钥、token、变量或其他 secret；原 fde-governance 不变。当前单所有者项目由研发 connector 可能以同一账户触发事件，Prevent self-review 不勾选，否则无法由本人审批；真实独立性是所有者独立在 GitHub UI 点击，研发 connector 不具备审批/环境管理能力，非双人独立账户审查。若使用独立研发身份，启用 Prevent self-review。不能以 agent 的普通 PR 写权限作为批准权限。owner 和环境配置必须独立控制，禁止给研发身份 Actions 环境批准写权限。
+
+普通 PR 继续自动通过原专用 App，只有结构及证据完整的 state-only transition 才触发 fde-stage-review。用户打开该 PR 对应的 Actions run，检查实际 evidence/下一目标范围，点击 Review deployments → 勾选 fde-stage-review → Approve and deploy；若不批准选 Reject。无需填写摘要或重复修改环境变量。批准后 finalize-transition 在原 fde-governance 环境使用 Actions read-only token 验证当前实际运行、工作流 ID、首次 attempt、环境 ID、唯一指定 reviewer、真实 approved history 和 main-only 分支规则；再重新检查实际 main/PR head、结构证据及精确摘要，执行原 Guard 签名核验，最后才由独立 App 发布 PASS。审核 job 无任何 App key、权限或候选执行。旧 FDE_TRANSITION_APPROVAL 不读取，即使存在也无效；可部署后删除。不接受缺审批、拒绝、错误环境/身份、其他 run、重复 attempt、陈旧候选或 job success 代替实际批准。需要重新检查时由新的 PR 事件触发 fresh run；不复用旧 approval history。审批前实际专用 App 已发布失败，拒绝或取消保持失败。
+
+## 接入约束
+
+本候选只修改治理实现、文档和预检；保持原 state、所有已冻结资料、AGENTS、原 ruleset、App 及 Actions policy 不变。基于中央 1.14.1 候选 a621a3ff8c9d1ce45d3d024f47ca3bd2ba962a8c；在中央 CI 通过后才允许 owner 控制面批准。现有独立门禁必须拒绝本控制候选；按既有精确 owner bootstrap 程序在本机使用既有 App 凭证单次批准，不绕过规则，不自动批准任何阶段。当前 PR #25 仍为待批准的旧基线阶段候选；新治理合并后须基于实际 main 重建并重新独立核验，不能复用旧摘要或旧 check。
+
+部署后实际验证普通 NORM PASS、未批准阶段 REVIEW_REQUIRED、真实 owner native approval 后签名检查 PASS、拒绝/取消/错误环境不得合并。中央模拟 provider 测试与候选预检不是实际 GitHub 环境验证。需在真实项目审批首次正向切换后才声明该交互生效。已批准的 BU 与 NORM 产物不被本升级修改。报告修复后成功 transition 子项输出真实 PASS，不再停留在批准前状态。
+
+---
+
+## 1.14.0 部署历史（原文，部分状态与操作已被本节替代）
+
 # NoemaPro 1.14.0 阶段流转接入（候选）
 
 本次保留 DEC-NOEMA-GATE-001，当前目标仍 BU。FDE-SKILLS 固定中央提交 `51ff34ecc780eff013e774366e2cef413b38d588`，中央真实 CI 47248698281 已通过。原专用 App 6035198、environment fde-governance、main-only、Actions policies、active ruleset 28624648、strict up-to-date 与无绕过列表均保持。初始 state 含 BU 的真实 Guard enter；其他目标未完成、未获授权。未部署前不声称新检查生效。

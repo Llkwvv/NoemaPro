@@ -78,3 +78,10 @@ policy 示例（synthetic，仅说明格式，禁止直接作为业务项目授�
 阶段流转单独提交：从最新 main 直接产生一个只修改 STATE 的 commit，保留 topology、根清单及保护路径，只能将实际活跃且有完整完成证据的目标冻结，并把具有全部必要依赖的 deny 路由转为 stage-required；最后一个映射目标完成可不打开新路由，保持全部映射目标关闭。所有已完成目标使用真实 base 运行 stage-check complete，新进入目标运行 enter；缺失/失败/陈旧证据不能取得批准摘要。外部独立权威审核具体证据和范围，向受保护部署配置提供唯一的 FDE_TRANSITION_APPROVAL（report.approval_digest，绑定项目、base、head、当前 Guard 规则指纹）。同名 PR 评论、Agent 提交的 approval 或候选 workflow 不被接受。部署身份必须确实与研发身份隔离；若研发身份可编辑该变量则 NOT_ENFORCED。无批准或摘要不匹配时 REVIEW_REQUIRED，不允许合并；实际合并后新的主分支提交使旧候选失效，后续常规 PR 无须重复审批。撤销已发布的成功 check 需在合并前关闭候选并使其失效；仅删除变量不会撤销既有平台 check。拓扑、完成证据修订、规则升级、正式门禁接入仍需要独立控制面更新，不能借普通 stage transition 自解锁。
 
 GitHub 集成继续要求精确候选检查名与专用 App 来源、strict up-to-date、无研发绕过。环境变量只由可信 owner 管理，传入 evaluate 步骤；App key 仅 publish 步骤使用。运行前读取真实 base 工作树并执行适用诊断，执行 hosted gate 得到实际 Git 路由及 stage-check 证据。首次将控制代码接入已受保护项目时，旧门禁本来应阻止控制变更；独立 owner 需要按实际受控升级通道批准精确控制面候选，禁止全局关闭规则或放开任意路径。中央测试不替代真实宿主验收。
+
+
+## GitHub 原生阶段审批（1.14.1，可选宿主适配）
+
+不要要求 FDE 每轮复制 approval_digest 或改 environment variable。保留精确摘要作为机器内部绑定。常规 trusted preflight 从受保护 base 执行 hosted gate（显式清空外部摘要），普通 PASS 直接发布 App check；结构合法且需要独立 review 的单文件阶段候选才产生 REVIEW_REQUIRED，发布失败检查并触发专用 fde-stage-review environment 的 required reviewer 审批。owner 在 Actions Review deployments 审查同一 PR 的完成证据及下一目标范围，一次批准；不在 PR 评论或普通 chat 中伪造 approval。拒绝/无审批保持门禁阻塞。
+
+独立审批任务不接触 App 私钥、无写权限、不执行候选；后续可信发布任务在原 fde-governance 环境从同一 base 再执行结构核验，绑定同一 event base/head/PR、重新核对当前实际 main/PR head，使用 Actions read-only token 获取 GitHub 本次 workflow run、环境配置和 /actions/runs/{run_id}/approvals。调用 native_stage_review.validate_review 验证精确 run/workflow/repository/首次 attempt、唯一预期环境 ID 与真实独立 reviewer ID、确切 approved 记录。缺配置、接口失败、未批准、拒绝、其他身份、其他运行或重跑一律拒绝；不以 job success 或预先生成的摘要替代独立审查。经上述验证后才在可信 runner 重新传入本次精确摘要给原 gate 并完成原签名验证。保持检查 App 来源、strict up-to-date、控制面保护、真实阶段依赖不变。设置环境仅一次，required reviewer 必须与研发授权能力分离；若 PR 由 owner 同账号发起，GitHub prevent self-review 会阻止其审批，应采用独立发起身份，或明确仅以独立 UI 操作通道隔离（研发 connector 必须无环境审批权限）；不能宣称独立双人复核。设置 main-only、关闭管理员 bypass，实测配置缺失/拒绝/批准与真实 merge。原 digest 适配仅作其他宿主兼容；采用 native 模式的项目不得回退旧可变变量。静态 AGENTS 中历史阶段描述不是状态权威，读取受保护 state；既有 AGENTS 如已成为冻结证据不能原地修改破坏历史哈希，需独立证据迁移或保持并明确历史语义。阶段报告成功后输出实际签名核验 PASS 子项，不再显示批准前 REVIEW_REQUIRED。

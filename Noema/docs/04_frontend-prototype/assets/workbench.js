@@ -331,6 +331,24 @@ function makeWorkbench(D){
    const next={...clone(old),result:clone(result),title:old.title,version:old.version+1,at,recomputedFrom:{version:old.version,conditions:clone(conditions),source:result.source}};
    return {...a,versions:[...a.versions,next]};
  }
+ function datasetComponentRecompute(user,a,d,config,at){
+   if(!assetAccess(user,a,"edit")||a.kind!=="component"||!a.dataset||a.owner!==user.id||!d||a.source!==d.source||a.dataset.id!==d.id||!config)return null;
+   const v=datasetVersion(user,d,a.dataset.version),old=a.versions.at(-1);
+   if(!v||old.result?.conditions?.datasetVersion!==v.version)return null;
+   let result;
+   if(old.result.intent==="datasetDistribution")result=distribution(user,d,v.version,config.field);
+   else if(old.result.intent==="datasetGrouped")result=grouped(user,d,v.version,config);
+   else if(old.result.intent==="datasetProfessional")result=professional(user,d,v.version,config.method,config.field,config.second||"");
+   else return null;
+   if(result?.status!=="ok"||result.intent!==old.result.intent||result.conditions?.datasetVersion!==v.version)return null;
+   const next={...clone(old),result:clone(result),version:old.version+1,at,recomputedFrom:{version:old.version,dataset:clone(a.dataset),conditions:clone(result.conditions),source:result.source}};
+   return {...a,versions:[...a.versions,next]};
+ }
+ function recomposeAsset(user,a,items,at){
+   if(!assetAccess(user,a,"edit")||a.owner!==user.id||!["project","dashboard"].includes(a.kind)||!Array.isArray(items)||!items.length||items.some(x=>!x||x.kind!=="component"||x.owner!==user.id||x.source!==a.source||x.dataset||!assetAccess(user,x,"view")||x.versions.at(-1).result?.status!=="ok")||new Set(items.map(x=>x.id)).size!==items.length)return null;
+   const old=a.versions.at(-1),components=items.map(x=>{const v=x.versions.at(-1);return {id:x.id,version:v.version,title:v.title,result:clone(v.result)};});
+   return {...a,versions:[...a.versions,{...clone(old),version:old.version+1,at,components}]};
+ }
  function grantAsset(user,a,target,actions){
    if(!assetAccess(user,a,"share")||a.dataset||!["component","plan"].includes(a.kind)||!target||target.id===user.id||target.department!==user.department||!permitted(target,a.source)||!Array.isArray(actions)||actions.some(x=>!["view","copy","edit","export","run"].includes(x))||actions.length&&!actions.includes("view"))return null;
    return {...a,grants:{...a.grants,[target.id]:[...new Set(actions)]}};
@@ -414,7 +432,7 @@ function makeWorkbench(D){
    if(!Number.isSafeInteger(value)||inputs[0].chart[0].current-inputs[1].chart[0].current!==value)return reject();
    return {...result,notes:[...(result.notes||[]),"本批次实际对账：销售金额 "+inputs[0].chart[0].current+" 分 − 退货冲减 "+inputs[1].chart[0].current+" 分 = 净记录金额 "+value+" 分；两项前序有效结果同期间、同范围、同源。"],workflowEvidence:task.dependsOn.map((key,i)=>({key,layerId:w.tasks.find(t=>t.key===key).layerId,metric:expected[i],sourceLines:inputs[i].rows.flatMap(row=>row.sourceLines||[row.line]).filter(Boolean)}))};
  }
- return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,configureDatasetRefresh,datasetImpact,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,canReorderBatch,reorderBatch,cancelBatchTask,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
+ return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,configureDatasetRefresh,datasetImpact,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,canReorderBatch,reorderBatch,cancelBatchTask,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,datasetComponentRecompute,recomposeAsset,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

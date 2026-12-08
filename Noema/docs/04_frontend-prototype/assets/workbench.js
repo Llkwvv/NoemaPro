@@ -137,6 +137,20 @@ function makeWorkbench(D){
  }
  function relation(user,kind){
    if(!permitted(user,"retail"))return {status:"denied",message:"没有零售来源及关联查看许可。"};
+   if(kind==="joint-demo"){
+     if(!permitted(user,"ecommerce"))return {status:"denied",message:"两类来源均需有效查看许可。"};
+     const j=D.jointDemo;
+     if(!j||!Array.isArray(j.disclosure)||!j.disclosure.includes(user.id))return {status:"denied",message:"分别可见不代表联合披露获准；当前身份没有独立合成联合样例许可。"};
+     const fail=message=>({status:"blocked",message});
+     if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(j.period)||!Array.isArray(j.keys)||!j.keys.length||!Array.isArray(j.retail)||!Array.isArray(j.ecommerce))return fail("联合合同不完整。");
+     const keys=new Map(j.keys.map(x=>[x.id,x]));
+     if(keys.size!==j.keys.length||j.keys.some(x=>!x.id||!x.name||!Number.isInteger(x.line)))return fail("共同商品键不唯一或无依据。");
+     const valid=rows=>rows.length>0&&new Set(rows.map(x=>x.line)).size===rows.length&&rows.every(x=>keys.has(x.id)&&x.month===j.period&&Number.isSafeInteger(x.amount)&&Number.isInteger(x.line));
+     if(!valid(j.retail)||!valid(j.ecommerce))return fail("来源期间、键、金额或行号不满足关系合同；不联算。");
+     const groups=j.keys.map(k=>{const left=j.retail.filter(x=>x.id===k.id),right=j.ecommerce.filter(x=>x.id===k.id);return {id:k.id,name:k.name,retail:left.reduce((s,x)=>s+x.amount,0),ecommerce:right.reduce((s,x)=>s+x.amount,0),retailLines:left.map(x=>x.line),ecommerceLines:right.map(x=>x.line),catalogLine:k.line};});
+     if(groups.some(g=>!g.retailLines.length||!g.ecommerceLines.length))return fail("存在未匹配商品；不将缺失记录冒充零。");
+     return {status:"ok",kind:"joint-demo",source:j.version,period:j.period,unit:j.unit,contract:"明确联合及披露许可；两源分别按商品键和月份聚合，再按唯一共同商品键一对一连接。独立合成样例，不是现有零售/电商业务记录，不表示同笔交易。",groups,retailTotal:groups.reduce((s,g)=>s+g.retail,0),ecommerceTotal:groups.reduce((s,g)=>s+g.ecommerce,0),total:j.retail.length+j.ecommerce.length};
+   }
    if(kind==="cross"){
      if(!permitted(user,"ecommerce"))return {status:"denied",message:"电商来源未获准，不能联算。"};
      return {status:"blocked",message:"零售 2026-02/03 与电商 2026-05/06 的可用期间不重合，且没有独立交易键或联合披露许可；两个来源保持分开。"};
@@ -175,6 +189,18 @@ function makeWorkbench(D){
    }
    return {...a,versions:[...a.versions,next]};
  }
+ // Recompute only explicitly supported non-dataset single-period overview components.
+ function componentRecompute(user,a,period,scope,metric,run,at){
+   if(!assetAccess(user,a,"edit")||a.kind!=="component"||a.dataset||typeof run!=="function")return null;
+   const old=a.versions.at(-1),src=a.source;
+   if(old.result?.intent!=="overview"||!D.coverage[src].completeMonths.includes(period)||!D.environments[src].scopes.some(([id])=>id===scope)||!D.environments[src].metrics.includes(metric))return null;
+   const conditions={period,scope,metric,compare:""};
+   if(permission(user,src,metric,"overview").status!=="allowed")return null;
+   const result=run(src,{intent:"overview",conditions,text:metric,title:metric});
+   if(result?.status!=="ok"||result.intent!=="overview"||result.conditions?.period!==period||result.conditions?.scope!==scope||result.conditions?.metric!==metric||result.conditions?.compare!==""||result.source!==D.environments[src].version)return null;
+   const next={...clone(old),result:clone(result),title:old.title,version:old.version+1,at,recomputedFrom:{version:old.version,conditions:clone(conditions),source:result.source}};
+   return {...a,versions:[...a.versions,next]};
+ }
  function grantAsset(user,a,target,actions){
    if(!assetAccess(user,a,"share")||a.dataset||!["component","plan"].includes(a.kind)||!target||target.id===user.id||target.department!==user.department||!permitted(target,a.source)||!Array.isArray(actions)||actions.some(x=>!["view","copy","edit","export","run"].includes(x))||actions.length&&!actions.includes("view"))return null;
    return {...a,grants:{...a.grants,[target.id]:[...new Set(actions)]}};
@@ -205,7 +231,7 @@ function makeWorkbench(D){
    }
    return {status:"ready",workflow:{mode,source,goal:mode==="goal"?String(goal).trim():"",period:mode==="goal"?period:"",scope:mode==="goal"?scope:"",state:"prepared",tasks}};
  }
- return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,grantAsset,copyAsset,filterAsset};
+ return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

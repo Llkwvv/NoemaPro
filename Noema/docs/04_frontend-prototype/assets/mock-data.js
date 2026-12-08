@@ -32,6 +32,11 @@
   {id:'hr-fang',name:'方言',department:'hr',departmentName:'人力资源部',role:'member',roleName:'部门成员',spaces:['hr'],initial:'方'},
   {id:'hr-he',name:'何静',department:'hr',departmentName:'人力资源部',role:'admin',roleName:'部门管理员',spaces:['hr'],initial:'何'}
  ];
+ // Independent relation demonstration; never appended to operational source records.
+ D.jointDemo={version:'联合方法独立合成样例 · j1',period:'2026-03',unit:'合成金额（分）',disclosure:['sales-chen','sales-lin'],
+  keys:[{id:'J01',name:'演示商品 A',line:2},{id:'J02',name:'演示商品 B',line:3}],
+  retail:[{id:'J01',month:'2026-03',amount:12000,line:2},{id:'J01',month:'2026-03',amount:-2000,line:3},{id:'J02',month:'2026-03',amount:8000,line:4}],
+  ecommerce:[{id:'J01',month:'2026-03',amount:6000,line:2},{id:'J01',month:'2026-03',amount:4000,line:3},{id:'J02',month:'2026-03',amount:3000,line:4}]};
  D.coverage={retail:{completeMonths:['2026-02','2026-03'],asOf:'2026-04-24'},ecommerce:{completeMonths:['2026-05','2026-06'],asOf:'2026-06-30'},hr:{completeMonths:['2026-05','2026-06'],asOf:'2026-06-30'}};
  const surnames=['陈','林','周','许','何','赵','吴','郑','王','李','张','杨','刘','徐','孙','方'];
  const given=['子衡','清和','亦宁','思远','知夏','予安','书言','若溪','景行','一诺','嘉禾','明澈','雨桐','星言','沐辰','念初','昭宁','云舒','望川','以安','子墨','向晚','明远','南乔','景云','思齐','清越','予舟','可欣','文昊','心怡','怀瑾','晓月','文轩','静宜','星河','言希','沐阳','安然','若林'];

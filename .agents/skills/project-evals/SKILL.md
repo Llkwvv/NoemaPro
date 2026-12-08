@@ -7,6 +7,10 @@ description: 根据项目 PRD、Product Spec 和 Feature AC 设计验收用例�
 
 ## 跨 Skill 治理衔接
 
+**关键节点主动通知：**遵守 [关键节点通知与执行透明度协议](../workflow-governance/references/execution-transparency.md)。验收启动、关键结果、实际证据不足/重大缺陷及整改后关键复验主动告知，普通检查合并；不把通知等同验收。 必要独立审批保持原规则；无需确认的通知不结束执行，未安装参考仍遵守通知与权限边界。
+
+**持续执行与停止复核：**遵守 [阶段持续执行协议](../workflow-governance/references/execution-continuity.md)。在获准验收范围连续执行适用检查、定位客观缺陷、有整改授权时修复并回归；单项失败或工具限制不停止独立用例，不能以模拟冒充真实验收。 只有合法停止原因才结束当前授权目标；实际中断保留最小可恢复交接，不新增人工确认节点。未安装参考时仍遵守上述连续执行及原有授权/证据规则。
+
 应用 [共享治理合同](../workflow-governance/references/governance.md)。通过 guard coverage 辅助计算当前显式 Feature 范围的定义、绑定及已有受信通过覆盖；部分失败/阻塞和组合验收仍由本 Skill 的真实执行记录报告。验收报告区分实际适用 REQ/AC/PSC、用例、绑定、执行、通过和必要端到端路径，保留各分母和多对多映射、未知及已授权排除；不能用通过率掩盖覆盖缺口。六维评价按项目与阶段裁剪，关键失败不能以平均分抵消，客观视觉与个人审美分开。实际测试仍由本 Skill 执行；guard accept-feature/deliver 只核对完成候选、绑定及独立受信审查证据，不运行测试。授权整改后回归，必要人工复核给最短操作/结果/判据。
 
 如果同级 workflow-governance 尚未安装，仍按现有本 Skill 的授权、确认及证据规则执行；不得把缺失检查器当作自动放行。正式自动门禁配置存在时必须按 [guard 使用规则](../workflow-governance/references/guard.md) 执行。

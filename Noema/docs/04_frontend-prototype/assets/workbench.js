@@ -217,7 +217,13 @@ function makeWorkbench(D){
  function batch(user,source,mode,text,goal="",period="",scope=""){
    if(!permitted(user,source)||!modes.includes(mode)||mode==="step")return {status:"denied",message:"请选择获准的数据来源和批量执行模式。"};
    if(mode==="goal"&&(!String(goal).trim()||!D.coverage[source].completeMonths.includes(period)||!D.environments[source].scopes.some(([id])=>id===scope)))return {status:"clarify",message:"目标授权需要明确业务目标、获准月份和范围。"};
-   const raw=String(text||"").split(/[；;\n]+/).map(t=>t.trim()).filter(Boolean);
+   let raw=String(text||"").split(/[；;\n]+/).map(t=>t.trim()).filter(Boolean),reconcile=false;
+   if(mode==="goal"&&!raw.length){
+     if(source!=="retail"||!/销售/.test(goal)||!/退货/.test(goal)||/预测|个人|员工|排名|跨域|电商|库存|毛利|同比|环比|比较|去年|下月|改价|删除|发送/.test(goal))return {status:"clarify",message:"当前可自动生成的代表性目标是同一月份与范围内的销售、退货冲减和净记录金额核对；其他目标请明确指标，不自动推断或扩权。"};
+     const label=D.environments[source].scopes.find(([id])=>id===scope)[1];
+     raw=["销售金额","退货冲减","净记录金额"].map(metric=>period+" "+label+" "+metric);
+     reconcile=true;
+   }
    if(raw.length<2||raw.length>6)return {status:"clarify",message:"请列出 2–6 个明确的独立指标目标，每个使用分号或换行分隔。"};
    const tasks=[];
    for(const question of raw){
@@ -229,9 +235,34 @@ function makeWorkbench(D){
      if(tasks.some(t=>t.key===key))return {status:"clarify",message:"计划包含重复的相同范围与指标，请合并后再执行。"};
      tasks.push({key,title:q.conditions.metric,text:question,conditions:q.conditions,state:"pending"});
    }
+   if(reconcile){tasks[2].dependsOn=[tasks[0].key,tasks[1].key];tasks[2].reconcile="retail-net";}
    return {status:"ready",workflow:{mode,source,goal:mode==="goal"?String(goal).trim():"",period:mode==="goal"?period:"",scope:mode==="goal"?scope:"",state:"prepared",tasks}};
  }
- return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
+ function nextBatch(w){
+   const tasks=w?.tasks||[],byKey=new Map(tasks.map(t=>[t.key,t]));
+   let changed;
+   do{changed=false;for(const t of tasks)if(t.state==="pending"&&(t.dependsOn||[]).some(k=>!byKey.has(k)||["failed","blocked","stopped"].includes(byKey.get(k).state))){t.state="blocked";t.message="必要前项没有有效结果；不执行本目标。";changed=true;}}while(changed);
+   return tasks.find(t=>t.state==="pending"&&(t.dependsOn||[]).every(k=>byKey.get(k)?.state==="done"))||null;
+ }
+ function retryBatch(w,key){
+   const t=w?.tasks?.find(x=>x.key===key);if(!t||t.state!=="failed")return false;
+   t.state="pending";delete t.message;delete t.layerId;
+   const affected=new Set([key]);let changed;
+   do{changed=false;for(const x of w.tasks)if(x.state==="blocked"&&!affected.has(x.key)&&(x.dependsOn||[]).some(k=>affected.has(k))){x.state="pending";delete x.message;affected.add(x.key);changed=true;}}while(changed);
+   return true;
+ }
+ function verifyBatchResult(w,task,result,lookup){
+   if(!task?.reconcile||result?.status!=="ok")return result;
+   const reject=()=>({status:"error",message:"净记录金额与必要前项的实际结果不一致或证据失效；不发布本次结果。"});
+   if(task.reconcile!=="retail-net"||task.dependsOn?.length!==2||typeof lookup!=="function")return reject();
+   const inputs=task.dependsOn.map(k=>{const t=w.tasks.find(x=>x.key===k);return t?.state==="done"&&t.layerId?lookup(t.layerId):null;});
+   const c=task.conditions,expected=["销售金额","退货冲减"];
+   if(inputs.some((r,i)=>r?.status!=="ok"||r.conditions?.period!==c.period||r.conditions?.scope!==c.scope||r.conditions?.metric!==expected[i]||r.source!==result.source||!Number.isSafeInteger(r.chart?.[0]?.current)))return reject();
+   const value=result.chart?.[0]?.current;
+   if(!Number.isSafeInteger(value)||inputs[0].chart[0].current-inputs[1].chart[0].current!==value)return reject();
+   return {...result,notes:[...(result.notes||[]),"本批次实际对账：销售金额 "+inputs[0].chart[0].current+" 分 − 退货冲减 "+inputs[1].chart[0].current+" 分 = 净记录金额 "+value+" 分；两项前序有效结果同期间、同范围、同源。"],workflowEvidence:task.dependsOn.map((key,i)=>({key,layerId:w.tasks.find(t=>t.key===key).layerId,metric:expected[i],sourceLines:inputs[i].rows.flatMap(row=>row.sourceLines||[row.line]).filter(Boolean)}))};
+ }
+ return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,nextBatch,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

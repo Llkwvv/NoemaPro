@@ -62,7 +62,7 @@
   if(kind==='overview'){
    const a=r.kpis[0],b=r.kpis[1],delta=r.kpis[2];
    r.columns=[['name','指标'],['current',c.period],...(c.compare?[['previous',c.compare],['delta','差额'],['rate','变化率']]:[])];
-   const numeric=v=>Number(String(v).replace(/[, 人]/g,''))*(/人数|记录数|订单数/.test(c.metric)?1:100);
+   const numeric=v=>Math.round(Number(String(v).replace(/[, 人]/g,''))*(/人数|记录数|订单数/.test(c.metric)?1:100));
    const current=numeric(a.value),previous=c.compare?numeric(b.value):null;
    r.rows=[{name:c.metric,current:a.value,previous:c.compare?b.value:'—',delta:c.compare?delta.value:'—',rate:c.compare?delta.detail:'—',sortValue:current,deltaValue:previous===null?0:current-previous,file:w==='retail'?'零售样例销售记录.csv':w==='hr'?'人资样例部门期间聚合.csv':'电商样例期间汇总.csv',sourceLines:sourceLines(w,c),line:2}];
    r.chart=[{label:c.metric,current,previous}];

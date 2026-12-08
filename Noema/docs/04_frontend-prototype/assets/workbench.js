@@ -54,6 +54,41 @@ function makeWorkbench(D){
        profile:columns.map(([key,label])=>{const values=rows.map(r=>r[key]);const present=values.filter(v=>v!==null&&v!=="");const nums=present.filter(Number.isFinite);return {key,label,missing:values.length-present.length,distinct:new Set(present).size,min:nums.length&&nums.length===present.length?Math.min(...nums):null,max:nums.length&&nums.length===present.length?Math.max(...nums):null};}),
        formula:compute?({retail:"金额（分）÷100",ecommerce:"样例行支付金额 − 退款金额（不是独立事件日期期间净额；不能据此汇总期间）",hr:"固定薪资 + 绩效奖金 + 企业承担费用"})[source]:"无计算字段"};
  }
+ function sourceQuality(user,source,demo=false){
+   const q=prepare(user,source);if(!q||typeof demo!=="boolean")return {status:"restricted",message:"当前身份无权核查此来源。"};
+   const records=q.rows.map(row=>({...row})),fields=q.columns.map(([key,label])=>({key,label}));
+   if(demo&&records.length){const row={...records[0]},key=scopeKey[source];row[key]=null;records.push(row);}
+   const issues=[],seen=new Map(),nums=({retail:["amount","quantity"],ecommerce:["payment","refund","orders"],hr:["headcount","base","bonus","employer"]})[source];
+   const issue=(code,label,index,row)=>issues.push({code,label,position:index+1,line:Number.isSafeInteger(row.line)?row.line:null});
+   const dateOK=value=>typeof value==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(value)&&!Number.isNaN(Date.parse(value+"T00:00:00Z"))&&new Date(value+"T00:00:00Z").toISOString().slice(0,10)===value;
+   records.forEach((row,index)=>{
+     for(const {key,label} of fields)if(row[key]===null||row[key]===""||row[key]===undefined)issue("missing",label+"缺失",index,row);
+     if(!Number.isSafeInteger(row.line)||row.line<2)issue("line","无有效来源行号",index,row);
+     else if(seen.has(row.line))issue("duplicate","来源行号重复（首个位置 "+seen.get(row.line)+"）",index,row);
+     else seen.set(row.line,index+1);
+     for(const key of nums)if(row[key]!=null&&row[key]!==""&&!Number.isSafeInteger(row[key]))issue("number",fields.find(x=>x.key===key).label+"不是安全整数",index,row);
+     const k=scopeKey[source];if(row[k]!=null&&row[k]!==""&&!D.environments[source].scopes.some(([id])=>id!=="all"&&id===row[k]))issue("scope","来源范围值不在已定义列表",index,row);
+     if(source==="retail"){
+       if(!dateOK(row.date))issue("date","发生日期无效",index,row);
+       if(!["销售","退货"].includes(row.type))issue("type","业务类型未知",index,row);
+       else if(Number.isFinite(row.amount)&&Number.isFinite(row.quantity)&&(row.type==="销售"&&(row.amount<0||row.quantity<0)||row.type==="退货"&&(row.amount>0||row.quantity>0)))issue("sign","金额或数量符号与业务类型不符",index,row);
+     }else if(source==="ecommerce"){
+       if(!dateOK(row.paymentDate)||!dateOK(row.refundDate))issue("date","独立事件日期无效",index,row);
+       if(nums.some(k=>Number.isFinite(row[k])&&row[k]<0))issue("sign","支付、退款或订单数为负",index,row);
+     }else{
+       if(typeof row.month!=="string"||!/^\d{4}-(0[1-9]|1[0-2])$/.test(row.month))issue("date","月份无效",index,row);
+       if(nums.some(k=>Number.isFinite(row[k])&&row[k]<0))issue("sign","部门汇总数值为负",index,row);
+     }
+   });
+   return {status:records.length?"ok":"empty",source,version:q.sourceVersion,demo,rows:records.length,issues,affected:new Set(issues.map(x=>x.position)).size,coverage:"仅核查当前获准样例的字段缺失、来源行号、数值、范围、日期与业务符号；不证明完整性、真实业务准确性或跨源一致性。"};
+ }
+ function connectionCheck(user,source,method,simulateFailure=false){
+   if(!permitted(user,source))return {status:"restricted",message:"当前身份无权接入此来源。"};
+   if(!["file","connector"].includes(method)||typeof simulateFailure!=="boolean")return {status:"unsupported",message:"请选择支持的合成演示方式。"};
+   if(simulateFailure)return {status:"error",message:"模拟接入失败；既有来源与数据集不变。",changed:false};
+   const q=sourceQuality(user,source);
+   return {status:q.status==="ok"&&!q.issues.length?"reuse":"review",source,version:q.version,rows:q.rows,issues:q.issues.length,method,changed:false,message:q.status==="ok"&&!q.issues.length?"已核验内置样例的可检查字段；同一来源版本已存在，直接复用，不新增重复来源。":"样例为空或存在质量问题，不能标记为接入就绪。"};
+ }
  function ownsDataset(user,d){return !!d&&permitted(user,d.source)&&d.owner===user.id&&d.department===user.department;}
  function datasetVersion(user,d,version){
    if(!ownsDataset(user,d)||!Number.isInteger(version))return null;
@@ -297,7 +332,7 @@ function makeWorkbench(D){
    if(!Number.isSafeInteger(value)||inputs[0].chart[0].current-inputs[1].chart[0].current!==value)return reject();
    return {...result,notes:[...(result.notes||[]),"本批次实际对账：销售金额 "+inputs[0].chart[0].current+" 分 − 退货冲减 "+inputs[1].chart[0].current+" 分 = 净记录金额 "+value+" 分；两项前序有效结果同期间、同范围、同源。"],workflowEvidence:task.dependsOn.map((key,i)=>({key,layerId:w.tasks.find(t=>t.key===key).layerId,metric:expected[i],sourceLines:inputs[i].rows.flatMap(row=>row.sourceLines||[row.line]).filter(Boolean)}))};
  }
- return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
+ return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,sourceQuality,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

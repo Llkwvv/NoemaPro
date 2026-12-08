@@ -143,3 +143,22 @@ owner 在本人 Windows 本机实际发布专用 App 6035198 的 check 147539469
 原 #37 的 db09d1a96dab311fde8b061401857024c669e904 全部历史与代码保留。本轮在新 main 上建立 work/prototype-cloud-118 单父候选，仅恢复原型路径并补充接续记录，以满足既有线性门禁；没有强推或双父合并。原型运行源码散列沿用已验证 source-sha256.json，随后按实际已安装1.18.0再跑当前必要回归，普通实施集成后才提交独立 PROTOTYPE→REVIEW 状态流转。
 
 本机批准脚本出现 Windows Bash 语法、私有中央仓库认证和缺外部 OpenSSL 的接续问题。已提供 PowerShell 文件执行、GitHub CLI 已登录只读核查及 Python cryptography RS256 签名修正；Cloud以临时测试密钥实际签名/验签，真实 owner 批准在本机执行。Cloud 代理认证曾掩盖本机私库认证依赖，通用反馈应逐一核查交付目标宿主依赖，不能将 Cloud 的成功自动归为 Windows 已验证。以上为真实试运行证据，未读取 owner 私钥。
+
+
+## 1.18.0 集成复验与 REVIEW 准入候选（2026-12-08）
+
+### implementation-design-coverage
+
+实际基线 29558d60a9ab62edcd3c8fdaad18c99227e8f736，线性实施候选 PR #39 初始 head 41a2a3d。运行源码与 #37 db09d1a 精确等价，经逐文件 SHA256 核对。REQUIREMENT-COVERAGE.md 的 Cloud 当前实施证据复核逐项保留全部37稳定ID、W1–W5/P01–P09及代表性可观察结果。沿用已批准v0.7视觉方向及各业务决定。本次仅集成已有成果并复验，当前声明为实施阶段完成候选，独立 REVIEW 尚待准入。
+
+### implementation-simulation-isolation
+
+集中合成样例、明确来源版本与有限算法、浏览器v3存储和模拟授权继续适用。连接/文件入口使用内置合成源；定期刷新仅候选配置；预测为独立六期序列。数据集与项目沿用私有代表例，团队协作通过普通组件和方案的显式权限表达。正式模型、真实数据及服务端权限、后台调度与生产交付分别保留正式阶段边界。
+
+### implementation-actual-operation-checks
+
+实际项目已安装1.18.0，运行9个原生CJS脚本147项检查及27组真实Chromium交互回归，全部完成并通过。浏览器产物为 /workspace/scratch/noema-post118-browser-2/results.json 和同目录截图、CSV/PDF/DOCX/TXT；首次重连的旧5198进程空响应已定位并仅重启本会话静态服务后复验。源码散列与既有已实际查看的三档视口、PDF渲染及LibreOffice一页DOCX渲染保持等价。原型真实运行没有依赖中央CI代替。PR39原精确候选的本地hosted_stage_gate及远程专用App ordinary admission均PASS，run 48084395611；此为仓库准入证据。后续本提交仅补充此接续记录，运行源码不变，仍须核查其实际最新head门禁。
+
+### implementation-open-item-disposition
+
+当前实施阶段的37项代表性覆盖、必要实际操作与客观整改已形成完成候选。明确剩余边界包括有限自然语言/方法、私有固定数据集及项目、模拟授权/连接/刷新、浏览器同源保存和Microsoft Word本体兼容性尚未实测；已在各条映射和README披露，独立REVIEW按既有设计及业务来源继续核查。升级依赖已由owner精确批准并真实合并解除。接下来普通实施候选正常合并，再由单独state-only PR提出PROTOTYPE完成及REVIEW准入。owner的阶段批准与专业体验验收分别记录。

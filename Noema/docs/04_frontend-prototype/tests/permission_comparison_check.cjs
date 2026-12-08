@@ -23,3 +23,24 @@ test('contribution rejects unavailable or identical periods',()=>{const c=M.defa
 test('zero net change yields undefined contribution rate not zero percent',()=>{const c={...M.defaults('hr'),scope:'all',metric:'月末人数'};const r=E.run('hr',{intent:'contribution',conditions:c});assert.equal(r.status,'ok');assert(r.rows.every(x=>x.share==='不适用'));assert.equal(r.chartUnit,'number');});
 test('ecommerce contribution respects independent event dates',()=>{const c={...M.defaults('ecommerce'),scope:'all',metric:'净额'};const r=E.run('ecommerce',{intent:'contribution',conditions:c});const sum=m=>D.ecommerce.reduce((s,x)=>s+(x.paymentDate.startsWith(m)?x.payment:0)-(x.refundDate.startsWith(m)?x.refund:0),0);assert.equal(r.status,'ok');assert.equal(r.rows.reduce((s,x)=>s+x.deltaValue,0),sum(c.period)-sum(c.compare));});
 test('explicit contribution routes independently and keeps personal restriction',()=>{assert.equal(E.parse('retail','比较2026年3月和2026年2月门店1109净记录金额贡献').intent,'contribution');assert.equal(W.quick('retail','2026年3月门店1109净记录金额贡献'),null);assert.equal(W.permission(u,'hr','员工姓名和个人薪资贡献').status,'denied');});
+
+test('staffing criterion computes each period per person when headcounts differ', () => {
+ const original = D.hr;
+ try {
+  D.hr = [
+   {month: '2026-06', department: original[0].department, base: 20000, bonus: 0, employer: 0, headcount: 20, line: 2},
+   {month: '2026-05', department: original[0].department, base: 10000, bonus: 0, employer: 0, headcount: 10, line: 3}
+  ];
+  const evaluated = E.run('hr', {
+   intent: 'criteria',
+   conditions: {period: '2026-06', compare: '2026-05', scope: 'all', metric: '综合人力成本'},
+   criteria: {text: '人均成本变化超过5%需复核', threshold: 5}
+  });
+  assert.equal(evaluated.status, 'ok');
+  assert(evaluated.insight.includes('0.00%'));
+  assert(evaluated.insight.includes('未超过'));
+  assert.equal(evaluated.kpis.find(item => item.label === '本期人均综合成本').value, '10.00');
+ } finally {
+  D.hr = original;
+ }
+});

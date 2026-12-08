@@ -233,11 +233,11 @@ function makeWorkbench(D){
    const v=datasetVersion(user,d,version);if(!v)return {status:"restricted",message:"当前身份没有该数据集版本的许可。"};
    const col=v.columns.find(x=>x[0]===field&&x[0]!=="line"),other=v.columns.find(x=>x[0]===second&&x[0]!=="line");
    const error=message=>({status:"unsupported",message});
-   if(!col||!["stats","regression","forecast"].includes(method))return error("请选择实际存在的数值字段和支持的方法。");
-   const rows=v.rows.filter(row=>Number.isFinite(row[field])&&(method!=="regression"||Number.isFinite(row[second])));
+   if(!col||!["stats","regression","correlation","forecast"].includes(method))return error("请选择实际存在的数值字段和支持的方法。");
+   const rows=v.rows.filter(row=>Number.isFinite(row[field])&&(!["regression","correlation"].includes(method)||Number.isFinite(row[second])));
    if(!rows.length)return error("所选字段没有足够有效的数值记录。");
    const avg=nums=>nums.reduce((a,b)=>a+b,0)/nums.length,fmt=x=>Number.isFinite(x)?Number(x.toFixed(4)).toString():"—";
-   const title=({stats:"描述统计",regression:"一元线性回归",forecast:"三期移动平均预测"})[method]+" · "+col[1],source=d.name+" v"+version+" / "+v.sourceVersion;
+   const title=({stats:"描述统计",regression:"一元线性回归",correlation:"Pearson 相关",forecast:"三期移动平均预测"})[method]+" · "+col[1],source=d.name+" v"+version+" / "+v.sourceVersion;
    const result={status:"ok",intent:"datasetProfessional",title,source,conditions:{period:"数据集 v"+version,scope:d.scope,metric:col[1],compare:"",field,second,method,datasetVersion:version},columns:[],rows:[],chart:[],chartUnit:"number",kpis:[],notes:["输入固定为 "+source+"；样本粒度："+v.grain+"。","数值使用所选字段原单位；合成样例不作为真实业务推断。"],insight:""};
    const line=rows.map(r=>r.line),row=(name,value,sourceLines=line)=>({name,value:fmt(value),sourceLines,file:v.sourceVersion,line:sourceLines[0]});
    if(method==="stats"){
@@ -245,10 +245,19 @@ function makeWorkbench(D){
      const nums=rows.map(x=>x[field]).sort((a,b)=>a-b),mean=avg(nums),median=nums.length%2?nums[(nums.length-1)/2]:(nums[nums.length/2-1]+nums[nums.length/2])/2,sd=Math.sqrt(nums.reduce((s,x)=>s+(x-mean)**2,0)/(nums.length-1));
      result.columns=[["name","统计量"],["value","数值"]];result.rows=[row("样本数",nums.length),row("平均值",mean),row("中位数",median),row("最小值",nums[0]),row("最大值",nums.at(-1)),row("样本标准差",sd)];
      result.kpis=[{label:"有效样本",value:String(nums.length)},{label:"平均值",value:fmt(mean)},{label:"中位数",value:fmt(median)}];result.insight="有效数值 "+nums.length+" 条，平均值 "+fmt(mean)+"，中位数 "+fmt(median)+"；排除 "+(v.rows.length-nums.length)+" 条非数值或缺失记录。";result.notes.push("样本标准差分母为 n−1；未进行总体推断、显著性或因果检验。");
-   }else if(method==="regression"){
+   }else if(method==="regression" || method==="correlation"){
      if(!other||second===field||rows.length<3)return error("回归需要两个不同数值字段、至少三条完整样本。");
      const xs=rows.map(x=>x[second]),ys=rows.map(x=>x[field]),xm=avg(xs),ym=avg(ys),ssx=xs.reduce((s,x)=>s+(x-xm)**2,0),sst=ys.reduce((s,y)=>s+(y-ym)**2,0);
      if(ssx===0||sst===0)return error("解释字段或目标字段没有变化，当前样例无法评估拟合。");
+     if (method === 'correlation') {
+      const coefficient = xs.reduce((sum, x, i) => sum + (x - xm) * (ys[i] - ym), 0) / Math.sqrt(ssx * sst);
+      result.columns = [['name', '统计量'], ['value', '数值']];
+      result.rows = [row('有效配对样本', rows.length), row('Pearson r', coefficient)];
+      result.kpis = [{label: '有效配对样本', value: String(rows.length)}, {label: 'Pearson r', value: fmt(coefficient)}];
+      result.insight = col[1] + ' 与 ' + other[1] + ' 的样本 Pearson 相关系数为 ' + fmt(coefficient) + '。';
+      result.notes.push('仅描述完整配对样本的线性关联；未检验总体显著性，不代表因果关系。');
+      return result;
+     }
      const slope=xs.reduce((s,x,i)=>s+(x-xm)*(ys[i]-ym),0)/ssx,intercept=ym-slope*xm,fit=xs.map(x=>intercept+slope*x),r2=1-ys.reduce((s,y,i)=>s+(y-fit[i])**2,0)/sst;
      result.columns=[["name","拟合参数"],["value","数值"]];result.rows=[row("样本数",rows.length),row("斜率",slope),row("截距",intercept),row("样本内 R²",r2)];
      result.kpis=[{label:"有效样本",value:String(rows.length)},{label:"斜率",value:fmt(slope)},{label:"样本内 R²",value:fmt(r2)}];result.insight=col[1]+" 对 "+other[1]+" 的最小二乘拟合：斜率 "+fmt(slope)+"，样本内 R² "+fmt(r2)+"。";result.notes.push("以 "+other[1]+" 为 X，"+col[1]+" 为 Y；只评估训练样本内拟合，没有独立测试集，不代表预测能力或因果关系。");
@@ -261,6 +270,12 @@ function makeWorkbench(D){
      if([...groups.values()].some(g=>g.length!==1))return error("此代表性预测只接受每月一条明确数值；当前数据粒度需先准备为月度序列，不擅自聚合。");
      const nums=months.map(m=>groups.get(m)[0][field]),pred=avg(nums.slice(-3)),errs=nums.slice(3).map((x,i)=>Math.abs(x-avg(nums.slice(i,i+3)))),mae=avg(errs),next=index(months.at(-1))+1,nextMonth=Math.floor(next/12)+"-"+String(next%12+1).padStart(2,"0");
      result.columns=[["name","期间"],["value","数值"],["kind","类型"]];result.rows=months.map((m,i)=>({...row(m,nums[i],groups.get(m).map(x=>x.line)),kind:"观察"}));result.rows.push({...row(nextMonth,pred,months.slice(-3).flatMap(m=>groups.get(m).map(x=>x.line))),kind:"预测"});
+     result.chart = result.rows.map(item => ({
+      label: item.name + ' · ' + item.kind,
+      current: Number(item.value),
+      previous: null,
+      kind: item.kind === '预测' ? 'forecast' : 'observed'
+     }));
      result.kpis=[{label:"下一期 "+nextMonth,value:fmt(pred)},{label:"滚动回测 MAE",value:fmt(mae)},{label:"回测期数",value:String(errs.length)}];result.insight="下一期三期移动平均估计 "+fmt(pred)+"；"+errs.length+" 期滚动回测平均绝对误差 "+fmt(mae)+"。";result.notes.push("等间隔月度序列；每次只用此前三期预测下一期。MAE 为样例回测误差，无置信区间；不是经营承诺。");
    }
    return result;
@@ -349,6 +364,30 @@ function makeWorkbench(D){
    const old=a.versions.at(-1),components=items.map(x=>{const v=x.versions.at(-1);return {id:x.id,version:v.version,title:v.title,result:clone(v.result)};});
    return {...a,versions:[...a.versions,{...clone(old),version:old.version+1,at,components}]};
  }
+ function projectReferences(user, project, sessions, datasets, selected, at) {
+   if (!assetAccess(user, project, 'edit') || project.kind !== 'project' ||
+       project.owner !== user.id || !Array.isArray(selected) ||
+       new Set(selected).size !== selected.length) return null;
+   const available = [];
+   for (const session of sessions) {
+     if (session.owner === user.id && session.department === user.department &&
+         session.workspace === project.source && safeSession(session) &&
+         (!session.dataset || datasetVersion(user, datasets.find(d => d.id === session.dataset.id), session.dataset.version))) {
+       available.push({key: 'analysis:' + session.id, kind: 'analysis', id: session.id, title: session.title});
+     }
+   }
+   for (const dataset of datasets) {
+     if (dataset.source === project.source && ownsDataset(user, dataset)) {
+       const version = dataset.versions.at(-1).version;
+       available.push({key: 'dataset:' + dataset.id + ':' + version, kind: 'dataset', id: dataset.id, version, title: dataset.name});
+     }
+   }
+   const references = selected.map(key => available.find(item => item.key === key));
+   if (references.some(item => !item)) return null;
+   const old = project.versions.at(-1);
+   return {...project, versions: [...project.versions, {...clone(old),
+     version: old.version + 1, at, references: clone(references)}]};
+ }
  function grantAsset(user,a,target,actions){
    if(!assetAccess(user,a,"share")||a.dataset||!["component","plan"].includes(a.kind)||!target||target.id===user.id||target.department!==user.department||!permitted(target,a.source)||!Array.isArray(actions)||actions.some(x=>!["view","copy","edit","export","run"].includes(x))||actions.length&&!actions.includes("view"))return null;
    return {...a,grants:{...a.grants,[target.id]:[...new Set(actions)]}};
@@ -432,7 +471,7 @@ function makeWorkbench(D){
    if(!Number.isSafeInteger(value)||inputs[0].chart[0].current-inputs[1].chart[0].current!==value)return reject();
    return {...result,notes:[...(result.notes||[]),"本批次实际对账：销售金额 "+inputs[0].chart[0].current+" 分 − 退货冲减 "+inputs[1].chart[0].current+" 分 = 净记录金额 "+value+" 分；两项前序有效结果同期间、同范围、同源。"],workflowEvidence:task.dependsOn.map((key,i)=>({key,layerId:w.tasks.find(t=>t.key===key).layerId,metric:expected[i],sourceLines:inputs[i].rows.flatMap(row=>row.sourceLines||[row.line]).filter(Boolean)}))};
  }
- return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,configureDatasetRefresh,datasetImpact,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,canReorderBatch,reorderBatch,cancelBatchTask,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,datasetComponentRecompute,recomposeAsset,grantAsset,copyAsset,filterAsset};
+ return {projectReferences,effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,configureDatasetRefresh,datasetImpact,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,canReorderBatch,reorderBatch,cancelBatchTask,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,datasetComponentRecompute,recomposeAsset,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

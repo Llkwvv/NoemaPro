@@ -103,11 +103,28 @@
    r.rows=['超出预期','达到预期','部分达到','待改善'].map((name,i)=>{const count=employees.filter(x=>x.grade===name).length;return {name,count,rate:(count/Math.max(1,employees.length)*100).toFixed(1)+'%',sortValue:count,line:i+2,file:'人资样例员工月度明细.csv',sourceLines:employees.filter(x=>x.grade===name).map(x=>x.line)};});
    r.chart=r.rows.map(x=>({label:x.name,current:x.count,previous:null}));
   }
-  if(kind==='criteria'){
-   const facts=run(w,{...plan,intent:'overview'});const n=plan.criteria?.threshold===null?NaN:Number(plan.criteria?.threshold);const current=Number(facts.kpis[0].value.replaceAll(',','')),previous=Number(facts.kpis[1]?.value.replaceAll(',',''));const rate=previous>0?(current-previous)/previous*100:null;
-   r={...facts,intent:kind,title:'人员配置评估 · 本轮确认标准',criteria:plan.criteria};
-   r.insight=Number.isFinite(n)&&rate!==null?`按本轮确认的“人均成本变动超过 ${n}% 需复核”标准，在人数保持一致的样例范围，成本变动 ${rate.toFixed(2)}%，${Math.abs(rate)>n?'需要进一步复核':'未超过该参考范围'}。这不能单独证明人员配置不合理。`:'已记录本轮确认标准；当前规则不足以直接计算达标与否，需结合业务量、岗位目标和已查事实继续核对。';
-   r.notes.unshift('本轮确认标准：'+plan.criteria.text+'。这是本轮讨论形成的参考，不自动成为企业统一制度。');
+  if (kind === 'criteria') {
+   const facts = run(w, {...plan, intent: 'overview'});
+   if (facts.status !== 'ok') return facts;
+   const threshold = plan.criteria?.threshold === null ? NaN : Number(plan.criteria?.threshold);
+   const select = month => D.hr.filter(row => row.month === month && (c.scope === 'all' || row.department === c.scope));
+   const now = select(c.period);
+   const before = select(c.compare);
+   const perPerson = rows => {
+    const people = M.sum(rows, 'headcount');
+    return people > 0 ? M.sum(rows, row => row.base + row.bonus + row.employer) / people : null;
+   };
+   const current = perPerson(now);
+   const previous = perPerson(before);
+   const rate = current !== null && previous > 0 ? (current - previous) / previous * 100 : null;
+   r = {...facts, intent: kind, title: '人员配置评估 · 本轮确认标准', criteria: plan.criteria};
+   r.kpis.push({label: '本期人均综合成本', value: current === null ? '不可计算' : M.money(current)});
+   r.kpis.push({label: '对比期人均综合成本', value: previous === null ? '不可计算' : M.money(previous)});
+   r.insight = Number.isFinite(threshold) && rate !== null
+    ? `按本轮确认的“人均成本变动超过 ${threshold}% 需复核”标准，人均综合成本变动 ${rate.toFixed(2)}%，${Math.abs(rate) > threshold ? '需要进一步复核' : '未超过该参考范围'}。这不能单独证明人员配置不合理。`
+    : '已记录本轮确认标准；当前数据或规则不足以计算达标与否，需结合业务量、岗位目标和已查事实继续核对。';
+   r.notes.unshift('本轮确认标准：' + (plan.criteria?.text || '未提供') + '。仅用于本轮讨论。');
+   r.notes.push('人均综合成本 = 当期费用分项合计 ÷ 同期月末人数；各期分别计算，人数缺失或基期人均成本为零时不计算变化率。');
   }
   if(c.sort==='delta')r.rows.sort((a,b)=>(a.deltaValue||0)-(b.deltaValue||0));
   if(c.sort==='descending')r.rows.sort((a,b)=>(b.sortValue||0)-(a.sortValue||0));

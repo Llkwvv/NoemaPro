@@ -46,7 +46,7 @@ async function main(){
  await click('data-home');await click('browse-source',{space:'retail'});await click('dataset-open',{id});await click('dataset-refresh');
  check('W3 refresh reports old references',()=>{assert.equal(db().datasets[0].versions.length,2);assert(html.includes('2 项绑定非最新版本'));assert(html.includes('固定 v1（旧版本保留）'));});
  await click('dataset-diff');check('W3 difference shows unchanged snapshot',()=>{assert(html.includes('新增 0 · 移除 0 · 字段变化 0'));});
- await click('space',{space:'retail'});await click('new');handlers.change({target:{id:'execution-mode',value:'goal'}});
+ await click('home');await click('browse-source',{space:'retail'});await click('browse-start');await click('new');handlers.change({target:{id:'execution-mode',value:'goal'}});
  set('batch-goal','复核门店当月销售与退货');set('batch-period','2026-03');set('batch-scope','1109');set('batch-questions','');submit('batch-form');
  let tasks=db().sessions[0].workflow.tasks;await click('batch-up',{key:tasks[1].key});
  check('W2 independent target reorder leaves dependency intact',()=>{const t=db().sessions[0].workflow.tasks;assert.equal(t[0].title,'退货冲减');assert.equal(t[2].dependsOn.length,2);});

@@ -115,6 +115,15 @@ with sync_playwright() as pw:
         assert len(list(csv.reader(io.StringIO(data.read_text(encoding="utf-8-sig"))))) == 2
         inspect_view("03-analysis")
         record("P01 direct question, actual result, evidence, Escape and CSV")
+        completed = json.loads(json.dumps(current()["layers"][0]["versions"]))
+        click("finish-goal", id=current()["layers"][0]["id"])
+        assert current()["layers"][0]["goalClosed"] is True
+        assert current()["layers"][0]["versions"] == completed
+        click("reopen-goal", id=current()["layers"][0]["id"])
+        assert current()["layers"][0]["goalClosed"] is False
+        assert current()["layers"][0]["versions"] == completed
+        record("P05 independently finish and reopen a goal without changing successful executions")
+
 
         click("save-component", id=current()["layers"][0]["id"])
         click("save-plan", id=current()["layers"][0]["id"])
@@ -196,8 +205,100 @@ with sync_playwright() as pw:
         assert result(1)["rows"][0]["value"] == "24"
         record("P02/P04/P07 source preview, preparation, immutable dataset version and statistics")
 
+        grouping = page.locator("details").filter(has=page.locator("#group-first")).first
+        grouping.evaluate("element => element.open = true")
+        page.locator("#group-first").select_option("type")
+        page.locator("#group-measure").select_option("amount")
+        click("dataset-grouped")
+        wait_query()
+        grouped = result(2)
+        assert grouped["kpis"][0]["value"] == "24"
+        original_grouped = json.loads(json.dumps(grouped))
+        detail(2)
+        page.locator("#drill-value").select_option("销售")
+        page.locator("#drill-dimension").select_option("product")
+        click("dataset-drill")
+        wait_query()
+        drilled = result(3)
+        assert drilled["conditions"]["filterValue"] == "销售"
+        assert drilled["conditions"]["groupB"] == "product"
+        assert sum(row["count"] for row in drilled["rows"]) == 12
+        detail(3)
+        click("dataset-rollup")
+        wait_query()
+        assert len(current()["layers"]) == 4
+        assert result(2)["kpis"] == grouped["kpis"]
+        assert current()["layers"][2]["versions"][0]["result"] == original_grouped
+        assert len(current()["layers"][2]["versions"]) == 2
+        record("P03 explicit drill-down and roll-up preserve fixed version and previous result")
+
+        click("data-home")
+        click("browse-source", space="retail")
+        click("quality-demo")
+        action("quality-export").locator("xpath=ancestor::details[1]").locator("summary").click()
+        handoff = download("quality-export", "quality-handoff.txt")
+        assert "独立异常演示" in handoff.read_text(encoding="utf-8")
+        assert "来源行号" in handoff.read_text(encoding="utf-8")
+        click("connection-fail")
+        expect(page.locator("#app")).to_contain_text("失败")
+        click("forecast-demo")
+        forecast_dataset = state()["datasets"][0]
+        assert forecast_dataset["demo"]
+        click("dataset-start")
+        page.locator("#dataset-field").select_option("value")
+        page.locator("details").filter(has=page.locator("#professional-method")).first.evaluate("e => e.open = true")
+        page.locator("#professional-method").select_option("forecast")
+        click("dataset-professional")
+        wait_query()
+        forecast = result()
+        assert len(forecast["rows"]) == 7
+        assert forecast["rows"][-1]["kind"] == "预测"
+        assert all(row["kind"] == "观察" for row in forecast["rows"][:-1])
+        detail()
+        inspect_view("09-forecast")
+        record("P04/P07 actual forecast observations, estimate, backtest and quality handoff download")
+
+        click("data-home")
+        click("dataset-open", id=dataset["id"])
+        page.locator("#dataset-version").select_option("1")
+        click("dataset-start")
+        page.locator("#dataset-field").select_option("amount")
+        page.locator("details").filter(has=page.locator("#professional-method")).first.evaluate("e => e.open = true")
+        page.locator("#professional-method").select_option("correlation")
+        page.locator("#professional-second").select_option("amountYuan")
+        click("dataset-professional")
+        wait_query()
+        correlation = result()
+        assert correlation["conditions"]["method"] == "correlation"
+        assert float(correlation["kpis"][1]["value"]) == 1
+        assert "因果" in " ".join(correlation["notes"])
+        record("P04 paired Pearson correlation with explicit inference limits")
+
+        click("assets-home")
+        page.locator("#compose-name").fill("月度专题")
+        page.locator("#compose-kind").select_option("project")
+        page.locator('input[name=component][value="' + component["id"] + '"]').check()
+        page.locator("#compose-asset button[type=submit]").click()
+        project = next(a for a in state()["assets"] if a["kind"] == "project")
+        click("asset-open", id=project["id"])
+        page.locator('input[name=project-reference][value="analysis:' + sid + '"]').check()
+        page.locator('input[name=project-reference][value="dataset:' + dataset["id"] + ':2"]').check()
+        sessions_before = json.loads(json.dumps(state()["sessions"]))
+        page.locator("#project-references button[type=submit]").click()
+        revised_project = next(a for a in state()["assets"] if a["id"] == project["id"])
+        assert len(revised_project["versions"]) == 2
+        assert len(revised_project["versions"][-1]["references"]) == 2
+        assert "references" not in revised_project["versions"][0]
+        assert state()["sessions"] == sessions_before
+        click("project-dataset", id=dataset["id"])
+        expect(page.locator("#dataset-version")).to_have_value("2")
+        record("P06 project organizes existing analysis and fixed dataset without reexecution")
+
+
+
         click("home")
-        click("space", space="retail")
+        click("browse-source", space="retail")
+        click("browse-start")
         click("new")
         page.locator("#execution-mode").select_option("goal")
         page.locator("#batch-goal").fill("复核门店当月销售与退货")
@@ -217,7 +318,8 @@ with sync_playwright() as pw:
         record("P05 goal-derived plan, explicit authorization and real dependency reconciliation")
 
         click("home")
-        click("space", space="retail")
+        click("browse-source", space="retail")
+        click("browse-start")
         click("new")
         page.locator("#execution-mode").select_option("plan")
         page.locator("#batch-questions").fill("2026年3月门店1109销售金额；2026年3月门店1109退货冲减")
@@ -229,6 +331,35 @@ with sync_playwright() as pw:
         wait_batch()
         assert all(t["state"] == "done" for t in current()["workflow"]["tasks"])
         record("P05 pause and resume without losing the queued tasks")
+
+        def confirmed_question(text, intent):
+            home_ask(text)
+            if page.locator("#confirm-form").count():
+                page.locator("#confirm-form button.primary").click()
+            wait_query()
+            assert result()["intent"] == intent, (text, current())
+            assert result()["status"] == "ok"
+            return result()
+
+        contribution = confirmed_question("比较2026年3月与2026年2月门店1109净记录金额商品变化贡献", "contribution")
+        assert sum(row["deltaValue"] for row in contribution["rows"]) == -308480
+        confirmed_question("2026年3月门店1109净记录金额每日趋势", "trend")
+        inventory = confirmed_question("门店1109库存历史", "inventory")
+        assert inventory["conditions"]["inventoryStart"] == ""
+        detail()
+        inventory_csv = download("csv", "inventory.csv")
+        assert len(list(csv.reader(io.StringIO(inventory_csv.read_text(encoding="utf-8-sig")))))-1 == len(inventory["rows"])
+        record("P03/P09 retail contribution reconciliation, daily trend and independent inventory CSV")
+
+        click("assets-home")
+        plan = next(a for a in state()["assets"] if a["kind"] == "plan")
+        click("asset-open", id=plan["id"])
+        page.locator("#rerun-period").select_option("2026-02")
+        page.locator("#asset-rerun button[type=submit]").click()
+        wait_query()
+        assert result()["kpis"][0]["value"] == "41,235.00"
+        assert current()["id"] != sid
+        record("P06 reusable retail plan executes new parameters into a new analysis")
 
         switch("sales-zhou")
         click("data-home")
@@ -258,6 +389,24 @@ with sync_playwright() as pw:
         expect(page.locator(".messages")).to_contain_text("个人")
         assert len(current()["layers"]) == before
         record("P08/P09 denied direct URLs and individual fields, aggregate HR remains allowed")
+
+        for question, intent in [
+            ("比较2026年6月与2026年5月全部部门成本构成", "costParts"),
+            ("比较2026年6月与2026年5月全部部门组织调整流动", "movements"),
+            ("2026年6月全部部门绩效分布", "performance"),
+            ("比较2026年6月与2026年5月全部部门人员配置是否合理", "staffing"),
+        ]:
+            confirmed_question(question, intent)
+        click("suggest", index="0")
+        page.locator('#confirm-form [name="threshold"]').fill("7")
+        page.locator('#confirm-form [name="criteriaText"]').fill("人均成本变动超过7%需要复核，并结合工作量判断")
+        page.locator("#confirm-form button.primary").click()
+        wait_query()
+        assert result(1)["intent"] == "criteria"
+        assert result(1)["criteria"]["threshold"] == 7
+        assert any(k["label"] == "本期人均综合成本" for k in result(1)["kpis"])
+        record("P09 HR cost components, historical organization, performance and editable per-person standard")
+
 
         switch("sales-lin")
         click("permissions-home")

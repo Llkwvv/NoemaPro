@@ -1,5 +1,18 @@
 # Noema 通用自助分析体验原型（实施候选）
 
+## Cloud 实施与真实浏览器回归（2026-12-08）
+
+延续 PR #37。当前增加顶部内容导航、显式上卷下钻、Pearson 相关、观察/预测区分、项目对象引用、单目标结束恢复和各期人均成本核算。Cloud 的 18 组真实 Chromium 场景通过，含三档视口和 CSV/PDF/DOCX/TXT 实际下载。具体版本、检查、限制及继续事项见 IMPLEMENTATION-CHECKPOINT.md。仍在 PROTOTYPE 实施阶段。
+
+从 Noema/ 启动原有静态服务后，运行全部原生逻辑脚本及浏览器检查。
+
+```bash
+for test in docs/04_frontend-prototype/tests/*.cjs; do node "$test" || exit; done
+NOEMA_BROWSER=/usr/bin/chromium \
+NOEMA_CAPTURE_DIR="$(mktemp -d /tmp/noema-check.XXXXXX)" \
+python3 docs/04_frontend-prototype/tests/interaction_check.py
+```
+
 ## 当前增量：数据集多维分析（P03 部分）
 
 固定版本支持一维/二维分组、交叉透视、精确切片、记录数及获准可加字段汇总；按实际记录聚合、保留行与单元格来源，透视无记录不填零，空切片不等于业务零。人资月末人数跨月禁止加总；电商不同事件日期指标仍走独立发生日查询，不把源行字段当期间净额。图表及报告的原单位数值不再误按金额分换算。代表性操作以明确字段和版本为边界，不声称完整通用 OLAP 引擎。

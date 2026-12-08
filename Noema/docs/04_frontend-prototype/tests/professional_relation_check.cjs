@@ -19,3 +19,13 @@ test('joint fixture aggregates each source before joining',()=>{const x=W.relati
 test('both visible is not joint disclosure',()=>{assert.equal(W.relation(D.profiles[1],'joint-demo').status,'denied');assert.equal(W.relation({...u,spaces:['retail']},'joint-demo').status,'denied');assert.equal(W.relation(hr,'joint-demo').status,'denied');});
 test('joint fixture rejects periods, keys and unmatched rows',()=>{const j=D.jointDemo,original=j.ecommerce;try{j.ecommerce=original.map((x,i)=>i?x:{...x,month:'2026-04'});assert.equal(W.relation(u,'joint-demo').status,'blocked');j.ecommerce=original.filter(x=>x.id==='J01');assert.equal(W.relation(u,'joint-demo').status,'blocked');j.ecommerce=original.map((x,i)=>i?x:{...x,id:'missing'});assert.equal(W.relation(u,'joint-demo').status,'blocked');}finally{j.ecommerce=original;}});
 console.log(n+' professional/relation tests passed');
+
+test('Pearson uses paired numeric fields and refuses constant input', () => {
+ const dataset = W.createDataset(u, 'pearson', '配对字段', 'retail', '1109', true, 1);
+ const correlation = W.professional(u, dataset, 1, 'correlation', 'amount', 'amountYuan');
+ assert.equal(correlation.status, 'ok');
+ assert.equal(correlation.kpis[1].value, '1');
+ const constant = JSON.parse(JSON.stringify(dataset));
+ constant.versions[0].rows.forEach(row => row.amountYuan = 1);
+ assert.equal(W.professional(u, constant, 1, 'correlation', 'amount', 'amountYuan').status, 'unsupported');
+});

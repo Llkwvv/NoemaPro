@@ -13,7 +13,8 @@ function unitTests(make){
  ["缺月份询问",W.quick("retail","门店1109净记录金额")?.status==="clarify"],
  ["缺范围询问",W.quick("retail","2026年3月净记录金额")?.status==="clarify"],
  ["比较不误判单期",W.quick("retail","比较2026年3月净记录金额")===null],
- ["未知门店不默认",W.quick("retail","2026年3月门店9999净记录金额")===null],
+ ["未知门店不默认",W.quick("retail","2026年3月门店9999净记录金额")?.status==="invalid"],
+ ["明确全部门店",W.quick("retail","2026年3月净记录金额 全部门店")?.conditions.scope==="all"],
  ["拒绝越权预览",W.preview(s,"hr")===null],
  ["实际筛选分页",W.preview(s,"retail","1109",2).rows.length===1&&W.preview(s,"retail","1109",2).count===13],
  ["人资预览不展示姓名",!W.preview(h,"hr").rows.flat().includes("不应显示")]];

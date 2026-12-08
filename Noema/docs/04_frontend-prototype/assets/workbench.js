@@ -21,7 +21,8 @@ function makeWorkbench(D){
  if(months.length>1||/\d{4}-\d{2}-\d{2}/.test(text))return null;
  const scopes=env.scopes.filter(([id,label])=>id!=="all"&&(text.includes(label)||text.includes(id))).map(([id])=>id);
  if(/全部(?:样例)?(?:门店|渠道|部门)/.test(text))scopes.push("all");
- if(scopes.length>1||/门店\s*(?!1109|1110)\d{4}/.test(text))return null;
+ if(/门店\s*(?!1109|1110)\d{4}/.test(text))return {status:"invalid",question:"当前样例没有该门店记录，请核对门店编号；不会自动替换为其他门店。"};
+ if(scopes.length>1)return null;
  if(!months.length)return {status:"clarify",question:"你要查询哪个月份？例如 "+D.coverage[source].completeMonths.at(-1)+"。"};
  if(!scopes.length)return {status:"clarify",question:"要查询哪个"+({retail:"门店",ecommerce:"渠道",hr:"部门"})[source]+"？也可以明确查询全部。"};
  return {status:"ready",conditions:{period:months[0],scope:scopes[0],metric:metrics[0],compare:""}};

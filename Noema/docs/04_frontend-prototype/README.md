@@ -2,7 +2,7 @@
 
 ## Cloud 实施与真实浏览器回归（2026-12-08）
 
-延续 PR #37。当前增加顶部内容导航、显式上卷下钻、Pearson 相关、观察/预测区分、项目对象引用、单目标结束恢复和各期人均成本核算。Cloud 的 18 组真实 Chromium 场景通过，含三档视口和 CSV/PDF/DOCX/TXT 实际下载。具体版本、检查、限制及继续事项见 IMPLEMENTATION-CHECKPOINT.md。仍在 PROTOTYPE 实施阶段。
+延续 PR #37。当前增加顶部内容导航、显式上卷下钻、Pearson 相关、观察/预测区分、项目对象引用、单目标结束恢复和各期人均成本核算。Cloud 的 27 组真实 Chromium 场景通过，含三档视口和 CSV/PDF/DOCX/TXT 实际下载。具体版本、检查、限制及继续事项见 IMPLEMENTATION-CHECKPOINT.md。仍在 PROTOTYPE 实施阶段。
 
 从 Noema/ 启动原有静态服务后，运行全部原生逻辑脚本及浏览器检查。
 
@@ -121,4 +121,4 @@ NOEMA_CAPTURE_DIR=/tmp/noema-prototype-check \
 python3 docs/04_frontend-prototype/tests/interaction_check.py
 ```
 
-测试使用全新临时浏览器上下文和合成记录，不读取用户 Chrome 配置。截图、下载样例和检查结果仅用于临时验看，不纳入 Git；正式验证结论保存在03目录。Word已检查下载文件与OOXML结构，尚未在真实 Word／LibreOffice 中逐页验看。
+测试使用全新临时浏览器上下文和合成记录，不读取用户 Chrome 配置。本次保留的运行证据位于 `/workspace/scratch/noema-cloud-evidence-20261208/`。截图、下载样例和检查结果仅用于实施验看，不纳入 Git；正式验证结论保存在03目录。Word已检查下载文件与OOXML结构，尚未在真实 Word／LibreOffice 中逐页验看。

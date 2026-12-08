@@ -233,6 +233,12 @@ function makeWorkbench(D){
    const v=datasetVersion(user,d,version);if(!v)return {status:"restricted",message:"当前身份没有该数据集版本的许可。"};
    const col=v.columns.find(x=>x[0]===field&&x[0]!=="line"),other=v.columns.find(x=>x[0]===second&&x[0]!=="line");
    const error=message=>({status:"unsupported",message});
+   const prerequisites = {
+    funnel: '漏斗需要同一主体的有序阶段事件、事件时间和明确转化窗口。当前输入没有这些可核验事实。',
+    retention: '留存需要稳定主体键、首期群组、后续行为和完整观察窗口。当前输入无法核验这些条件。',
+    hypothesis: '假设检验需要明确研究假设、独立样本或配对设计、抽样依据与适用分布条件。当前准备规则尚未提供这些依据。'
+   };
+   if (prerequisites[method]) return error(prerequisites[method] + ' 原有效结果保留，可改查描述统计、分组或趋势。');
    if(!col||!["stats","regression","correlation","forecast"].includes(method))return error("请选择实际存在的数值字段和支持的方法。");
    const rows=v.rows.filter(row=>Number.isFinite(row[field])&&(!["regression","correlation"].includes(method)||Number.isFinite(row[second])));
    if(!rows.length)return error("所选字段没有足够有效的数值记录。");
@@ -320,7 +326,11 @@ function makeWorkbench(D){
    title=String(title||"").trim();
    if(!permitted(user,source)||!assetKinds.includes(kind)||!title||title.length>100||!id||!content)return null;
    if(kind==="component"&&(content.result?.status!=="ok"||content.result.intent==="employeeDetails"))return null;
-   if(kind==="plan"&&(!content.plan||content.plan.intent!=="overview"||dataset))return null;
+   if (kind === 'plan') {
+    const supported = dataset ? ['datasetDistribution', 'datasetGrouped', 'datasetProfessional'] : ['overview'];
+    if (!content.plan || !supported.includes(content.plan.intent) ||
+        dataset && content.plan.conditions?.datasetVersion !== dataset.version) return null;
+   }
    if(["project","dashboard"].includes(kind)&&(!Array.isArray(content.components)||!content.components.length||content.components.some(x=>!x.result||x.result.intent==="employeeDetails")))return null;
    return {id,kind,source,owner:user.id,department:user.department,dataset:dataset?clone(dataset):null,grants:{},versions:[{...clone(content),title,version:1,at}]};
  }
@@ -363,6 +373,23 @@ function makeWorkbench(D){
    if(!assetAccess(user,a,"edit")||a.owner!==user.id||!["project","dashboard"].includes(a.kind)||!Array.isArray(items)||!items.length||items.some(x=>!x||x.kind!=="component"||x.owner!==user.id||x.source!==a.source||x.dataset||!assetAccess(user,x,"view")||x.versions.at(-1).result?.status!=="ok")||new Set(items.map(x=>x.id)).size!==items.length)return null;
    const old=a.versions.at(-1),components=items.map(x=>{const v=x.versions.at(-1);return {id:x.id,version:v.version,title:v.title,result:clone(v.result)};});
    return {...a,versions:[...a.versions,{...clone(old),version:old.version+1,at,components}]};
+ }
+ function replayDatasetAsset(user, asset, dataset, version) {
+   const action = asset?.kind === 'plan' ? 'run' : 'copy';
+   if (!assetAccess(user, asset, action) || !asset.dataset || asset.owner !== user.id ||
+       asset.source !== dataset?.source || !datasetVersion(user, dataset, version)) return null;
+   const old = asset.versions.at(-1);
+   const input = asset.kind === 'plan' ? old.plan : old.result;
+   if (!input?.conditions) return null;
+   const conditions = {...clone(input.conditions), datasetVersion: version,
+    scope: dataset.scope, period: '数据集 v' + version};
+   let result;
+   if (input.intent === 'datasetDistribution') result = distribution(user, dataset, version, conditions.field);
+   else if (input.intent === 'datasetGrouped') result = grouped(user, dataset, version, conditions);
+   else if (input.intent === 'datasetProfessional') result = professional(user, dataset, version,
+    conditions.method, conditions.field, conditions.second);
+   if (result?.status !== 'ok') return null;
+   return {intent: input.intent, conditions: result.conditions, result};
  }
  function projectReferences(user, project, sessions, datasets, selected, at) {
    if (!assetAccess(user, project, 'edit') || project.kind !== 'project' ||
@@ -471,7 +498,7 @@ function makeWorkbench(D){
    if(!Number.isSafeInteger(value)||inputs[0].chart[0].current-inputs[1].chart[0].current!==value)return reject();
    return {...result,notes:[...(result.notes||[]),"本批次实际对账：销售金额 "+inputs[0].chart[0].current+" 分 − 退货冲减 "+inputs[1].chart[0].current+" 分 = 净记录金额 "+value+" 分；两项前序有效结果同期间、同范围、同源。"],workflowEvidence:task.dependsOn.map((key,i)=>({key,layerId:w.tasks.find(t=>t.key===key).layerId,metric:expected[i],sourceLines:inputs[i].rows.flatMap(row=>row.sourceLines||[row.line]).filter(Boolean)}))};
  }
- return {projectReferences,effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,configureDatasetRefresh,datasetImpact,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,canReorderBatch,reorderBatch,cancelBatchTask,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,datasetComponentRecompute,recomposeAsset,grantAsset,copyAsset,filterAsset};
+ return {replayDatasetAsset,projectReferences,effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,configureDatasetRefresh,datasetImpact,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,canReorderBatch,reorderBatch,cancelBatchTask,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,datasetComponentRecompute,recomposeAsset,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

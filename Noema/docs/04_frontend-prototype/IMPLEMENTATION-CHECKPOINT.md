@@ -101,3 +101,34 @@ owner 独立审批成功后完成 PR #36 精确 head 合并及实际 main 回读
 仍按 REQUIREMENT-COVERAGE.md 全部 37 项逐项核查。未完成完整 PROTOTYPE 退出，REVIEW 与正式工程保持锁定。当前就绪任务包括更完整资产显式协作出口、数据集方案输入替换/版本迁移及复杂失败恢复回归；独立升级审批仅影响 Skill 合并，不能作为原型实施停止理由。下一动作继续上述就绪项、更新映射并执行完整退出复核。浏览器的实际验证可行，历史环境缺口已解除。
 
 1.18.0 实际试运行证据包括可见进度后继续调用工具、环境故障修复、独立升级等待时继续实现及浏览器回归。发现接续记录的“缺少浏览器”在新宿主已失效，实际能力探测避免了错误切换。中央文档/合成 CLI 不证明宿主自动调度；本次无后台调度承诺。Actions 日志下载跳转 results-receiver.actions.githubusercontent.com 被网络策略拒绝，check API 的结论及摘要可读取，未扩大网络策略。
+
+
+## Cloud 实施候选整体复核（2026-12-08，接续上一节）
+
+### design-coverage
+
+全部 37 个原始稳定 ID 已在 REQUIREMENT-COVERAGE.md 的 Cloud 当前实施证据复核中逐行定位实现、实际检查及边界，未删除原条目。对应已批准设计的 W1–W5/P01–P09 代表性原型路径。后续增量补齐固定数据集方案替换输入、独立组件版本迁移、漏斗/留存/假设检验适用前提反馈、明确条件来源和字段/方法选择保持。生产级要求继续通过原型边界表达，正式工程未进入。固定数据集与项目沿用已有私有设计，团队协作使用普通组件/方案的显式授权代表例，不声称全资产团队协作已经实现。
+
+### simulation-isolation
+
+沿用集中合成来源、有限明确算法、浏览器 v3 存储和模拟权限；没有真实模型/数据库/上传/后台刷新。文件/连接器入口只校验并复用已有合成源。定期计划只保存候选配置。旧 v2 键及冻结上游、治理状态、数据准备均未改动。预测使用独立六期样例；相关/回归的样本内结果不推断因果。
+
+### actual-operation-checks
+
+当前源文件真实 Chromium 回归 27 组通过。命令从 Noema/ 执行：NOEMA_BROWSER=/usr/bin/chromium NOEMA_CAPTURE_DIR=/tmp/noema-cloud-release-candidate-2 python3 docs/04_frontend-prototype/tests/interaction_check.py。测试使用中文 locale、Asia/Singapore 时区；三档视口检查及实际截图；结果含 27 条检查名称及零未处理页面异常。跨标签在途查询用 Chromium 的 Playwright 时钟暂停 650ms 定时回调以确定性复现并发顺序，撤销/恢复仍由第二个真实页面操作并产生实际 storage 事件，随后推进时钟验证迟到回调无法覆盖旧成功。此项使用真实 DOM/浏览器，不是 V8 模拟 DOM。
+
+9 个原生 Node CJS 脚本 147 项通过，其中 workbench_ui_check.cjs 的13项明确为模拟 DOM；其他为逻辑检查。7 个 JS 文件语法检查通过，git diff --check 通过。所有浏览器截图/CSV/PDF/DOCX/TXT、Node结果、源文件 SHA256 保留在 /workspace/scratch/noema-cloud-evidence-20261208/。source-sha256.json 绑定实际运行源码，results.json 为本次27组结果。历史失败的截图及结果位于各独立 /tmp/noema-cloud-* 目录，最终结果目录为全新目录，不混入旧失败产物。
+
+PDF 已渲染实际查看；DOCX 用 LibreOfficeDev 26.8.0.0.alpha0 实际加载并转PDF，原代表报告的孤立尾行问题通过段落保持及间距整改后复验为一页，中文、图表及可编辑 OOXML 表格保留。office-overview.pdf/png 为办公软件渲染证据。尚未在 Microsoft Word 本体运行。
+
+真实恢复整改包括：失败重试/停止保留成功指针、依赖局部失效只排除待查净额并保留旧报告、跨标签状态变动停止在途查询并恢复可用状态、管理员来源选择在编辑/提交/其他标签更新后保持。最终全套回归覆盖这四项及模型方法输入保持。
+
+### open-item-disposition
+
+本次当前授权的代表性原型实施与必要运行检查形成候选，独立 REVIEW 及阶段完成尚未批准。原型可演示边界和后续正式能力逐行保留在映射中。候选不能替代正式原型验收或客户认可。
+
+剩余必要依赖为控制面 PR #38 的独立 owner 审批及合并。该 PR 精确 base=660da959cddc144a7f1d6d88680950fb0a4ddac7、head=4a82d0929e1ae3496d8c502561efd2790ce607e4，用户已表示会沿用 #36 的 owner 程序审批。为保留精确批准对象，原型候选保持独立，不提前合并改变 #38 的 base。审批后先核验远程 main 实际 Skill 树及 fingerprint，复查原型线性准入，再处理普通实施合并及独立 PROTOTYPE→REVIEW 流转。若新 main 导致现分支需要重建线性候选，保留 #37 全部历史与等价源码，禁止强推和双父合并。普通实施/验证不增加审批。
+
+### 1.18.0 真实执行反馈证据
+
+本轮在可见关键通知后连续执行环境核查、独立同步、原生/真实浏览器检查、视觉与文件整改和多项实现，没有以一次 Commit 或 PR 完成停止。Cloud 具备当前任务全部执行能力，无需切换本地。通用反馈问题候选是可信检查的失败摘要未包含具体 errors，原失败 run 48074444183 attempt1 对 head 4c4ed1c 返回空 stage checks；本地同精确基线检查 PASS，attempt2 的 trusted job 147508473449 和 App检查通过。首次根因未确认，不能归因门禁或代码已损坏。完整 Actions 日志跳转域被当前网络策略拒绝，已改用 check API 摘要并进行一次有依据重跑，未扩大网络或替代 App批准。此证据保存在本接续记录，尚未改中央通用代码。

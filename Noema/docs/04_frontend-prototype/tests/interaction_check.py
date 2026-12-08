@@ -27,7 +27,7 @@ def record(name):
 
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=BROWSER, headless=True, args=["--no-sandbox"])
-    ctx = browser.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True)
+    ctx = browser.new_context(viewport={"width": 1440, "height": 1000}, accept_downloads=True, locale="zh-CN", timezone_id="Asia/Singapore")
     page = ctx.new_page()
     page.on("pageerror", lambda error: errors.append(str(error)))
 
@@ -231,6 +231,28 @@ with sync_playwright() as pw:
         assert current()["layers"][2]["versions"][0]["result"] == original_grouped
         assert len(current()["layers"][2]["versions"]) == 2
         record("P03 explicit drill-down and roll-up preserve fixed version and previous result")
+        detail(2)
+        click("save-component", id=current()["layers"][2]["id"])
+        click("save-plan", id=current()["layers"][2]["id"])
+        dataset_plan = next(a for a in state()["assets"] if a["kind"] == "plan" and a.get("dataset"))
+        dataset_component = next(a for a in state()["assets"] if a["kind"] == "component" and a.get("dataset"))
+        click("assets-home")
+        click("asset-open", id=dataset_plan["id"])
+        page.locator("#replay-input").select_option(json.dumps({"id": dataset["id"], "version": 2}, separators=(",", ":")))
+        page.locator("#dataset-replay button[type=submit]").click()
+        wait_query()
+        assert current()["dataset"] == {"id": dataset["id"], "version": 2}
+        assert result()["kpis"] == original_grouped["kpis"]
+        click("assets-home")
+        click("asset-open", id=dataset_component["id"])
+        page.locator("#replay-input").select_option(json.dumps({"id": dataset["id"], "version": 2}, separators=(",", ":")))
+        page.locator("#dataset-replay button[type=submit]").click()
+        new_component = state()["assets"][0]
+        assert new_component["id"] != dataset_component["id"]
+        assert new_component["dataset"]["version"] == 2
+        assert next(a for a in state()["assets"] if a["id"] == dataset_component["id"]) == dataset_component
+        record("P06 dataset plan input replacement and independent component migration preserve originals")
+
 
         click("data-home")
         click("browse-source", space="retail")
@@ -241,6 +263,29 @@ with sync_playwright() as pw:
         assert "来源行号" in handoff.read_text(encoding="utf-8")
         click("connection-fail")
         expect(page.locator("#app")).to_contain_text("失败")
+
+        click("connection-file")
+        expect(page.locator("#app")).to_contain_text("复用")
+        page.locator("#prep-scope").select_option("1109")
+        page.locator("#prep-merge").select_option("1110")
+        page.locator("#prep-normalize").check()
+        page.locator("#prep-name").fill("同源两门店")
+        click("dataset-save")
+        merged = state()["datasets"][0]
+        assert merged["scope"] == "1109|1110"
+        assert len(merged["versions"][0]["rows"]) == 48
+        original_count = len(state()["datasets"])
+        page.locator("#prep-merge").select_option("1109")
+        click("dataset-save")
+        assert len(state()["datasets"]) == original_count
+        page.locator("#dataset-cadence").locator("xpath=ancestor::details[1]").locator("summary").click()
+        page.locator("#dataset-cadence").select_option("weekly")
+        click("dataset-refresh-plan")
+        scheduled = next(d for d in state()["datasets"] if d["id"] == merged["id"])
+        assert scheduled["refreshPlan"]["mode"] == "candidate-only"
+        click("dataset-diff")
+        expect(page.locator("#app")).to_contain_text("新增 0 · 移除 0 · 字段变化 0")
+        record("P02/P07 simulated source reuse, disjoint merge, strict conversion, refresh candidate and snapshot diff")
         click("forecast-demo")
         forecast_dataset = state()["datasets"][0]
         assert forecast_dataset["demo"]
@@ -273,6 +318,25 @@ with sync_playwright() as pw:
         assert float(correlation["kpis"][1]["value"]) == 1
         assert "因果" in " ".join(correlation["notes"])
         record("P04 paired Pearson correlation with explicit inference limits")
+        page.locator("details").filter(has=page.locator("#professional-method")).first.evaluate("e => e.open = true")
+        page.locator("#professional-method").select_option("regression")
+        click("dataset-professional")
+        wait_query()
+        assert result(1)["conditions"]["method"] == "regression"
+        assert result(1)["kpis"][2]["value"] == "1"
+        assert "因果" in " ".join(result(1)["notes"])
+        record("P04 actual regression parameters, in-sample evaluation and limits")
+
+        successful = json.loads(json.dumps(current()["layers"][0]))
+        for method, required in [("funnel", "有序阶段"), ("retention", "稳定主体"), ("hypothesis", "研究假设")]:
+            page.locator("details").filter(has=page.locator("#professional-method")).first.evaluate("e => e.open = true")
+            page.locator("#professional-method").select_option(method)
+            click("dataset-professional")
+            wait_query()
+            expect(page.locator(".messages")).to_contain_text(required)
+            assert current()["layers"][0] == successful
+        record("P04 unmet funnel, retention and hypothesis prerequisites retain successful correlation")
+
 
         click("assets-home")
         page.locator("#compose-name").fill("月度专题")
@@ -316,6 +380,21 @@ with sync_playwright() as pw:
         assert len(current()["layers"][2]["dependencies"]) == 2
         capture("06-goal")
         record("P05 goal-derived plan, explicit authorization and real dependency reconciliation")
+        click("report")
+        goal_report = json.loads(json.dumps(current()["reports"][-1]))
+        detail(0)
+        click("edit-result", id=current()["layers"][0]["id"])
+        page.locator('#confirm-form [name="scope"]').select_option("1110")
+        page.locator("#confirm-form button.primary").click()
+        wait_query()
+        assert current()["layers"][2]["status"] == "stale"
+        assert current()["layers"][1]["status"] == "ready"
+        assert current()["reports"][-1] == goal_report
+        click("report")
+        assert len(current()["reports"][-1]["results"]) == 2
+        assert current()["reports"][-1]["summary"]["limits"]
+        record("P05/P06 dependency-local invalidation excludes stale net from new report and retains old snapshot")
+
 
         click("home")
         click("browse-source", space="retail")
@@ -335,6 +414,7 @@ with sync_playwright() as pw:
         def confirmed_question(text, intent):
             home_ask(text)
             if page.locator("#confirm-form").count():
+                expect(page.locator("#confirm-form")).to_contain_text("问题中指定")
                 page.locator("#confirm-form button.primary").click()
             wait_query()
             assert result()["intent"] == intent, (text, current())
@@ -352,7 +432,7 @@ with sync_playwright() as pw:
         record("P03/P09 retail contribution reconciliation, daily trend and independent inventory CSV")
 
         click("assets-home")
-        plan = next(a for a in state()["assets"] if a["kind"] == "plan")
+        plan = next(a for a in state()["assets"] if a["kind"] == "plan" and not a.get("dataset"))
         click("asset-open", id=plan["id"])
         page.locator("#rerun-period").select_option("2026-02")
         page.locator("#asset-rerun button[type=submit]").click()
@@ -360,6 +440,43 @@ with sync_playwright() as pw:
         assert result()["kpis"][0]["value"] == "41,235.00"
         assert current()["id"] != sid
         record("P06 reusable retail plan executes new parameters into a new analysis")
+        stable = json.loads(json.dumps(current()["layers"][0]["versions"]))
+        ask("更新第一个问题，连接失败")
+        page.locator("#confirm-form button.primary").click()
+        wait_query()
+        assert current()["layers"][0]["versions"] == stable
+        click("retry")
+        wait_query()
+        assert len(current()["layers"][0]["versions"]) == len(stable) + 1
+        detail()
+        click("edit-result", id=current()["layers"][0]["id"])
+        page.locator("#confirm-form button.primary").click()
+        click("stop")
+        page.wait_for_timeout(800)
+        assert len(current()["layers"][0]["versions"]) == len(stable) + 1
+        session_before_reload = current()
+        page.reload(wait_until="networkidle")
+        assert current() == session_before_reload
+        record("P05 failure retry, stop and late response protection, persisted browser reload")
+
+        click("home")
+        click("browse-source", space="retail")
+        click("browse-start")
+        click("new")
+        page.locator("#execution-mode").select_option("dynamic")
+        page.locator("#batch-questions").fill("2026年3月门店1109销售金额；2026年3月门店1109退货冲减")
+        page.locator("#batch-form button[type=submit]").click()
+        wait_batch()
+        assert all(task["state"] == "done" for task in current()["workflow"]["tasks"])
+        record("P05 dynamic read-only batch executes explicit tasks without a second authorization")
+
+
+        click("assets-home")
+        click("asset-open", id=component["id"])
+        page.locator("#asset-recipient").select_option("sales-zhou")
+        page.locator("#asset-permissions").select_option("view,edit")
+        page.locator("#asset-grant button[type=submit]").click()
+        shared_component = next(a for a in state()["assets"] if a["id"] == component["id"])
 
         switch("sales-zhou")
         click("data-home")
@@ -375,6 +492,19 @@ with sync_playwright() as pw:
         page.wait_for_load_state("networkidle")
         assert current()["owner"] == "sales-zhou" and current()["id"] != sid
         record("P07/P08 missing joint disclosure, shared read-only and independent copy")
+        click("assets-home")
+        click("asset-open", id=component["id"])
+        expect(page.locator('[data-action="asset-export"]')).to_have_count(0)
+        expect(page.locator('[data-action="asset-copy"]')).to_have_count(0)
+        expect(page.locator('[data-action="asset-delete"]')).to_have_count(0)
+        page.locator("#asset-title").fill("协作复核标题")
+        page.locator("#asset-rename button[type=submit]").click()
+        edited_component = next(a for a in state()["assets"] if a["id"] == component["id"])
+        assert len(edited_component["versions"]) == len(shared_component["versions"]) + 1
+        assert edited_component["versions"][:-1] == shared_component["versions"]
+        assert edited_component["owner"] == "sales-chen"
+        record("P06/P08 explicit shared edit creates version while export, copy and delete stay denied")
+
 
         switch("hr-xu")
         page.goto(BASE + "/?workspace=retail&analysis=" + sid)
@@ -432,6 +562,33 @@ with sync_playwright() as pw:
         wait_query()
         assert result()["status"] == "ok" and result()["conditions"]["period"] == "2026-06"
         record("P08/P09 source revoke and restore, independent ecommerce event query")
+        admin = ctx.new_page()
+        admin.on("pageerror", lambda error: errors.append(str(error)))
+        admin.goto(BASE, wait_until="networkidle")
+        admin.locator('[data-action="login"][data-id="sales-lin"]').click()
+        admin.locator('[data-action="permissions-home"]').click()
+        admin.locator("#source-member").select_option("sales-chen")
+        admin.locator("#source-permission").select_option("ecommerce")
+        admin.locator("#source-enable").select_option("revoke")
+        detail()
+        baseline_versions = json.loads(json.dumps(current()["layers"][0]["versions"]))
+        page.clock.install()
+        page.clock.pause_at(page.evaluate("Date.now()") + 1000)
+        click("edit-result", id=current()["layers"][0]["id"])
+        page.locator("#confirm-form button.primary").click()
+        expect(page.locator('[data-action="stop"]')).to_have_count(1)
+        admin.locator("#source-config button[type=submit]").click()
+        expect(page.locator(".denied")).to_be_visible()
+        expect(page.locator('[data-action="report"]')).to_have_count(0)
+        admin.locator("#source-enable").select_option("restore")
+        admin.locator("#source-config button[type=submit]").click()
+        expect(page.locator(".denied")).to_have_count(0)
+        page.clock.run_for(1500)
+        assert current()["layers"][0]["versions"] == baseline_versions
+        assert current()["layers"][0]["status"] == "ready"
+        admin.close()
+        record("P08 live cross-tab revocation removes cached results and report export entry")
+
 
         page.goto(BASE + "/history.html")
         expect(page.locator(".history-card").first).to_be_visible()

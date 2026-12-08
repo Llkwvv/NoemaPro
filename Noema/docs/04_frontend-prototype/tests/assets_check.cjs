@@ -32,3 +32,32 @@ test('dataset grouped and professional components use real existing methods',()=
 test('dataset component recompute refuses unauthorized missing mismatched or invalid versions',()=>{const d=W.createDataset(u,'d3','数据','retail','1109',false,1),a=W.makeAsset(u,'dca','component','分布','retail',{result:W.distribution(u,d,1,'type')},1,{id:d.id,version:1});assert.equal(W.datasetComponentRecompute(other,a,d,{field:'product'},2),null);assert.equal(W.datasetComponentRecompute(u,a,{...d,id:'wrong'},{field:'product'},2),null);assert.equal(W.datasetComponentRecompute(u,a,d,{field:'name'},2),null);assert.equal(W.datasetComponentRecompute({...u,spaces:[]},a,d,{field:'type'},2),null);assert.equal(a.versions.length,1);});
 test('composition membership edits create new version without altering old snapshots',()=>{const b=W.makeAsset(u,'b','component','第二组件','retail',{result:original},1),next=W.recomposeAsset(u,dashboard,[b,a],2);assert.equal(next.versions.length,2);assert.deepEqual(next.versions[0].components.map(x=>x.id),['a']);assert.deepEqual(next.versions[1].components.map(x=>x.id),['b','a']);assert.equal(dashboard.versions.length,1);});
 test('composition rejects empty duplicate foreign and dataset components',()=>{const b=W.makeAsset(u,'b','component','第二组件','retail',{result:original},1),x=W.makeAsset(u,'x','component','电商','ecommerce',{result},1),d=W.makeAsset(u,'dd','component','数据集','retail',{result},1,{id:'d',version:1});for(const items of [[],[a,a],[x],[d],[{...b,owner:other.id}]])assert.equal(W.recomposeAsset(u,dashboard,items,2),null);assert.equal(W.recomposeAsset(other,dashboard,[a],2),null);assert.equal(W.recomposeAsset({...u,spaces:[]},dashboard,[a],2),null);});
+
+test('dataset replay selects an explicit version without mutating the original asset', () => {
+ const dataset = W.createDataset(u, 'replay', '门店', 'retail', '1109', true, 1);
+ const refreshed = W.refreshDataset(u, dataset, false, 2);
+ const distribution = W.distribution(u, dataset, 1, 'product');
+ const component = W.makeAsset(u, 'dataset-component', 'component', '商品分布', 'retail', {result: distribution}, 3, {id: dataset.id, version: 1});
+ const original = JSON.stringify(component);
+ const replay = W.replayDatasetAsset(u, component, refreshed, 2);
+ assert.equal(replay.result.conditions.datasetVersion, 2);
+ assert.equal(JSON.stringify(component), original);
+ assert.equal(W.replayDatasetAsset(other, component, refreshed, 2), null);
+ assert.equal(W.replayDatasetAsset(u, component, refreshed, 999), null);
+ const plan = W.makeAsset(u, 'dataset-plan', 'plan', '商品方案', 'retail', {plan: {intent: 'datasetDistribution', conditions: distribution.conditions}}, 4, {id: dataset.id, version: 1});
+ assert.equal(W.replayDatasetAsset(u, plan, refreshed, 2).result.status, 'ok');
+ const incompatible = JSON.parse(JSON.stringify(refreshed));
+ incompatible.versions[1].columns = incompatible.versions[1].columns.filter(([key]) => key !== 'product');
+ assert.equal(W.replayDatasetAsset(u, plan, incompatible, 2), null);
+});
+
+test('project references reject foreign and forged objects and retain old versions', () => {
+ const project = W.makeAsset(u, 'project', 'project', '专题', 'retail', {components: [{result}]}, 1);
+ const dataset = W.createDataset(u, 'input', '门店', 'retail', '1109', false, 1);
+ const session = {id: 'session', owner: u.id, department: u.department, workspace: 'retail', title: '分析', layers: [], reports: []};
+ const next = W.projectReferences(u, project, [session], [dataset], ['analysis:session', 'dataset:input:1'], 2);
+ assert.equal(next.versions[1].references.length, 2);
+ assert.equal(project.versions.length, 1);
+ assert.equal(W.projectReferences(other, project, [session], [dataset], ['analysis:session'], 2), null);
+ assert.equal(W.projectReferences(u, project, [session], [dataset], ['analysis:missing'], 2), null);
+});

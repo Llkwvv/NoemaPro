@@ -7,6 +7,10 @@ description: 面向 FDE 项目交付，从零创建采用标准骨架的产品�
 
 ## 跨 Skill 治理衔接
 
+**关键节点主动通知：**遵守 [关键节点通知与执行透明度协议](../workflow-governance/references/execution-transparency.md)。进入已获准的关键工程环节、首次依赖已确认技术/产品合同、形成可运行成果及验证结果时主动通知；普通 Task、提交与整改合并进度，不增加审批点。 必要独立审批保持原规则；无需确认的通知不结束执行，未安装参考仍遵守通知与权限边界。
+
+**持续执行与停止复核：**遵守 [阶段持续执行协议](../workflow-governance/references/execution-continuity.md)。每个已授权 Feature 实现、适用测试、修复及验收证据闭环后继续其他就绪授权 Feature；不得因骨架、一个 Task 或一个 PR 完成就请求继续。准备与正式实现的独立必要门槛仍逐项核对。 只有合法停止原因才结束当前授权目标；实际中断保留最小可恢复交接，不新增人工确认节点。未安装参考时仍遵守上述连续执行及原有授权/证据规则。
+
 应用 [共享治理合同](../workflow-governance/references/governance.md)。初始化不等于正式准入；原型/探针/集成实验可获准隔离探索，进入正式工程时逐项评估复用、合同、架构、安全、Mock 清理及实际验证。正式方案讨论前 guard prepare-feature，写正式实现前 guard start-feature，完成候选验收用 accept-feature；仅在真实权限及当前必要门槛成立时推进。保留已有 PRD/PSC/Feature/Evals 校验器和独立业务验收；status 可恢复当前范围、缺口及版本。
 
 如果同级 workflow-governance 尚未安装，仍按现有本 Skill 的授权、确认及证据规则执行；不得把缺失检查器当作自动放行。正式自动门禁配置存在时必须按 [guard 使用规则](../workflow-governance/references/guard.md) 执行。

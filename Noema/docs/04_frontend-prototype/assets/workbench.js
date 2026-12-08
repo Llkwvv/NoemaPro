@@ -82,6 +82,41 @@ function makeWorkbench(D){
    const title=column[1]+"分布",metric="记录数 · "+column[1];
    return {status:"ok",intent:"datasetDistribution",title,source:d.name+" v"+version+" / "+v.sourceVersion,conditions:{period:"数据集 v"+version,scope:d.scope,metric,compare:"",field:key,datasetVersion:version},columns:[["name","字段值"],["count","记录数"],["rate","占比"]],rows,chart:rows.map(g=>({label:g.name,current:g.count,previous:null})),kpis:[{label:"样例记录数",value:String(v.rows.length)},{label:"不同取值（含缺失组）",value:String(rows.length)},{label:"版本",value:"v"+version}],insight:title+"：共 "+v.rows.length+" 条记录，"+rows.length+" 个取值组。频数按所选版本全部匹配行计算。",notes:["固定数据集版本 v"+version+"；来源 "+v.sourceVersion+"；范围 "+d.scope+"。","准备规则："+v.formula+"。原始来源未修改；行号来自该合成源。","频数仅表示记录粒度，不代表独立订单、独立员工或因果关系。"]};
  }
+ function groupFields(user,d,version){
+   const v=datasetVersion(user,d,version);if(!v)return null;
+   const dimensions=v.columns.filter(([k])=>k!=="line"&&v.rows.some(x=>typeof x[k]==="string")&&v.rows.every(x=>x[k]==null||typeof x[k]==="string"));
+   const additive=({retail:["amount","quantity","amountYuan"],hr:["base","bonus","employer","totalCost","headcount"],ecommerce:[]})[d.source]||[];
+   const measures=v.columns.filter(([k])=>additive.includes(k)&&v.rows.length&&v.rows.every(x=>Number.isFinite(x[k])));
+   return {dimensions,measures:[["count","记录数"],...measures]};
+ }
+ function grouped(user,d,version,c){
+   const v=datasetVersion(user,d,version),fields=groupFields(user,d,version);
+   if(!v||!fields)return {status:"restricted",message:"当前身份无权读取该数据集版本。"};
+   const err=message=>({status:"unsupported",message}),dim=key=>fields.dimensions.find(x=>x[0]===key),measure=fields.measures.find(x=>x[0]===c.measure);
+   const first=dim(c.groupA),second=c.groupB?dim(c.groupB):null,filter=c.filterField?dim(c.filterField):null;
+   if(!first||c.groupB&&(!second||c.groupA===c.groupB)||!measure||!["group","pivot"].includes(c.layout)||c.layout==="pivot"&&!second)return err("请选择不同且实际获准的维度、指标及展示方式。");
+   if(Boolean(c.filterField)!==Boolean(String(c.filterValue||"").trim())||c.filterField&&!filter)return err("切片须提供有效维度和准确取值。");
+   const selected=v.rows.filter(x=>!filter||String(x[c.filterField]??"")===String(c.filterValue));
+   if(!selected.length)return {status:"empty",message:"当前切片没有匹配记录，不表示业务指标为零。"};
+   if(c.measure==="headcount"&&new Set(selected.map(x=>x.month)).size!==1)return err("月末人数不可跨月份直接加总；请切片到单一月份。");
+   const label=x=>x==null||x===""?"（缺失）":String(x),key=x=>JSON.stringify(x??null);
+   const round=n=>c.measure==="amountYuan"?Math.round(n*100)/100:n;
+   const amount=rows=>round(c.measure==="count"?rows.length:rows.reduce((sum,x)=>sum+x[c.measure],0));
+   const groups=new Map(),rowKeys=new Map(),colKeys=new Map();
+   for(const row of selected){const a=key(row[c.groupA]),b=second?key(row[c.groupB]):"",k=JSON.stringify([a,b]);rowKeys.set(a,label(row[c.groupA]));if(second)colKeys.set(b,label(row[c.groupB]));if(!groups.has(k))groups.set(k,{a,b,records:[]});groups.get(k).records.push(row);}
+   if(groups.size>120||c.layout==="pivot"&&colKeys.size>12)return err("当前代表性视图最多 120 个分组、12 个透视列，请缩小范围。");
+   const metric=measure[1]+(c.measure==="count"?"":"合计"),title=(c.layout==="pivot"?"透视":"分组")+" · "+first[1]+(second?" / "+second[1]:"")+" · "+metric;
+   let columns,rows,chart=[];
+   if(c.layout==="pivot"){
+     const keys=[...colKeys];columns=[["name",first[1]],...keys.map(([k,l],i)=>["p"+i,l]),["total","行合计"]];
+     rows=[...rowKeys].map(([a,name])=>{const all=selected.filter(x=>key(x[c.groupA])===a),out={name,total:amount(all),sourceLines:all.map(x=>x.line),file:v.sourceVersion,line:all[0].line,cellEvidence:{}};keys.forEach(([b],i)=>{const g=groups.get(JSON.stringify([a,b]));out["p"+i]=g?amount(g.records):"—（无记录）";out.cellEvidence["p"+i]=g?g.records.map(x=>x.line):[];});return out;});
+   }else{
+     columns=[["name",first[1]],...(second?[["second",second[1]]]:[]),["value",metric],["count","匹配行数"]];
+     rows=[...groups.values()].map(g=>({name:rowKeys.get(g.a),second:second?colKeys.get(g.b):"",value:amount(g.records),count:g.records.length,sourceLines:g.records.map(x=>x.line),file:v.sourceVersion,line:g.records[0].line}));
+     chart=rows.map(row=>({label:row.name+(second?" / "+row.second:""),current:row.value,previous:null}));
+   }
+   return {status:"ok",intent:"datasetGrouped",title,source:d.name+" v"+version+" / "+v.sourceVersion,conditions:{...c,period:"数据集 v"+version,scope:d.scope,metric,compare:"",datasetVersion:version},columns,rows,chart,chartUnit:"number",kpis:[{label:"匹配记录",value:String(selected.length)},{label:"实际分组",value:String(groups.size)},{label:metric,value:String(amount(selected))}],insight:"按 "+first[1]+(second?"、"+second[1]:"")+" 聚合 "+selected.length+" 条固定版本记录；"+metric+" "+amount(selected)+"。",notes:["来源："+v.sourceVersion+"；数据集 v"+version+"；筛选 "+(filter?filter[1]+" = "+c.filterValue:"无额外切片")+"；保留原字段单位。","先筛选，再按选定维度聚合。透视空单元格表示无匹配记录，不补零；各行来源为对应合成记录行号。","电商多日期事件金额使用独立发生日查询路径；此数据集不擅自跨期间汇总支付退款。"]};
+ }
  const personal=/姓名|员工明细|员工信息|员工编号|员工ID|个人薪资|个人工资|薪资明细|工资明细|个人绩效|逐人|每人薪资|按人排名|按个人/;
  function permission(user,source,text="",intent=""){
    if(!permitted(user,source))return {status:"denied",reason:"当前身份未配置该来源的查看许可。"};
@@ -262,7 +297,7 @@ function makeWorkbench(D){
    if(!Number.isSafeInteger(value)||inputs[0].chart[0].current-inputs[1].chart[0].current!==value)return reject();
    return {...result,notes:[...(result.notes||[]),"本批次实际对账：销售金额 "+inputs[0].chart[0].current+" 分 − 退货冲减 "+inputs[1].chart[0].current+" 分 = 净记录金额 "+value+" 分；两项前序有效结果同期间、同范围、同源。"],workflowEvidence:task.dependsOn.map((key,i)=>({key,layerId:w.tasks.find(t=>t.key===key).layerId,metric:expected[i],sourceLines:inputs[i].rows.flatMap(row=>row.sourceLines||[row.line]).filter(Boolean)}))};
  }
- return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,nextBatch,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
+ return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

@@ -359,6 +359,28 @@ function makeWorkbench(D){
    do{changed=false;for(const t of tasks)if(t.state==="pending"&&(t.dependsOn||[]).some(k=>!byKey.has(k)||["failed","blocked","stopped"].includes(byKey.get(k).state))){t.state="blocked";t.message="必要前项没有有效结果；不执行本目标。";changed=true;}}while(changed);
    return tasks.find(t=>t.state==="pending"&&(t.dependsOn||[]).every(k=>byKey.get(k)?.state==="done"))||null;
  }
+ function canReorderBatch(w,key,direction){
+   if(!w||!["prepared","paused"].includes(w.state)||![-1,1].includes(direction))return false;
+   const i=w.tasks.findIndex(t=>t.key===key),j=i+direction;
+   if(i<0||j<0||j>=w.tasks.length||w.tasks[i].state!=="pending"||w.tasks[j].state!=="pending")return false;
+   const order=w.tasks.slice();[order[i],order[j]]=[order[j],order[i]];
+   const positions=new Map(order.map((t,k)=>[t.key,k]));
+   return order.every((t,k)=>(t.dependsOn||[]).every(dep=>positions.has(dep)&&positions.get(dep)<k));
+ }
+ function reorderBatch(w,key,direction){
+   if(!canReorderBatch(w,key,direction))return false;
+   const i=w.tasks.findIndex(t=>t.key===key),j=i+direction;
+   [w.tasks[i],w.tasks[j]]=[w.tasks[j],w.tasks[i]];
+   return true;
+ }
+ function cancelBatchTask(w,key){
+   if(!w||!["prepared","paused"].includes(w.state))return false;
+   const t=w.tasks.find(x=>x.key===key);
+   if(!t||!["pending","blocked"].includes(t.state))return false;
+   t.state="stopped";t.message="用户取消此未执行目标；已成功结果保留。";
+   nextBatch(w);
+   return true;
+ }
  function retryBatch(w,key){
    const t=w?.tasks?.find(x=>x.key===key);if(!t||t.state!=="failed")return false;
    t.state="pending";delete t.message;delete t.layerId;
@@ -377,7 +399,7 @@ function makeWorkbench(D){
    if(!Number.isSafeInteger(value)||inputs[0].chart[0].current-inputs[1].chart[0].current!==value)return reject();
    return {...result,notes:[...(result.notes||[]),"本批次实际对账：销售金额 "+inputs[0].chart[0].current+" 分 − 退货冲减 "+inputs[1].chart[0].current+" 分 = 净记录金额 "+value+" 分；两项前序有效结果同期间、同范围、同源。"],workflowEvidence:task.dependsOn.map((key,i)=>({key,layerId:w.tasks.find(t=>t.key===key).layerId,metric:expected[i],sourceLines:inputs[i].rows.flatMap(row=>row.sourceLines||[row.line]).filter(Boolean)}))};
  }
- return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
+ return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,canReorderBatch,reorderBatch,cancelBatchTask,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

@@ -50,17 +50,31 @@ function makeWorkbench(D){
  function prepare(user,source,scope="all",compute=false,normalize=false){
    if(!permitted(user,source))return null;
    const env=D.environments[source],spec=catalog[source],field=computed[source];
-   if(!env.scopes.some(([id])=>id===scope)||typeof compute!=="boolean"||typeof normalize!=="boolean")return null;
+   if(typeof scope!=="string"||typeof compute!=="boolean"||typeof normalize!=="boolean")return null;
+   const partitions=scope.split("|"),valid=partitions.every(k=>env.scopes.some(([id])=>id===k));
+   if(!valid||partitions.length>2||new Set(partitions).size!==partitions.length||(partitions.length>1&&partitions.includes("all")))return null;
    const columns=spec.columns.map(x=>[...x]);if(compute)columns.push(field.slice(0,2));
-   const original=D[source]||[],rows=original.filter(r=>scope==="all"||r[scopeKey[source]]===scope).map(r=>{
+   const original=D[source]||[],rows=original.filter(r=>scope==="all"||partitions.includes(r[scopeKey[source]])).map(r=>{
       const out=Object.fromEntries(spec.columns.map(([key])=>[key,r[key]??null]));
       if(normalize)for(const key of integerFields[source])out[key]=strictInteger(out[key]);
        if(compute)out[field[0]]=field[2](normalize?out:r);return out;
    });
+   if(partitions.length>1&&(partitions.some(k=>!rows.some(r=>r[scopeKey[source]]===k))||rows.some(r=>!Number.isSafeInteger(r.line)||r.line<2)||new Set(rows.map(r=>r.line)).size!==rows.length))return null;
    if(normalize&&rows.some(r=>integerFields[source].some(k=>r[k]===null)||(compute&&!Number.isFinite(r[field[0]]))))return null;
     return {source,sourceVersion:env.version,grain:spec.grain,scope,compute,normalize,columns,total:original.length,rows,
        profile:columns.map(([key,label])=>{const values=rows.map(r=>r[key]);const present=values.filter(v=>v!==null&&v!=="");const nums=present.filter(Number.isFinite);return {key,label,missing:values.length-present.length,distinct:new Set(present).size,min:nums.length&&nums.length===present.length?Math.min(...nums):null,max:nums.length&&nums.length===present.length?Math.max(...nums):null};}),
-       formula:(normalize?"严格整数转换（空值或非法值拒绝保存）；":"")+(compute?({retail:"金额（分）÷100",ecommerce:"样例行支付金额 − 退款金额（不是独立事件日期期间净额；不能据此汇总期间）",hr:"固定薪资 + 绩效奖金 + 企业承担费用"})[source]:"无计算字段")};
+       formula:(partitions.length>1?"同源两个互斥范围纵向合并（不重复行号）；":"")+(normalize?"严格整数转换（空值或非法值拒绝保存）；":"")+(compute?({retail:"金额（分）÷100",ecommerce:"样例行支付金额 − 退款金额（不是独立事件日期期间净额；不能据此汇总期间）",hr:"固定薪资 + 绩效奖金 + 企业承担费用"})[source]:"无计算字段")};
+ }
+ function preparationAggregate(user,source,scope="all",compute=false,normalize=false){
+   const q=prepare(user,source,scope,compute,normalize);
+   if(!q)return {status:"blocked",message:"准备规则或来源许可未通过。"};
+   if(!q.rows.length)return {status:"empty",message:"当前范围无匹配记录，不表示业务金额为零。"};
+   if(q.rows.some(r=>!Number.isSafeInteger(r.line)||r.line<2)||new Set(q.rows.map(r=>r.line)).size!==q.rows.length)return {status:"blocked",message:"缺少有效唯一来源行号，不能生成聚合证据。"};
+   const fields=source==="retail"?["amount","quantity"]:source==="hr"?["base","bonus","employer"]:[];
+   if(q.rows.some(r=>fields.some(k=>!Number.isSafeInteger(r[k]))))return {status:"blocked",message:"聚合字段不是安全整数，请先核查或转换。"};
+   const groups=new Map();
+   for(const r of q.rows){const name=r[scopeKey[source]];if(typeof name!=="string"||!D.environments[source].scopes.some(([id])=>id!=="all"&&id===name))return {status:"blocked",message:"存在未知范围键。"};if(!groups.has(name))groups.set(name,{name,count:0,sourceLines:[],values:Object.fromEntries(fields.map(k=>[k,0]))});const g=groups.get(name);g.count++;g.sourceLines.push(r.line);for(const k of fields){g.values[k]+=r[k];if(!Number.isSafeInteger(g.values[k]))return {status:"blocked",message:"聚合数值超过安全整数范围。"};}}
+   return {status:"ok",groups:[...groups.values()],fields:q.columns.filter(([k])=>fields.includes(k)),sourceVersion:q.sourceVersion,rows:q.rows.length,message:source==="ecommerce"?"仅聚合记录数：支付退款按独立事件日期分析，不在准备中加总。":source==="hr"?"仅聚合期间成本字段与记录数，不跨月加总月末人数。":"按门店加总源金额（整数分）、数量与记录数；保留来源行号。"};
  }
  function sourceQuality(user,source,demo=false){
    const q=prepare(user,source);if(!q||typeof demo!=="boolean")return {status:"restricted",message:"当前身份无权核查此来源。"};
@@ -363,7 +377,7 @@ function makeWorkbench(D){
    if(!Number.isSafeInteger(value)||inputs[0].chart[0].current-inputs[1].chart[0].current!==value)return reject();
    return {...result,notes:[...(result.notes||[]),"本批次实际对账：销售金额 "+inputs[0].chart[0].current+" 分 − 退货冲减 "+inputs[1].chart[0].current+" 分 = 净记录金额 "+value+" 分；两项前序有效结果同期间、同范围、同源。"],workflowEvidence:task.dependsOn.map((key,i)=>({key,layerId:w.tasks.find(t=>t.key===key).layerId,metric:expected[i],sourceLines:inputs[i].rows.flatMap(row=>row.sourceLines||[row.line]).filter(Boolean)}))};
  }
- return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
+ return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

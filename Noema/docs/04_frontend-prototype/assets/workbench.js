@@ -65,6 +65,7 @@ function makeWorkbench(D){
  function refreshDataset(user,d,simulateFailure,at){
    if(!ownsDataset(user,d))return null;
    if(simulateFailure)return {...d,refresh:"刷新模拟失败，原有效版本保留"};
+   if(d.demo)return {...d,refresh:"固定独立预测演示样例，无业务来源刷新；原有效版本保留"};
    const prepared=prepare(user,d.source,d.scope,d.compute);
    if(!prepared)return null;
    const version=d.versions.at(-1).version+1;
@@ -90,6 +91,60 @@ function makeWorkbench(D){
    return {status:"allowed"};
  }
  function safeSession(s){return !!s&&Array.isArray(s.layers)&&Array.isArray(s.reports)&&!s.layers.some(l=>l.intent==="employeeDetails"||l.versions?.some(v=>v.result?.intent==="employeeDetails"))&&!s.reports.some(r=>r.results?.some(x=>x.result?.intent==="employeeDetails"));}
+ function forecastDemo(user,id,at){
+   if(!permitted(user,"retail"))return null;
+   const rows=[120,125,118,133,138,144].map((value,i)=>({month:"2026-"+String(i+1).padStart(2,"0"),value,line:i+2}));
+   const v={version:1,at,source:"retail",sourceVersion:"独立合成预测样例 · f1",grain:"等间隔月份示例",scope:"all",compute:false,formula:"独立合成演示序列；非门店销售事实",columns:[["month","月份"],["value","样例数值"],["line","样例行号"]],rows,total:rows.length};
+   return {id,name:"预测方法演示数据",source:"retail",owner:user.id,department:user.department,scope:"all",compute:false,demo:true,versions:[v],refresh:"固定独立演示样例，不刷新业务来源"};
+ }
+ function professional(user,d,version,method,field,second=""){
+   const v=datasetVersion(user,d,version);if(!v)return {status:"restricted",message:"当前身份没有该数据集版本的许可。"};
+   const col=v.columns.find(x=>x[0]===field&&x[0]!=="line"),other=v.columns.find(x=>x[0]===second&&x[0]!=="line");
+   const error=message=>({status:"unsupported",message});
+   if(!col||!["stats","regression","forecast"].includes(method))return error("请选择实际存在的数值字段和支持的方法。");
+   const rows=v.rows.filter(row=>Number.isFinite(row[field])&&(method!=="regression"||Number.isFinite(row[second])));
+   if(!rows.length)return error("所选字段没有足够有效的数值记录。");
+   const avg=nums=>nums.reduce((a,b)=>a+b,0)/nums.length,fmt=x=>Number.isFinite(x)?Number(x.toFixed(4)).toString():"—";
+   const title=({stats:"描述统计",regression:"一元线性回归",forecast:"三期移动平均预测"})[method]+" · "+col[1],source=d.name+" v"+version+" / "+v.sourceVersion;
+   const result={status:"ok",intent:"datasetProfessional",title,source,conditions:{period:"数据集 v"+version,scope:d.scope,metric:col[1],compare:"",field,second,method,datasetVersion:version},columns:[],rows:[],chart:[],chartUnit:"number",kpis:[],notes:["输入固定为 "+source+"；样本粒度："+v.grain+"。","数值使用所选字段原单位；合成样例不作为真实业务推断。"],insight:""};
+   const line=rows.map(r=>r.line),row=(name,value,sourceLines=line)=>({name,value:fmt(value),sourceLines,file:v.sourceVersion,line:sourceLines[0]});
+   if(method==="stats"){
+     if(rows.length<2)return error("描述统计至少需要两条有效数值记录。");
+     const nums=rows.map(x=>x[field]).sort((a,b)=>a-b),mean=avg(nums),median=nums.length%2?nums[(nums.length-1)/2]:(nums[nums.length/2-1]+nums[nums.length/2])/2,sd=Math.sqrt(nums.reduce((s,x)=>s+(x-mean)**2,0)/(nums.length-1));
+     result.columns=[["name","统计量"],["value","数值"]];result.rows=[row("样本数",nums.length),row("平均值",mean),row("中位数",median),row("最小值",nums[0]),row("最大值",nums.at(-1)),row("样本标准差",sd)];
+     result.kpis=[{label:"有效样本",value:String(nums.length)},{label:"平均值",value:fmt(mean)},{label:"中位数",value:fmt(median)}];result.insight="有效数值 "+nums.length+" 条，平均值 "+fmt(mean)+"，中位数 "+fmt(median)+"；排除 "+(v.rows.length-nums.length)+" 条非数值或缺失记录。";result.notes.push("样本标准差分母为 n−1；未进行总体推断、显著性或因果检验。");
+   }else if(method==="regression"){
+     if(!other||second===field||rows.length<3)return error("回归需要两个不同数值字段、至少三条完整样本。");
+     const xs=rows.map(x=>x[second]),ys=rows.map(x=>x[field]),xm=avg(xs),ym=avg(ys),ssx=xs.reduce((s,x)=>s+(x-xm)**2,0),sst=ys.reduce((s,y)=>s+(y-ym)**2,0);
+     if(ssx===0||sst===0)return error("解释字段或目标字段没有变化，当前样例无法评估拟合。");
+     const slope=xs.reduce((s,x,i)=>s+(x-xm)*(ys[i]-ym),0)/ssx,intercept=ym-slope*xm,fit=xs.map(x=>intercept+slope*x),r2=1-ys.reduce((s,y,i)=>s+(y-fit[i])**2,0)/sst;
+     result.columns=[["name","拟合参数"],["value","数值"]];result.rows=[row("样本数",rows.length),row("斜率",slope),row("截距",intercept),row("样本内 R²",r2)];
+     result.kpis=[{label:"有效样本",value:String(rows.length)},{label:"斜率",value:fmt(slope)},{label:"样本内 R²",value:fmt(r2)}];result.insight=col[1]+" 对 "+other[1]+" 的最小二乘拟合：斜率 "+fmt(slope)+"，样本内 R² "+fmt(r2)+"。";result.notes.push("以 "+other[1]+" 为 X，"+col[1]+" 为 Y；只评估训练样本内拟合，没有独立测试集，不代表预测能力或因果关系。");
+   }else{
+     const dateKey=v.columns.some(x=>x[0]==="month")?"month":v.columns.some(x=>x[0]==="date")?"date":null;
+     if(!dateKey||rows.length!==v.rows.length)return error("时序预测需要完整期间与数值，不自动填补缺失。");
+     const groups=new Map();for(const x of rows){const m=String(x[dateKey]).slice(0,7);if(!/^20\d{2}-(0[1-9]|1[0-2])$/.test(m))return error("期间格式不支持。");if(!groups.has(m))groups.set(m,[]);groups.get(m).push(x);}
+     const months=[...groups.keys()].sort(),index=m=>Number(m.slice(0,4))*12+Number(m.slice(5))-1;
+     if(months.length<5||months.some((m,i)=>i&&index(m)!==index(months[i-1])+1))return error("至少需要五个连续、完整的等间隔月份；当前数据不足，不补零或伪造预测。可在数据页建立独立预测方法演示样例。");
+     if([...groups.values()].some(g=>g.length!==1))return error("此代表性预测只接受每月一条明确数值；当前数据粒度需先准备为月度序列，不擅自聚合。");
+     const nums=months.map(m=>groups.get(m)[0][field]),pred=avg(nums.slice(-3)),errs=nums.slice(3).map((x,i)=>Math.abs(x-avg(nums.slice(i,i+3)))),mae=avg(errs),next=index(months.at(-1))+1,nextMonth=Math.floor(next/12)+"-"+String(next%12+1).padStart(2,"0");
+     result.columns=[["name","期间"],["value","数值"],["kind","类型"]];result.rows=months.map((m,i)=>({...row(m,nums[i],groups.get(m).map(x=>x.line)),kind:"观察"}));result.rows.push({...row(nextMonth,pred,months.slice(-3).flatMap(m=>groups.get(m).map(x=>x.line))),kind:"预测"});
+     result.kpis=[{label:"下一期 "+nextMonth,value:fmt(pred)},{label:"滚动回测 MAE",value:fmt(mae)},{label:"回测期数",value:String(errs.length)}];result.insight="下一期三期移动平均估计 "+fmt(pred)+"；"+errs.length+" 期滚动回测平均绝对误差 "+fmt(mae)+"。";result.notes.push("等间隔月度序列；每次只用此前三期预测下一期。MAE 为样例回测误差，无置信区间；不是经营承诺。");
+   }
+   return result;
+ }
+ function relation(user,kind){
+   if(!permitted(user,"retail"))return {status:"denied",message:"没有零售来源及关联查看许可。"};
+   if(kind==="cross"){
+     if(!permitted(user,"ecommerce"))return {status:"denied",message:"电商来源未获准，不能联算。"};
+     return {status:"blocked",message:"零售 2026-02/03 与电商 2026-05/06 的可用期间不重合，且没有独立交易键或联合披露许可；两个来源保持分开。"};
+   }
+   if(kind!=="catalog")return {status:"blocked",message:"无已声明可信关系；不自动匹配。"};
+   const products=D.products.map((name,i)=>({id:"P"+(i+1),name,line:i+2})),keys=new Map(products.map(x=>[x.id,x]));
+   if(keys.size!==products.length||D.retail.some(x=>!keys.has(x.productId)||keys.get(x.productId).name!==x.product))return {status:"blocked",message:"商品键不唯一、缺失或名称冲突；不执行联合汇总。"};
+   const groups=products.map(p=>{const source=D.retail.filter(x=>x.productId===p.id);return {id:p.id,name:p.name,amount:source.reduce((s,x)=>s+x.amount,0),count:source.length,recordLines:source.map(x=>x.line),catalogLine:p.line};});
+   return {status:"ok",source:"零售样例 r1 + 独立商品维表 c1",contract:"销售明细 productId → 商品维表唯一 id，多对一；同一零售许可域内显式联算",groups,total:D.retail.length,amount:groups.reduce((s,x)=>s+x.amount,0)};
+ }
  const modes=["step","plan","dynamic","goal"];
  function batch(user,source,mode,text,goal="",period="",scope=""){
    if(!permitted(user,source)||!modes.includes(mode)||mode==="step")return {status:"denied",message:"请选择获准的数据来源和批量执行模式。"};
@@ -108,7 +163,7 @@ function makeWorkbench(D){
    }
    return {status:"ready",workflow:{mode,source,goal:mode==="goal"?String(goal).trim():"",period:mode==="goal"?period:"",scope:mode==="goal"?scope:"",state:"prepared",tasks}};
  }
- return {resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,modes};
+ return {resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,modes,professional,forecastDemo,relation};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

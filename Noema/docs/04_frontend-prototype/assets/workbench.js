@@ -5,6 +5,8 @@ function makeWorkbench(D){
  ecommerce:{grain:"渠道、商品的支付及退款独立发生日合成记录",columns:[["paymentDate","支付发生日"],["refundDate","退款发生日"],["channel","渠道"],["product","商品"],["payment","支付金额（分）"],["refund","退款金额（分）"],["orders","订单数"],["line","样例行号"]]},
  hr:{grain:"月份、历史部门汇总",columns:[["month","月份"],["department","部门"],["headcount","月末人数"],["base","固定薪资（分）"],["bonus","绩效奖金（分）"],["employer","企业承担费用（分）"],["line","样例行号"]]}};
  function permitted(user,source){return !!user&&Object.hasOwn(catalog,source)&&Array.isArray(user.spaces)&&user.spaces.includes(source);}
+ function effectiveProfile(id,grants={}){const p=D.profiles.find(x=>x.id===id);if(!p)return null;const c=Object.hasOwn(grants,id)?grants[id]:p.spaces;return {...p,spaces:Array.isArray(c)?p.spaces.filter(s=>c.includes(s)&&Object.hasOwn(catalog,s)):[]};}
+ function configureSourceGrant(actor,targetId,source,enable,grants={}){const t=D.profiles.find(x=>x.id===targetId);if(actor?.role!=="admin"||!t||t.id===actor.id||t.department!==actor.department||t.role!=="member"||!permitted(actor,source)||!t.spaces.includes(source)||typeof enable!=="boolean")return null;const c=effectiveProfile(targetId,grants).spaces;return {...grants,[targetId]:enable?[...new Set([...c,source])]:c.filter(s=>s!==source)};}
  function resolve(user,question,chosen=""){
  const hints=Object.keys(catalog).filter(k=>({retail:/零售|门店|1109|1110|库存|净记录金额|退货/,ecommerce:/电商|渠道|支付|退款|天猫|京东|抖音/,hr:/人资|人力|薪资|人员|员工|绩效|成本|部门/})[k].test(question));
  if(chosen&&!permitted(user,chosen)||hints.some(k=>!permitted(user,k)))return {status:"denied"};
@@ -203,7 +205,7 @@ function makeWorkbench(D){
    }
    return {status:"ready",workflow:{mode,source,goal:mode==="goal"?String(goal).trim():"",period:mode==="goal"?period:"",scope:mode==="goal"?scope:"",state:"prepared",tasks}};
  }
- return {resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,grantAsset,copyAsset,filterAsset};
+ return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

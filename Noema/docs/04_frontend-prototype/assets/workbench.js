@@ -16,7 +16,7 @@ function makeWorkbench(D){
  return permitted(user,source)?{status:"ready",source}:{status:"choose"};
  }
  function quick(source,text){
- if(!Object.hasOwn(catalog,source)||/比较|对比|环比|同比|变化|为什么|下降|上升|趋势|排名|明细|库存|配置|预测|分布|按商品|按门店|按渠道|按部门|同时|并且|至|到|起止|连接失败|查询失败|矛盾/.test(text))return null;
+ if(!Object.hasOwn(catalog,source)||/贡献|构成|比较|对比|环比|同比|变化|为什么|下降|上升|趋势|排名|明细|库存|配置|预测|分布|按商品|按门店|按渠道|按部门|同时|并且|至|到|起止|连接失败|查询失败|矛盾/.test(text))return null;
  const env=D.environments[source],metrics=env.metrics.filter(m=>text.includes(m));
  if(metrics.length!==1)return null;
  const months=[...new Set([...text.matchAll(/(20\d{2})[-年](0?[1-9]|1[0-2])(?=月|[^0-9]|$)/g)].map(m=>m[1]+"-"+m[2].padStart(2,"0")))];

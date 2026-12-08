@@ -1,6 +1,6 @@
 (() => {
  const D=window.NoemaData,M=window.NoemaModel;
- const titles={overview:'比较期间变化',products:'核查商品差异',stores:'核对门店差异',trend:'查看每日趋势',records:'核对销售记录',inventory:'核查库存历史',returns:'核对退货影响',channels:'核对渠道差异',refunds:'核对退款变化',costParts:'核对成本分项',departments:'比较部门成本',movements:'核对人员流动',staffing:'查看人员配置事实',performance:'查看绩效分布',employeeDetails:'查看员工明细',criteria:'确认标准与评估',conflict:'核对结果差异'};
+ const titles={overview:'比较期间变化',products:'核查商品差异',contribution:'拆解期间变化贡献',stores:'核对门店差异',trend:'查看每日趋势',records:'核对销售记录',inventory:'核查库存历史',returns:'核对退货影响',channels:'核对渠道差异',refunds:'核对退款变化',costParts:'核对成本分项',departments:'比较部门成本',movements:'核对人员流动',staffing:'查看人员配置事实',performance:'查看绩效分布',employeeDetails:'查看员工明细',criteria:'确认标准与评估',conflict:'核对结果差异'};
  const clone=x=>JSON.parse(JSON.stringify(x));
  function parse(w,text,base){
   const conditions=M.fromText(w,text,base||M.defaults(w));let intent='overview';
@@ -9,6 +9,7 @@
   else if(/查询失败|连接失败|服务失败/.test(text))intent='error';
   else if(/矛盾|冲突/.test(text))intent='conflict';
   else if(/随便|没有目标|扫全部/.test(text))intent='purpose';
+  else if(w==='hr'&&/贡献/.test(text)&&!/姓名|个人|员工明细|员工信息|薪资明细|工资明细/.test(text))intent='contribution';
   else if(w==='hr'){
    if(/姓名|员工明细|个人薪资|薪资明细|工资明细|员工信息/.test(text))intent='employeeDetails';
    else if(/绩效分布/.test(text))intent='performance';
@@ -18,6 +19,7 @@
    else if(/哪个部门|按部门|部门成本/.test(text))intent='departments';
    else if(!/成本|人数|薪资|费用|比较|变化/.test(text))intent='purpose';
   } else if(/库存/.test(text))intent=w==='retail'?'inventory':'unsupported';
+  else if(/贡献|构成.*变化|变化.*构成/.test(text))intent='contribution';
   else if(/退货/.test(text))intent='returns';
   else if(/退款/.test(text))intent='refunds';
   else if(/按商品|哪些商品|哪个商品|商品差异|商品变化|商品排名/.test(text))intent='products';
@@ -40,9 +42,31 @@
   const n=text.match(/前\s*(\d+)\s*[个项名]?/);if(n)conditions.topN=Number(n[1]);
   return {intent,conditions,title:titles[intent]||text.slice(0,24),text};
  }
+ function contribution(w,c){
+  const fail=(status,message)=>({...M.query(w,c,status),intent:'contribution',message});
+  if(!['retail','ecommerce','hr'].includes(w)||!M.env(w).metrics.includes(c.metric))return fail('unsupported','当前指标没有可加总的变化贡献口径。');
+  if(!c.compare||c.period===c.compare||c.start||c.end)return fail('unsupported','贡献分析需要两个不同的完整可比月份，不自动选取基期或混用日期区间。');
+  if(![c.period,c.compare].every(m=>M.acceptedMonths(w).includes(m)))return fail('gap','所选月份未覆盖，不能以零补齐。');
+  if(!M.env(w).scopes.some(([id])=>id===c.scope)||c.stores?.length&&(w!=='retail'||c.stores.some(x=>!['1109','1110'].includes(x))))return fail('unsupported','请选择当前来源实际定义的范围。');
+  const dimension=w==='retail'?'product':w==='ecommerce'?'channel':'department';
+  const select=month=>D[w].filter(x=>(w==='retail'?x.date.startsWith(month):w==='hr'?x.month===month:x.paymentDate.startsWith(month)||x.refundDate.startsWith(month))&&(c.stores?.length?c.stores.includes(x.store):c.scope==='all'||(x.store||x.channel||x.department)===c.scope));
+  const value=(x,month)=>w==='retail'?c.metric==='记录数'?1:c.metric==='销售金额'?x.type==='销售'?x.amount:0:c.metric==='退货冲减'?x.type==='退货'?-x.amount:0:x.amount:w==='hr'?c.metric==='月末人数'?x.headcount:c.metric==='固定薪资'?x.base:c.metric==='绩效奖金'?x.bonus:c.metric==='企业承担费用'?x.employer:x.base+x.bonus+x.employer:c.metric==='支付订单数'?(x.paymentDate.startsWith(month)?x.orders:0):c.metric==='退款金额'?(x.refundDate.startsWith(month)?x.refund:0):c.metric==='净额'?(x.paymentDate.startsWith(month)?x.payment:0)-(x.refundDate.startsWith(month)?x.refund:0):(x.paymentDate.startsWith(month)?x.payment:0);
+  const now=select(c.period),before=select(c.compare);
+  if(!now.length||!before.length)return fail('empty','至少一个确认期间无匹配记录，不能计算可比贡献。');
+  if([...now.map(x=>value(x,c.period)),...before.map(x=>value(x,c.compare))].some(n=>!Number.isSafeInteger(n)))return fail('unsupported','存在不可用数值，需先核查数据质量。');
+  const sum=(rows,month)=>rows.reduce((n,x)=>n+value(x,month),0);
+  const current=sum(now,c.period),previous=sum(before,c.compare),net=current-previous,fmt=/人数|记录数|订单数/.test(c.metric)?M.number:M.money;
+  const groups=[...new Set([...now,...before].map(x=>x[dimension]))];
+  let rows=groups.map(name=>{const a=now.filter(x=>x[dimension]===name),b=before.filter(x=>x[dimension]===name),av=sum(a,c.period),bv=sum(b,c.compare),delta=av-bv;return {name,current:fmt(av),previous:fmt(bv),delta:fmt(delta),share:net===0?'不适用':(delta/net*100).toFixed(2)+'%',sortValue:av,deltaValue:delta,currentLines:a.map(x=>x.line),previousLines:b.map(x=>x.line),sourceLines:[...new Set([...a,...b].map(x=>x.line))],line:a[0]?.line||b[0]?.line,file:M.env(w).version};});
+  rows.sort((a,b)=>Math.abs(b.deltaValue)-Math.abs(a.deltaValue));if(rows.reduce((n,x)=>n+x.deltaValue,0)!==net)return fail('error','分组差额未与整体差额对账。');
+  const label=({retail:'商品',ecommerce:'渠道',hr:'历史部门'})[w],title=c.metric+' · '+label+'变化贡献';
+  const fullRows=rows;if(Number.isInteger(c.topN)&&c.topN>0)rows=rows.slice(0,c.topN);
+  return {status:'ok',intent:'contribution',title,conditions:c,source:M.env(w).version,unit:M.env(w).unit,columns:[['name',label],['current',c.period],['previous',c.compare],['delta','差额'],['share','净变化贡献率']],rows,...(rows.length!==fullRows.length?{fullRows}:{}),chartUnit:/人数|记录数|订单数/.test(c.metric)?'number':undefined,chart:rows.map(x=>({label:x.name,current:x.sortValue,previous:x.sortValue-x.deltaValue})),kpis:[{label:'本期',value:fmt(current)},{label:'基期',value:fmt(previous)},{label:'净变化',value:fmt(net),detail:net===0?'贡献率不适用':'分组差额已对账'}],insight:title+'：整体变化 '+fmt(net)+'，'+groups.length+' 个分组的差额之和等于整体变化。'+(net===0?'净变化为零，不计算贡献率。':'贡献率为分组差额÷整体净变化；反向变化可为负。'),notes:['按明确的完整月份及同一范围计算，按绝对差额排列；缺失分组在已覆盖样例期间内按无匹配记录计算，不代表未覆盖期间为零。','净变化贡献率并非占比；相互抵消时可小于 0% 或大于 100%，整体净变化为零时不适用。','差额只解释数值构成，不证明因果。'+(w==='ecommerce'?'支付、退款分别按自身发生日期计算。':'')+(w==='hr'?'人数仅为两个独立月末快照之差，不能跨月加总。':''),...(rows.length!==fullRows.length?['仅展示前 '+rows.length+' 项；完整分组及整体对账不变，CSV 保留全部。']:[])]};
+ }
  function run(w,plan){
   const c=clone(plan.conditions);let kind=plan.intent;
   if(kind==='employeeDetails')return M.query(w,c,'restricted');
+  if(kind==='contribution')return contribution(w,c);
   const map={products:['overview','products'],stores:['overview','stores'],channels:['overview','default'],trend:['overview','trend'],records:['overview','records'],returns:['overview','products'],refunds:['overview','default'],costParts:['overview','default'],departments:['overview','records'],movements:['movements','departments'],staffing:['staffing','departments'],performance:['performance','default']};
   if(c.start&&c.end&&c.start>c.end)return {...M.query(w,c,'unsupported'),message:'开始日期晚于结束日期，请调整后查询。'};
   if(c.start&&c.end&&(!M.acceptedMonths(w).includes(c.start.slice(0,7))||!M.acceptedMonths(w).includes(c.end.slice(0,7))))return M.query(w,c,'gap');
@@ -97,6 +121,8 @@
  function suggestions(w,layer){
   const r=layer.versions.at(-1)?.result;if(!r||layer.status==='stale')return [];
   const kind=layer.intent;
+  if(kind==='contribution')return [];
+  if(r.conditions.compare&&kind==='overview')return [{intent:'contribution',title:'拆解各组对整体变化的贡献',reason:'同一确认期间和范围；分组差额与整体变化对账，不推断因果。'},...((w==='hr')?[{intent:'costParts',title:'核对成本分项',reason:'区分费用组成。'},{intent:'movements',title:'核对人员流动',reason:'月末人数不等于期间人员流动。'}]:[{intent:'products',title:'查看商品差异',reason:'定位变化范围。'},{intent:w==='retail'?'returns':'refunds',title:w==='retail'?'核对退货变化':'核对退款变化',reason:'分别核查冲减金额。'}])];
   if(w==='hr'){
    if(kind==='staffing')return [{intent:'criteria',title:'讨论本轮判断标准',reason:'人员与流动事实已展示，下一步需要由你选择或修改判断依据。'}];
    if(kind==='costParts'){

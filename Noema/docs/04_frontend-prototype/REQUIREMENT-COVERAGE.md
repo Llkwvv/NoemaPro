@@ -25,9 +25,9 @@
 | [failure-gaps](../02_requirement-playground/index.html#failure-gaps) · 差异化失败及缺口反馈 | 无记录/未覆盖/缺依据/拒绝/失败及旧结果保留 | 全部异常恢复与联动 |
 | [stage-summary](../02_requirement-playground/index.html#stage-summary) · 阶段小结与专题分析报告 | 有效结果报告快照、PDF/DOCX 生成代码 | 真实文件下载、内容与未解决项验证 |
 | [history-csv](../02_requirement-playground/index.html#history-csv) · 分析历史、执行版本与完整导出 | 会话历史、版本、CSV 导出代码 | 持久化/恢复/导出全量权限 |
-| [project-analysis](../02_requirement-playground/index.html#project-analysis) · 自由分析与项目化分析 | 自由分析与同源私有组件专题组合 | 长期专题组织数据/分析的完整场景 |
-| [analysis-components](../02_requirement-playground/index.html#analysis-components) · 独立分析组件 | 保存结果、组件版本、非数据集汇总重算 | 更广的统计/数据集组件及协作 |
-| [bi-dashboard](../02_requirement-playground/index.html#bi-dashboard) · 自助 BI 报表与交互式仪表板 | 同源组件组合、显式刷新、历史快照 | 完整筛选联动与组合编辑 |
+| [project-analysis](../02_requirement-playground/index.html#project-analysis) · 自由分析与项目化分析 | 自由分析与同源私有组件专题组合、组合成员版本化编辑 | 长期专题组织数据/分析的完整场景 |
+| [analysis-components](../02_requirement-playground/index.html#analysis-components) · 独立分析组件 | 保存结果、组件版本、非数据集汇总重算；固定数据集分布、分组与专业方法组件参数重算 | 数据集跨版本显式迁移及团队协作、真实交互 |
+| [bi-dashboard](../02_requirement-playground/index.html#bi-dashboard) · 自助 BI 报表与交互式仪表板 | 同源组件组合、显式刷新、历史快照、显式编辑组合成员并生成新版本 | 更完整筛选联动、真实交互 |
 | [reusable-analysis-plan](../02_requirement-playground/index.html#reusable-analysis-plan) · 可复用分析方案 | 方案保存/重跑、部分参数替换 | 输入替换、准备规则/方法全链 |
 | [field-visibility](../02_requirement-playground/index.html#field-visibility) · 精细化数据与操作授权 | 来源有效许可、个人字段拒绝、独立部分、模拟撤销恢复 | 全出口、不可拆分条件、真实浏览器验证 |
 | [cross-domain-analysis](../02_requirement-playground/index.html#cross-domain-analysis) · 授权域内多源与跨域联合分析 | 维表关联、缺关系拒绝、独立 j1 联合披露正反例 | 更广联合数据集及资产权限 |

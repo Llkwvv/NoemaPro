@@ -10,13 +10,13 @@
   })));
   const ecommerce=[];line=2;
   ['2026-05','2026-06'].forEach((month,mi)=>['抖音','天猫','京东'].forEach((channel,ci)=>products.slice(0,4).forEach((product,pi)=>{
-    ecommerce.push({date:`${month}-${String(5+pi*5).padStart(2,'0')}`,channel,product,payment:Math.round((6800000+ci*900000+pi*210000)*(mi?[0.82,0.97,1.04][ci]:1)),refund:Math.round((210000+pi*30000)*(mi?[1.35,1.1,0.9][ci]:1)),orders:100+ci*20+pi*5-(mi?12:0),line:line++});
+    ecommerce.push({date:`${month}-${String(5+pi*5).padStart(2,'0')}`,paymentDate:`${month}-${String(5+pi*5).padStart(2,'0')}`,refundDate:mi===0&&pi===3?'2026-06-03':`${month}-${String(7+pi*5).padStart(2,'0')}`,channel,product,payment:Math.round((6800000+ci*900000+pi*210000)*(mi?[0.82,0.97,1.04][ci]:1)),refund:Math.round((210000+pi*30000)*(mi?[1.35,1.1,0.9][ci]:1)),orders:100+ci*20+pi*5-(mi?12:0),line:line++});
   })));
   const hr=[]; const people=[120,100,90,110,80,100];
   ['2026-05','2026-06'].forEach((month,mi)=>departments.forEach((department,i)=>hr.push({month,department,headcount:people[i],base:people[i]*700000,bonus:people[i]*200000+(mi?(i===0?45000000:3000000):0),employer:people[i]*100000,joiners:2+i%2,leavers:2+i%2,moves:4+i,line:2+mi*6+i})));
   const environments={
     retail:{name:'门店零售',subtitle:'销售、退货与库存历史',version:'零售样例 · r1',period:'2026-03',compare:'2026-02',scope:'1109',metric:'净记录金额',unit:'原币种数值',scopes:[['all','全部样例门店'],['1109','门店 1109'],['1110','门店 1110']],metrics:['净记录金额','销售金额','退货冲减','记录数'],questions:['排查门店 1109 的销售变化','核对销售与退货','查看商品的库存历史','比较销售变化并核查库存']},
-    ecommerce:{name:'订单型电商',subtitle:'支付金额与退款核查',version:'电商样例 · e1',period:'2026-06',compare:'2026-05',scope:'all',metric:'支付金额',unit:'元',scopes:[['all','全部样例渠道'],['抖音','抖音'],['天猫','天猫'],['京东','京东']],metrics:['支付金额','退款金额','净额','支付订单数'],questions:['支付金额下降了，不知道先查什么','按渠道比较支付金额','核对退款金额变化','查看 2030 年的支付金额']},
+    ecommerce:{name:'订单型电商',subtitle:'支付金额与退款核查',version:'电商样例 · e2（独立发生日期）',period:'2026-06',compare:'2026-05',scope:'all',metric:'支付金额',unit:'元',scopes:[['all','全部样例渠道'],['抖音','抖音'],['天猫','天猫'],['京东','京东']],metrics:['支付金额','退款金额','净额','支付订单数'],questions:['支付金额下降了，不知道先查什么','按渠道比较支付金额','核对退款金额变化','查看 2030 年的支付金额']},
     hr:{name:'人力资源',subtitle:'人员、组织与综合成本',version:'人资样例 · h1',period:'2026-06',compare:'2026-05',scope:'all',metric:'综合人力成本',unit:'元',scopes:[['all','全部样例部门'],...departments.map(d=>[d,d])],metrics:['综合人力成本','固定薪资','绩效奖金','企业承担费用','月末人数'],questions:['人数稳定，为什么人力成本上升','查看组织人员流动','评估人员配置是否合理','查看绩效分布','查看成本汇总和员工姓名薪资明细']}
   };
   window.NoemaData={products,departments,retail,ecommerce,hr,environments};

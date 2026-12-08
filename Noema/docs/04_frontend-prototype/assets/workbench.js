@@ -2,7 +2,7 @@
 function makeWorkbench(D){
  const catalog={
  retail:{grain:"销售或退货明细",columns:[["date","发生日期"],["store","门店"],["product","商品"],["type","业务类型"],["amount","金额（分）"],["quantity","数量"],["line","样例行号"]]},
- ecommerce:{grain:"期间、渠道、商品的合成记录",columns:[["date","样例日期"],["channel","渠道"],["product","商品"],["payment","支付金额（分）"],["refund","退款金额（分）"],["orders","订单数"],["line","样例行号"]]},
+ ecommerce:{grain:"渠道、商品的支付及退款独立发生日合成记录",columns:[["paymentDate","支付发生日"],["refundDate","退款发生日"],["channel","渠道"],["product","商品"],["payment","支付金额（分）"],["refund","退款金额（分）"],["orders","订单数"],["line","样例行号"]]},
  hr:{grain:"月份、历史部门汇总",columns:[["month","月份"],["department","部门"],["headcount","月末人数"],["base","固定薪资（分）"],["bonus","绩效奖金（分）"],["employer","企业承担费用（分）"],["line","样例行号"]]}};
  function permitted(user,source){return !!user&&Object.hasOwn(catalog,source)&&Array.isArray(user.spaces)&&user.spaces.includes(source);}
  function resolve(user,question,chosen=""){
@@ -36,7 +36,7 @@ function makeWorkbench(D){
  }
  const computed={
  retail:["amountYuan","原币金额（元）",r=>r.amount/100],
- ecommerce:["periodNet","样例期间净额（分）",r=>r.payment-r.refund],
+ ecommerce:["periodNet","逐样例行差额（分）",r=>r.payment-r.refund],
  hr:["totalCost","综合成本（分）",r=>r.base+r.bonus+r.employer]};
  const scopeKey={retail:"store",ecommerce:"channel",hr:"department"};
  function prepare(user,source,scope="all",compute=false){
@@ -50,7 +50,7 @@ function makeWorkbench(D){
    });
    return {source,sourceVersion:env.version,grain:spec.grain,scope,compute,columns,total:original.length,rows,
        profile:columns.map(([key,label])=>{const values=rows.map(r=>r[key]);const present=values.filter(v=>v!==null&&v!=="");const nums=present.filter(Number.isFinite);return {key,label,missing:values.length-present.length,distinct:new Set(present).size,min:nums.length&&nums.length===present.length?Math.min(...nums):null,max:nums.length&&nums.length===present.length?Math.max(...nums):null};}),
-       formula:compute?({retail:"金额（分）÷100",ecommerce:"样例支付金额 − 样例退款金额（不是独立事件日期净额）",hr:"固定薪资 + 绩效奖金 + 企业承担费用"})[source]:"无计算字段"};
+       formula:compute?({retail:"金额（分）÷100",ecommerce:"样例行支付金额 − 退款金额（不是独立事件日期期间净额；不能据此汇总期间）",hr:"固定薪资 + 绩效奖金 + 企业承担费用"})[source]:"无计算字段"};
  }
  function ownsDataset(user,d){return !!d&&permitted(user,d.source)&&d.owner===user.id&&d.department===user.department;}
  function datasetVersion(user,d,version){

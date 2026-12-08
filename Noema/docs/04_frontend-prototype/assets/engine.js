@@ -93,7 +93,7 @@
   r.notes=r.notes.filter(x=>!x.includes('没有获批')&&!x.includes('全部候选'));
   return r;
  }
- function sourceLines(w,c){const source=w==='retail'?D.retail:w==='hr'?D.hr:D.ecommerce;return source.filter(x=>{const date=x.date||x.month;const period=c.start&&c.end?date>=c.start&&date<=c.end:[c.period,c.compare].filter(Boolean).some(m=>date.startsWith(m));const scope=c.stores?.length?c.stores.includes(x.store):c.scope==='all'||(x.store||x.department||x.channel)===c.scope;return period&&scope;}).map(x=>x.line);}
+ function sourceLines(w,c){const source=w==='retail'?D.retail:w==='hr'?D.hr:D.ecommerce;return source.filter(x=>{const date=x.date||x.month;const periods=[c.period,c.compare].filter(Boolean);const period=w==='ecommerce'?periods.some(m=>x.paymentDate.startsWith(m)||x.refundDate.startsWith(m)):c.start&&c.end?date>=c.start&&date<=c.end:periods.some(m=>date.startsWith(m));const scope=c.stores?.length?c.stores.includes(x.store):c.scope==='all'||(x.store||x.department||x.channel)===c.scope;return period&&scope;}).map(x=>x.line);}
  function suggestions(w,layer){
   const r=layer.versions.at(-1)?.result;if(!r||layer.status==='stale')return [];
   const kind=layer.intent;

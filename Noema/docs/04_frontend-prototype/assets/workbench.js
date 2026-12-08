@@ -16,8 +16,15 @@ function makeWorkbench(D){
  return permitted(user,source)?{status:"ready",source}:{status:"choose"};
  }
  function quick(source,text){
- if(!Object.hasOwn(catalog,source)||/贡献|构成|比较|对比|环比|同比|变化|为什么|下降|上升|趋势|排名|明细|库存|配置|预测|分布|按商品|按门店|按渠道|按部门|同时|并且|至|到|起止|连接失败|查询失败|矛盾/.test(text))return null;
- const env=D.environments[source],metrics=env.metrics.filter(m=>text.includes(m));
+ const performanceQuery = source === 'hr' && /绩效分布/.test(text);
+ const recordQuery = source === 'retail' && /销售记录|交易记录|销售明细/.test(text);
+ const readinessText = performanceQuery ? text.replace(/绩效分布/g, '') :
+  recordQuery ? text.replace(/销售记录|交易记录|销售明细/g, '') : text;
+ if(!Object.hasOwn(catalog,source)||/贡献|构成|比较|对比|环比|同比|变化|为什么|下降|上升|趋势|排名|明细|库存|配置|预测|分布|按商品|按门店|按渠道|按部门|同时|并且|至|到|起止|连接失败|查询失败|矛盾/.test(readinessText))return null;
+ const env=D.environments[source];
+ const selectedMetrics = env.metrics.filter(metric => text.includes(metric));
+ const metrics = performanceQuery ? ['考核人数'] :
+  recordQuery && selectedMetrics.length === 0 ? [env.metric || env.metrics[0]] : selectedMetrics;
  if(metrics.length!==1)return null;
  const months=[...new Set([...text.matchAll(/(20\d{2})[-年](0?[1-9]|1[0-2])(?=月|[^0-9]|$)/g)].map(m=>m[1]+"-"+m[2].padStart(2,"0")))];
  if(months.length>1||/\d{4}-\d{2}-\d{2}/.test(text))return null;
@@ -27,7 +34,7 @@ function makeWorkbench(D){
  if(scopes.length>1)return null;
  if(!months.length)return {status:"clarify",question:"你要查询哪个月份？例如 "+D.coverage[source].completeMonths.at(-1)+"。"};
  if(!scopes.length)return {status:"clarify",question:"要查询哪个"+({retail:"门店",ecommerce:"渠道",hr:"部门"})[source]+"？也可以明确查询全部。"};
- return {status:"ready",conditions:{period:months[0],scope:scopes[0],metric:metrics[0],compare:""}};
+ return {status:"ready",...(performanceQuery?{intent:"performance"}:recordQuery?{intent:"records"}:{}),conditions:{period:months[0],scope:scopes[0],metric:metrics[0],compare:""}};
  }
  function preview(user,source,term="",page=1){
  if(!permitted(user,source))return null;
@@ -443,7 +450,7 @@ function makeWorkbench(D){
    for(const question of raw){
      const entry=resolve(user,question,source),grant=permission(user,source,question);
      const q=quick(source,question);
-     if(entry.status!=="ready"||grant.status!=="allowed"||q?.status!=="ready")return {status:"clarify",message:"目标“"+question+"”仍有缺项、风险或不支持的计算；请单独澄清，不会自动扩展执行范围。"};
+     if(entry.status!=="ready"||grant.status!=="allowed"||q?.status!=="ready"||q.intent)return {status:"clarify",message:"目标“"+question+"”仍有缺项、风险或不支持的计算；请单独澄清，不会自动扩展执行范围。"};
      if(mode==="goal"&&(q.conditions.period!==period||q.conditions.scope!==scope))return {status:"denied",message:"目标超出明确授权月份或范围；不会自动执行。"};
      const key=JSON.stringify(q.conditions);
      if(tasks.some(t=>t.key===key))return {status:"clarify",message:"计划包含重复的相同范围与指标，请合并后再执行。"};

@@ -162,3 +162,14 @@ owner 在本人 Windows 本机实际发布专用 App 6035198 的 check 147539469
 ### implementation-open-item-disposition
 
 当前实施阶段的37项代表性覆盖、必要实际操作与客观整改已形成完成候选。明确剩余边界包括有限自然语言/方法、私有固定数据集及项目、模拟授权/连接/刷新、浏览器同源保存和Microsoft Word本体兼容性尚未实测；已在各条映射和README披露，独立REVIEW按既有设计及业务来源继续核查。升级依赖已由owner精确批准并真实合并解除。接下来普通实施候选正常合并，再由单独state-only PR提出PROTOTYPE完成及REVIEW准入。owner的阶段批准与专业体验验收分别记录。
+
+
+## REVIEW 客观缺陷修复候选（2026-12-08）
+
+受保护 main 8bc7672f32e05936d85545fedc6e7d8e77e01a95 已由 owner 通过 PR #40 原生环境批准进入 REVIEW。独立实际验看发现 CTX-01 跨页工作上下文丢失、CTX-02 单查询在途重载遗留 running、CTX-03 完整销售记录不直查且预填比较期、CTX-04 绩效分布的成本标签与比较期不符。原 147/27 检查是历史有效覆盖，不能抵消这些新发现。
+
+隔离候选 work/prototype-context-repair 在同一唯一原型中修复：按身份及分析保存当前标签页草稿/详情/页码；执行前状态持久化并在重载后恢复，缺旧元数据时保守标记待核查，首次未成功执行停止；完整记录复用缺项检查直接执行，不引入比较；绩效按考核人数和等级占比呈现，显式多期比较暂不支持。保持既有设计、合成数据边界及正式工程锁。
+
+候选最终实测：9 个 Node CJS 脚本共 155 项通过，其中 13 项为模拟 DOM；6 个 JS 语法通过；29 组真实 Chromium 交互全部通过、零未处理页面异常，包含三档视口和 CSV/PDF/DOCX/TXT 实际下载。命令从外层 checkout 执行：NOEMA_PREVIEW_URL=http://127.0.0.1:5199 NOEMA_BROWSER=/usr/bin/chromium NOEMA_CAPTURE_DIR=/workspace/scratch/noema-review-final-verified python3 Noema/docs/04_frontend-prototype/tests/interaction_check.py。Node 结果、results.json、截图及下载文件在该证据目录。实际查看恢复截图，确认第二页详情和未发送草稿同时保留。时钟 API 秒/毫秒单位错误已修正，不以模拟 DOM 替代浏览器操作。
+
+完整 REVIEW 报告、29 路径/84 步手册、37 项映射及人工判断清单汇总于 docs/03_prototype-design/verification.md 的稳定锚点，遵守当前唯一 REVIEW 路由。该文档为 active REVIEW 产物，不新增为 PROTOTYPE 冻结来源。冻结来源仅更新实际改动文件哈希（本检查点同时被 REVIEW 入口引用，因此同步其来源哈希）；policy、拓扑、完成清单、criteria 锚点及规则指纹不变。候选必须接受精确 base/head 的既有独立控制面审查，普通准入预期拒绝；尚未合入的候选结果不能声称主分支闭环或业务认可。批准后回读精确 App 检查并正常合并、复验主分支，再完成 REVIEW 成果交付。

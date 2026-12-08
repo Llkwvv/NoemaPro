@@ -17,6 +17,54 @@
  const allowed=s=>user&&W.safeSession(s)&&s.department===user.department&&W.permitted(user,s.workspace)&&(!s.dataset||!!W.datasetVersion(user,getDataset(s.dataset.id),s.dataset.version));
  const active=()=>db.sessions.find(s=>s.id===activeId&&allowed(s)&&(!space||space===s.workspace));
  const own=s=>s?.owner===user?.id;
+ let restoredViewKey = '';
+ function analysisViewKey(session) {
+  return 'noema-analysis-view-v3:' + user.id + ':' + session.id;
+ }
+ function rememberAnalysisView() {
+  const session = active();
+  if (!session || page !== 'analysis' || restoredViewKey !== analysisViewKey(session)) return;
+  const input = $('#question');
+  const scroll = $('.result-scroll');
+  const view = {
+   draft: own(session) ? input?.value ?? draft : '',
+   selected, detailPage, overviewScroll, depth, fold,
+   scroll: scroll?.scrollTop || 0,
+   reportId: report?.id || null
+  };
+  try { sessionStorage.setItem(analysisViewKey(session), JSON.stringify(view)); } catch {}
+ }
+ function restoreAnalysisView(session) {
+  let view = {};
+  try { view = JSON.parse(sessionStorage.getItem(analysisViewKey(session))) || {}; } catch {}
+  draft = own(session) && typeof view.draft === 'string' ? view.draft : '';
+  const requested = params.get('analysis') === session.id ? params.get('problem') : null;
+  const selectedId = requested || view.selected;
+  const layer = session.layers.find(item => item.id === selectedId);
+  selected = layer?.id || null;
+  const version = layer?.viewVersion === undefined ? layer?.versions.at(-1) : layer?.versions[layer.viewVersion];
+  const pages = Math.max(1, Math.ceil((version?.result.rows?.length || 0) / 8));
+  detailPage = Number.isInteger(view.detailPage) ? Math.min(pages, Math.max(1, view.detailPage)) : 1;
+  overviewScroll = Number.isFinite(view.overviewScroll) ? Math.max(0, view.overviewScroll) : 0;
+  depth = ['normal', 'brief', 'detailed'].includes(view.depth) ? view.depth : 'normal';
+  fold = view.fold === true;
+  report = session.reports.find(item => item.id === view.reportId) || null;
+  let recovered = false;
+  if (own(session) && !job) {
+   for (const item of session.layers) {
+    if (item.status === 'running') {
+     item.status = item.versions.length ? (item.runningPreviousStatus === 'ready' ? 'ready' : 'stale') : 'stopped';
+     recovered = true;
+    }
+    if (item.runningPreviousStatus !== undefined) {
+     delete item.runningPreviousStatus;
+     recovered = true;
+    }
+   }
+  }
+  if (recovered) save();
+  return Number.isFinite(view.scroll) ? Math.max(0, view.scroll) : 0;
+ }
  function save(){try{localStorage.setItem(KEY,JSON.stringify(db));}catch{toast('浏览器存储空间不足，请下载报告后清理体验记录。');}}
  function msg(text,role='assistant',suggestions=[]){const s=active();if(s){s.chat.push({text,role,suggestions,author:user.name});s.updated=Date.now();save();}}
  function toast(text){$('#toast').textContent=text;$('#toast').classList.add('visible');setTimeout(()=>$('#toast').classList.remove('visible'),2600);}
@@ -30,8 +78,14 @@
   const oldDraft=$('#question');if(oldDraft)draft=oldDraft.value;const home=$('#home-question');if(home)homeQuestion=home.value;
   if(!user){$('#app').innerHTML=`<main class="login"><div class="login-intro"><div class="brand-mark">N</div><p class="eyebrow">Noema · 经营分析</p><h1>从一个问题开始，<br>让每一步分析都有依据。</h1><p>以业务语言提问，在同一个工作台里讨论、核查与留存结果。</p><span class="sample">虚构体验账号 · 样例数据</span></div><section class="account-panel"><h2>选择身份进入</h2><p class="muted">只展示当前部门获准的业务空间</p>${['sales','hr'].map(dep=>`<h3>${dep==='sales'?'销售部':'人力资源部'}</h3><div class="accounts">${D.profiles.filter(p=>p.department===dep).map(p=>button('login',`<b class="avatar">${p.initial}</b><span>${p.name}<small>${p.roleName}</small></span><span>↗</span>`,`data-id="${p.id}"`)).join('')}</div>`).join('')}</section></main>`;return;}
   const s=active(),denied=(space&&!user.spaces.includes(space))||(activeId&&!s);
+  const viewKey = s ? analysisViewKey(s) : '';
+  const restoreScroll = s && viewKey !== restoredViewKey ? restoreAnalysisView(s) : null;
+  restoredViewKey = viewKey;
+
   $('#app').innerHTML=`<div class="shell ${nav?'collapsed':''}">${renderNavigation()}<main class="main"><header class="topbar"><div><span class="eyebrow">${user.departmentName}</span><h1>${page==='history'?'分析历史':page==='data'?'数据':page==='assets'?'成果资产':space?M.env(space).name:'工作台'}</h1></div><div class="actions">${space&&page!=='history'&&!denied?button('new','＋ 新建分析'):''}<span class="sample">样例数据</span></div></header>${denied?`<section class="denied"><span>⊘</span><h2>无权访问此业务空间或分析</h2><p>请使用当前部门获准的入口。</p>${button('home','返回工作台','','primary')}</section>`:page==='history'?renderHistory():page==='data'?renderData():page==='assets'?renderAssets():page==='permissions'?renderPermissions():!space?renderSpaces():renderWorkspace(s)}</main></div>`;
   if(s&&page!=='history'&&!denied){const log=$('.messages');if(log)log.scrollTop=log.scrollHeight;const input=$('#question');if(input)input.value=draft;}
+  if (restoreScroll !== null && $('.result-scroll')) $('.result-scroll').scrollTop = restoreScroll;
+  rememberAnalysisView();
  }
  function renderNavigation() {
   const links = [
@@ -150,7 +204,7 @@
   return plan.mode === 'update' || plan.dependency ? '继承已有条件，可修改' : '建议值，需确认';
  }
  function renderForm(p){const c=p.conditions,e=M.env(space),inventory=p.intent==='inventory',months=M.acceptedMonths(space);
-  return `<form id="confirm-form" class="confirm-card"><span class="eyebrow">${p.mode==='update'?'更新已有问题':'新增问题'} · 条件确认</span><h3>${esc(p.title)}</h3><p class="muted">${inventory?'库存日期独立确认，不沿用销售期间。':`数据中最近完整月份：${months.at(-1)}、${months.at(-2)}。可修改后查询。`}</p>${inventory?`<label>商品<select name="product">${D.products.map(x=>`<option ${x===c.product?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label>区间起始不早于<input name="inventoryStart" type="date" value="${esc(c.inventoryStart)}"></label>`:`<div class="form-grid"><label>本期 <small>${conditionOrigin(p,'period')}</small><input name="period" type="month" value="${esc(c.period)}" required></label><label>对比期（可空） <small>${conditionOrigin(p,'compare')}</small><input name="compare" type="month" value="${esc(c.compare)}"></label></div><label>指标 <small>${conditionOrigin(p,'metric')}</small><select name="metric">${e.metrics.map(x=>`<option ${x===c.metric?'selected':''}>${x}</option>`).join('')}</select></label>`}<label>范围 <small>${conditionOrigin(p,'scope')}</small><select name="scope">${e.scopes.map(([v,x])=>`<option value="${v}" ${v===c.scope?'selected':''}>${x}</option>`).join('')}</select></label>${space==='retail'&&!inventory?`<details><summary>自定义日期与多门店</summary><div class="form-grid"><label>开始日期<input type="date" name="start" value="${c.start||''}"></label><label>结束日期<input type="date" name="end" value="${c.end||''}"></label></div><label>指定门店（可多选）<select name="stores" multiple><option value="1109" ${c.stores?.includes('1109')?'selected':''}>门店 1109</option><option value="1110" ${c.stores?.includes('1110')?'selected':''}>门店 1110</option></select></label></details>`:''}${p.intent==='criteria'?`<label>本轮判断标准<textarea name="criteriaText" required>${esc(p.criteria?.text||'人均成本变动超过 5% 时需要复核，并结合业务量判断。')}</textarea></label><label>人均成本变动参考阈值（%，可空）<input name="threshold" type="number" min="0" step="0.1" value="${p.criteria?.threshold??5}"></label><small>修改文字为其他标准时，请清空阈值；其他标准记录后讨论，不自动推算。</small>`:''}<div class="actions"><button class="primary">确认并查询</button>${button('cancel','取消','type="button"')}</div></form>`;
+  return `<form id="confirm-form" class="confirm-card"><span class="eyebrow">${p.mode==='update'?'更新已有问题':'新增问题'} · 条件确认</span><h3>${esc(p.title)}</h3><p class="muted">${inventory?'库存日期独立确认，不沿用销售期间。':`数据中最近完整月份：${months.at(-1)}、${months.at(-2)}。可修改后查询。`}</p>${inventory?`<label>商品<select name="product">${D.products.map(x=>`<option ${x===c.product?'selected':''}>${esc(x)}</option>`).join('')}</select></label><label>区间起始不早于<input name="inventoryStart" type="date" value="${esc(c.inventoryStart)}"></label>`:`<div class="form-grid"><label>本期 <small>${conditionOrigin(p,'period')}</small><input name="period" type="month" value="${esc(c.period)}" required></label><label>对比期（可空） <small>${conditionOrigin(p,'compare')}</small><input name="compare" type="month" value="${esc(c.compare)}"></label></div>${p.intent==='performance'?`<p>指标为样例考核人数与等级分布。</p><input type="hidden" name="metric" value="考核人数">`:`<label>指标 <small>${conditionOrigin(p,'metric')}</small><select name="metric">${e.metrics.map(x=>`<option ${x===c.metric?'selected':''}>${x}</option>`).join('')}</select></label>`}`}<label>范围 <small>${conditionOrigin(p,'scope')}</small><select name="scope">${e.scopes.map(([v,x])=>`<option value="${v}" ${v===c.scope?'selected':''}>${x}</option>`).join('')}</select></label>${space==='retail'&&!inventory?`<details><summary>自定义日期与多门店</summary><div class="form-grid"><label>开始日期<input type="date" name="start" value="${c.start||''}"></label><label>结束日期<input type="date" name="end" value="${c.end||''}"></label></div><label>指定门店（可多选）<select name="stores" multiple><option value="1109" ${c.stores?.includes('1109')?'selected':''}>门店 1109</option><option value="1110" ${c.stores?.includes('1110')?'selected':''}>门店 1110</option></select></label></details>`:''}${p.intent==='criteria'?`<label>本轮判断标准<textarea name="criteriaText" required>${esc(p.criteria?.text||'人均成本变动超过 5% 时需要复核，并结合业务量判断。')}</textarea></label><label>人均成本变动参考阈值（%，可空）<input name="threshold" type="number" min="0" step="0.1" value="${p.criteria?.threshold??5}"></label><small>修改文字为其他标准时，请清空阈值；其他标准记录后讨论，不自动推算。</small>`:''}<div class="actions"><button class="primary">确认并查询</button>${button('cancel','取消','type="button"')}</div></form>`;
  }
  function renderOverview(s){const layers=s?.layers.filter(l=>l.versions.length)||[];if(!layers.length)return `<div class="empty-results"><div class="orb">N</div><h2>让问题逐步清晰</h2><p>从左侧开始讨论。每个确认并查到结果的问题，都会保留在这里。</p><div class="empty-guide"><span>01 说清目标</span><span>02 核对范围</span><span>03 看见依据</span></div></div>`;
   return `<p class="section-note">${layers.length} 个问题保留成功结果 · ${s.closed?'本轮已结束':'分析进行中'}</p>${layers.map((l,i)=>{const r=currentResult(l);return `<article class="result-card ${l.status==='stale'?'stale':''}"><div class="card-top"><span class="step">${String(i+1).padStart(2,'0')}</span><span class="badge">${l.goalClosed?'目标已结束 · ':''}${status[l.status]}</span></div><h3>${esc(l.title)}</h3><small>${esc(range(r.conditions,space,r.intent))}</small><p class="finding">${esc(r.insight)}</p><div class="mini-kpis">${r.kpis.slice(0,3).map(k=>`<div><small>${esc(k.label)}</small><strong>${esc(k.value)}</strong>${k.detail?`<small>${esc(k.detail)}</small>`:''}</div>`).join('')}</div>${button('detail','查看结果与明细 →',`data-id="${l.id}"`,'text-btn')}${l.status==='stale'&&own(s)?button('recheck','重新确认并查询',`data-id="${l.id}"`):''}</article>`;}).join('')}`;
@@ -201,7 +255,7 @@
   if(choice){if(/新增/.test(text)){startPlan(choice.plan,'add');return;}const m=text.match(/(?:第)?([一二三四五六七八九\d]+)(?:个|层|题|问题)?/);const idx=m?(/[一二三四五六七八九]/.test(m[1])?'一二三四五六七八九'.indexOf(m[1]):Number(m[1])-1):-1;if(/更新|修改|替换/.test(text)&&s.layers[idx]){startPlan({...choice.plan,conditions:E.parse(space,choice.plan.text,currentResult(s.layers[idx])?.conditions).conditions},'update',s.layers[idx].id);return;}msg('还需要明确：新增问题，或更新第几个问题。请回复“新增”或“更新第一个问题”等。');render();return;}
   if(pending){if(/确认|可以|开始查询/.test(text)){execute(pending);return;}const p=E.parse(space,text,pending.conditions);pending.conditions=p.conditions;msg('已更新待确认条件，请核对表单后查询。');render();return;}
   let plan=E.parse(space,text);
-   if(!s.layers.length||s.quickDraft){const reply=s.quickDraft&&/^全部[。！!\s]*$/.test(text)?'全部'+({retail:'门店',ecommerce:'渠道',hr:'部门'})[space]:text;const combined=s.quickDraft?s.quickDraft+' '+reply:text;const q=W.quick(space,combined);if(q){if(q.status==='invalid'){delete s.quickDraft;msg(q.question);save();render();return;}if(q.status==='clarify'){s.quickDraft=combined;msg(q.question);save();render();return;}delete s.quickDraft;s.title=combined.slice(0,48);plan={intent:'overview',title:q.conditions.metric,text:combined,conditions:{...M.defaults(space),...q.conditions}};execute({...plan,mode:'add'});return;}if(s.quickDraft){delete s.quickDraft;msg('这次补充与原问题无法形成明确的单步查询，请重新说出完整问题。');save();render();return;}}
+   if(!s.layers.length||s.quickDraft){const reply=s.quickDraft&&/^全部[。！!\s]*$/.test(text)?'全部'+({retail:'门店',ecommerce:'渠道',hr:'部门'})[space]:text;const combined=s.quickDraft?s.quickDraft+' '+reply:text;const q=W.quick(space,combined);if(q){if(q.status==='invalid'){delete s.quickDraft;msg(q.question);save();render();return;}if(q.status==='clarify'){s.quickDraft=combined;msg(q.question);save();render();return;}delete s.quickDraft;s.title=combined.slice(0,48);plan={intent:q.intent||'overview',title:q.intent?E.titles[q.intent]:q.conditions.metric,text:combined,conditions:{...M.defaults(space),...q.conditions}};execute({...plan,mode:'add'});return;}if(s.quickDraft){delete s.quickDraft;msg('这次补充与原问题无法形成明确的单步查询，请重新说出完整问题。');save();render();return;}}
   if(plan.intent==='purpose'&&!/更新|修改|改成|改为|替换|重查/.test(text)){msg('请补充希望弄清的业务问题，例如销售变化、人员成本或库存历史；我不会启动无目标扫描。');render();return;}
   if(plan.intent==='unsupported'){msg('当前样例没有支持该判断的计算依据，请改查已有销售、成本或历史事实。');render();return;}
   const explicitUpdate=/更新|修改|改成|改为|替换|重查/.test(text),match=text.match(/第([一二三四五六七八九\d]+)(?:个|层|题)/),index=match?(/[一二三四五六七八九]/.test(match[1])?'一二三四五六七八九'.indexOf(match[1]):Number(match[1])-1):-1;
@@ -221,14 +275,14 @@
    return;
   }
   if(!layer){layer={id:uid(),title:p.title,intent:p.intent,conditions:copy(p.conditions),status:'waiting',versions:[],dependencies:p.dependencies?.length?[...new Set(p.dependencies)]:p.dependency?[p.dependency]:[]};s.layers.push(layer);}
-  const prevStatus=layer.status,token=uid();layer.status='running';if(batchTask){batchTask.state='running';batchTask.layerId=layer.id;batchTask.previousStatus=prevStatus;}job={token,layer:layer.id,session:s.id,plan:copy(p),prevStatus,batchKey:batchTask?.key};msg(`已确认${p.mode==='update'?'更新':'查询'}“${layer.title}”，正在核对结果。`);save();render();
-  setTimeout(()=>{if(!job||job.token!==token)return;let r;try{if(!allowed(s)||!own(s)){job=null;return;} r=s.dataset?(p.intent==='datasetGrouped'?W.grouped(user,getDataset(s.dataset.id),s.dataset.version,p.conditions):p.intent==='datasetProfessional'?W.professional(user,getDataset(s.dataset.id),s.dataset.version,p.conditions.method,p.conditions.field,p.conditions.second):W.distribution(user,getDataset(s.dataset.id),s.dataset.version,p.conditions.field)):E.run(s.workspace,p.intent==='partial'?{...p,intent:'overview'}:p);if(p.intent==='partial'&&r.status==='ok'){r.intent='partial';r.title+='（部分完成）';r.insight=grant.reason+' '+r.insight;r.notes.unshift(grant.reason);}if(batchTask)r=W.verifyBatchResult(s.workflow,batchTask,r,id=>{const l=s.layers.find(x=>x.id===id);return l?.status==='ready'?l.versions.at(-1)?.result:null;});}catch{r={status:'error',message:'本次计算未完成，请核对条件后重试。'};}job=null;
+  const prevStatus=layer.status,token=uid();layer.runningPreviousStatus=prevStatus;layer.status='running';if(batchTask){batchTask.state='running';batchTask.layerId=layer.id;batchTask.previousStatus=prevStatus;}job={token,layer:layer.id,session:s.id,plan:copy(p),prevStatus,batchKey:batchTask?.key};msg(`已确认${p.mode==='update'?'更新':'查询'}“${layer.title}”，正在核对结果。`);save();render();
+  setTimeout(()=>{if(!job||job.token!==token)return;let r;try{if(!allowed(s)||!own(s)){job=null;return;} r=s.dataset?(p.intent==='datasetGrouped'?W.grouped(user,getDataset(s.dataset.id),s.dataset.version,p.conditions):p.intent==='datasetProfessional'?W.professional(user,getDataset(s.dataset.id),s.dataset.version,p.conditions.method,p.conditions.field,p.conditions.second):W.distribution(user,getDataset(s.dataset.id),s.dataset.version,p.conditions.field)):E.run(s.workspace,p.intent==='partial'?{...p,intent:'overview'}:p);if(p.intent==='partial'&&r.status==='ok'){r.intent='partial';r.title+='（部分完成）';r.insight=grant.reason+' '+r.insight;r.notes.unshift(grant.reason);}if(batchTask)r=W.verifyBatchResult(s.workflow,batchTask,r,id=>{const l=s.layers.find(x=>x.id===id);return l?.status==='ready'?l.versions.at(-1)?.result:null;});}catch{r={status:'error',message:'本次计算未完成，请核对条件后重试。'};}job=null;delete layer.runningPreviousStatus;
    if(r.status==='ok'){layer.versions.push({at:Date.now(),result:r});layer.conditions=copy(p.conditions);layer.intent=p.intent;if(p.dependencies?.length)layer.dependencies=[...new Set(p.dependencies)];layer.status='ready';delete layer.viewVersion;invalidate(s,layer.id);selected=null;detailPage=1;failed=null;const suggestions=s.dataset||p.intent==='partial'?[]:E.suggestions(s.workspace,layer).map(x=>({...x,source:layer.id}));if(s.queuedInventory){suggestions.unshift({intent:'inventory',title:'继续已提出的库存核查',reason:'该问题已提出，需要独立确认库存日期与商品。',source:layer.id});s.queuedInventory=false;}msg(r.insight,'assistant',suggestions);}
    else{layer.status=layer.versions.length?prevStatus:r.status==='empty'?'empty':'error';failed={plan:copy({...p,mode:'update',target:layer.id}),message:r.message||r.insight||'该查询没有产生可用结果。'};msg(`${failed.message}${layer.versions.length?' 原成功结果仍保留。':''}`);}
    if(batchTask){batchTask.state=r.status==='ok'?'done':'failed';if(r.status!=='ok')batchTask.message=r.message||r.insight||'未产生结果';}save();render();if(batchTask&&s.workflow?.state==='running')runBatch(s);},650);
  }
  function runBatch(s){if(job||!own(s)||!allowed(s)||s.workflow?.state!=='running')return;const w=s.workflow,t=W.nextBatch(w);if(!t){w.state='finished';msg('本批次已结束；失败及依赖未满足的目标单列，成功结果保留。');save();render();return;}execute({mode:'add',intent:'overview',title:t.title,text:t.text,conditions:{...M.defaults(s.workspace),...t.conditions},dependencies:(t.dependsOn||[]).map(k=>w.tasks.find(x=>x.key===k)?.layerId).filter(Boolean)},t);if(!job){t.state='failed';t.message='实际授权或条件未通过';save();runBatch(s);}}
- function suspendBatch(s,stop){const w=s.workflow;if(!w||!['running','paused'].includes(w.state))return;if(job?.batchKey){const l=s.layers.find(x=>x.id===job.layer);if(l)l.status=l.versions.length?job.prevStatus:'stopped';const t=w.tasks.find(t=>t.key===job.batchKey);if(t)t.state=stop?'stopped':'pending';job=null;}if(stop)for(const t of w.tasks)if(['pending','blocked'].includes(t.state))t.state='stopped';w.state=stop?'stopped':'paused';msg(stop?'已停止剩余批次，保留成功结果。':'已暂停批次，原成功结果保留；恢复后从未完成目标继续。');save();render();}
+ function suspendBatch(s,stop){const w=s.workflow;if(!w||!['running','paused'].includes(w.state))return;if(job?.batchKey){const l=s.layers.find(x=>x.id===job.layer);if(l){l.status=l.versions.length?job.prevStatus:'stopped';delete l.runningPreviousStatus;}const t=w.tasks.find(t=>t.key===job.batchKey);if(t)t.state=stop?'stopped':'pending';job=null;}if(stop)for(const t of w.tasks)if(['pending','blocked'].includes(t.state))t.state='stopped';w.state=stop?'stopped':'paused';msg(stop?'已停止剩余批次，保留成功结果。':'已暂停批次，原成功结果保留；恢复后从未完成目标继续。');save();render();}
  function reuse(s){if(!allowed(s))return;const n=copy(s);n.id=uid();n.owner=user.id;n.created=n.updated=Date.now();n.title=s.title+'（复用）';n.reports=[];n.closed=false;delete n.workflow;n.mode='step';n.chat.push({role:'assistant',text:'已生成你的独立分析。接下来的修改不会回写原分析。'});db.sessions.unshift(n);space=n.workspace;activeId=n.id;selected=report=pending=choice=null;page='analysis';save();location.href=url('index.html');}
  function evidence(rowIndex){const s=active(),l=s?.layers.find(x=>x.id===selected);if(!l)return;const r=(l.viewVersion!==undefined?l.versions[l.viewVersion]:l.versions.at(-1)).result;const row=rowIndex===undefined?null:r.rows[rowIndex];const dialog=$('#evidence');dialog.innerHTML=`<div class="dialog-head"><h2>计算与来源</h2>${button('close-evidence','关闭')}</div><h3>${esc(l.title)}</h3><p>${esc(range(r.conditions,space,r.intent))}</p>${r.notes.map(x=>`<p>${esc(x)}</p>`).join('')}<h3>样例来源定位</h3><p>${esc(row?.file||r.rows[0]?.file||r.source)}</p><p>行号：${esc((row?.sourceLines||r.rows.flatMap(x=>x.sourceLines||[x.line])).filter(Boolean).join('、'))}</p><small>上述位置为集中合成样例，不代表已读取客户原始业务记录。</small>`;dialog.showModal();}
  function downloadCSV(){const s=active(),l=s?.layers.find(x=>x.id===selected);if(!own(s)||!l)return;const r=(l.viewVersion!==undefined?l.versions[l.viewVersion]:l.versions.at(-1)).result;const cell=v=>'"'+String(v??'').replaceAll('"','""')+'"';const text='\ufeff'+[r.columns.map(x=>cell(x[1])).join(','),...(r.fullRows||r.rows).map(row=>r.columns.map(([k])=>cell(row[k])).join(','))].join('\r\n');NoemaReport.download(new Blob([text],{type:'text/csv;charset=utf-8'}),l.title+'.csv');}
@@ -294,7 +348,7 @@ if(event.target.id==='source-config'){if(page!=='permissions'||!user)return;cons
   if (e.target.id === 'source-permission') { permissionSource = e.target.value; return; }
   if (e.target.id === 'source-enable') { permissionOperation = e.target.value; return; }
 if(e.target.id==='asset-version'){const a=findAsset(assetId);if(assetAllowed(a)&&a.versions.some(v=>v.version===Number(e.target.value))){assetVersion=Number(e.target.value);assetTerm='';render();}return;}if(e.target.id==='execution-mode'){const s=active();if(!own(s)||s.dataset||job||s.workflow&&['running','paused','prepared'].includes(s.workflow.state)||!W.modes.includes(e.target.value)){render();return;}s.mode=e.target.value;delete s.workflow;save();render();return;}if(e.target.id==='dataset-version'){const d=getDataset(dataId);const v=W.datasetVersion(user,d,Number(e.target.value));if(v){dataVersion=v.version;render();}return;}if(e.target.id==='version'){const l=active()?.layers.find(x=>x.id===selected);if(e.target.value==='latest')delete l.viewVersion;else l.viewVersion=Number(e.target.value);detailPage=1;render();}});
- document.addEventListener('click',async event=>{const b=event.target.closest('[data-action]');if(!b)return;event.preventDefault();const a=b.dataset.action,s=active();
+ document.addEventListener('click',async event=>{rememberAnalysisView();const b=event.target.closest('[data-action]');if(!b)return;event.preventDefault();const a=b.dataset.action,s=active();
   if(a==='login'){user=W.effectiveProfile(b.dataset.id,db.sourceGrants);if(!user)return;sessionStorage.setItem('noema-user',user.id);render();return;}
   if(a==='logout'){if(job)return toast('请先停止查询再切换身份。');sessionStorage.removeItem('noema-user');user=null;pending=choice=report=null;draft=homeQuestion=homeSource=homeError=browseTerm='';browsePage=1;browseSource='';prepScope='all';prepCompute=prepNormalize=false;diffRequested='';exploreRequest=null;prepName=dataId='';dataVersion=0;relationView=qualityView=connectionView=null;space=activeId='';page='analysis';selected=null;updateUrl();render();return;}
   if(a==='nav'){nav=!nav;sessionStorage.setItem('noema-nav',nav?'1':'0');render();return;}
@@ -411,10 +465,14 @@ if(e.target.id==='asset-version'){const a=findAsset(assetId);if(assetAllowed(a)&
   if(a==='cancel'){pending=choice=null;render();return;}
   if(a==='suggest'){const x=s.chat.at(-1).suggestions[Number(b.dataset.index)],source=s.layers.find(l=>l.id===x.source);if(!source||source.status!=='ready')return toast('来源结果已变化，请先重新核查。');const conditions=copy(currentResult(source).conditions);if(x.intent==='inventory'){conditions.inventoryStart='';delete conditions.start;delete conditions.end;delete conditions.stores;conditions.product=x.product||conditions.product;}if(x.intent==='returns')conditions.metric='退货冲减';if(x.intent==='refunds')conditions.metric='退款金额';msg('新增问题：'+x.title,'user');startPlan({intent:x.intent,title:E.titles[x.intent],text:x.title,conditions},'add',null,source.id);return;}
   if(a==='recheck'){const l=s.layers.find(x=>x.id===b.dataset.id);if(l){const conditions=copy(l.conditions),parent=s.layers.find(x=>l.dependencies.includes(x.id)&&x.status==='ready');if(parent){const c=currentResult(parent).conditions;conditions.scope=c.scope;if(l.intent!=='inventory'){conditions.period=c.period;conditions.compare=c.compare;conditions.stores=copy(c.stores||[]);conditions.start=c.start||'';conditions.end=c.end||'';}}startPlan({intent:l.intent,title:l.title,text:l.title,conditions},'update',l.id);} return;}
-  if(a==='stop'&&job){if(job.batchKey){suspendBatch(s,true);return;}const l=s.layers.find(x=>x.id===job.layer);l.status=l.versions.length?job.prevStatus:'stopped';job=null;msg('本次查询已停止，原成功结果保留。');save();render();return;}
+  if(a==='stop'&&job){if(job.batchKey){suspendBatch(s,true);return;}const l=s.layers.find(x=>x.id===job.layer);l.status=l.versions.length?job.prevStatus:'stopped';delete l.runningPreviousStatus;job=null;msg('本次查询已停止，原成功结果保留。');save();render();return;}
   if(a==='retry'&&failed){if(s.workflow&&['running','paused','prepared'].includes(s.workflow.state))return toast('请在批次控制中处理未完成目标。');const p=copy(failed.plan);if(p.intent==='error')p.intent='overview';failed=null;execute(p);return;}
   if(a==='dismiss-failure'){failed=null;render();}
  });
+ document.addEventListener('input', event => {
+  if (event.target.id === 'question') rememberAnalysisView();
+ });
+ window.addEventListener('pagehide', rememberAnalysisView);
  window.addEventListener('storage', event => {
   if (event.key !== KEY) return;
   try {
@@ -429,6 +487,7 @@ if(e.target.id==='asset-version'){const a=findAsset(assetId);if(assetAllowed(a)&
     const layer = session?.layers.find(item => item.id === job.layer);
     if (layer?.status === 'running') {
      layer.status = layer.versions.length ? job.prevStatus : 'stopped';
+     delete layer.runningPreviousStatus;
      if (session.workflow?.state === 'running') {
       const task = session.workflow.tasks.find(item => item.key === job.batchKey);
       if (task?.state === 'running') task.state = 'pending';

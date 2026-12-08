@@ -44,3 +44,17 @@ test('staffing criterion computes each period per person when headcounts differ'
   D.hr = original;
  }
 });
+
+
+test('single-period performance has count semantics and retains distribution percentages', () => {
+ const plan = E.parse('hr', '2026年6月全部部门绩效分布');
+ assert.equal(plan.conditions.metric, '考核人数');
+ assert.equal(plan.conditions.compare, '');
+ const result = E.run('hr', plan);
+ assert.equal(result.status, 'ok');
+ assert.equal(result.conditions.metric, '考核人数');
+ assert(result.columns.some(([key]) => key === 'rate'));
+ assert(result.insight.includes('样例考核人数'));
+ assert.equal(E.run('hr', {...plan, conditions: {...plan.conditions, compare: '2026-05'}}).status, 'unsupported');
+ assert.equal(E.parse('hr', '2026年6月2026年5月全部部门绩效分布').conditions.compare, '2026-05');
+});

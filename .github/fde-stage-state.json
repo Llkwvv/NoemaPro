@@ -513,12 +513,12 @@
           {
             "path": "Noema/docs/04_frontend-prototype/IMPLEMENTATION-CHECKPOINT.md",
             "anchor": "# 原型实施接续记录（2026-12-08）",
-            "sha256": "e3c8656fe7a73aa43a1ea1592ff1720a8afcb8930030c0be0a0828fe1f1e751a"
+            "sha256": "79cee04a6d64693d1f9c8f77d399362711a572e9e191797cc4172425cf383db9"
           },
           {
             "path": "Noema/docs/04_frontend-prototype/README.md",
             "anchor": "# Noema 通用自助分析体验原型（实施候选）",
-            "sha256": "16e2da6b759aec0d129379e5e481881b53eec0a49ceafcd5f1e12e4394b41b15"
+            "sha256": "6f4170f26c5ca25fab6eb9e935de69201399ece3c5666a1f856097537cf1bb84"
           },
           {
             "path": "Noema/docs/04_frontend-prototype/REQUIREMENT-COVERAGE.md",
@@ -528,12 +528,12 @@
           {
             "path": "Noema/docs/04_frontend-prototype/assets/app.js",
             "anchor": "(() => {",
-            "sha256": "4409c2267614e09922abd62950775be8f31ea116ae0ef28be33d4f68b9393190"
+            "sha256": "2dedf99587c131df35c08fe7b39b252d2863e3f03409227dbe6211d97e5963c6"
           },
           {
             "path": "Noema/docs/04_frontend-prototype/assets/engine.js",
             "anchor": "(() => {",
-            "sha256": "1f58e29121a67b8f91bc4dfc6369116fe5a1d34c483649e90991248205d585c7"
+            "sha256": "12558ca6438647b67aaa3f76c0501804621e9c487a2c80498c9053db58bb4d45"
           },
           {
             "path": "Noema/docs/04_frontend-prototype/assets/mock-data.js",
@@ -558,7 +558,7 @@
           {
             "path": "Noema/docs/04_frontend-prototype/assets/workbench.js",
             "anchor": "/* Shared source entry and read-only preview; synthetic data only. */",
-            "sha256": "2240a3f4de78ef8c25c663909eefa7b37ab3bcbd369b1a625d408fa13102d808"
+            "sha256": "b02f6c7c6620bb867955f3908733d1460ef0bc0351ad7f6766dc7d96ba1ca6e4"
           },
           {
             "path": "Noema/docs/04_frontend-prototype/history.html",
@@ -593,12 +593,12 @@
           {
             "path": "Noema/docs/04_frontend-prototype/tests/interaction_check.py",
             "anchor": "\"\"\"v3 prototype representative browser regression, not formal REVIEW evidence.",
-            "sha256": "a6d13b76a0b94d4c316b23d93beaa26ccc24107a38bd6cae1cba21e89e072b07"
+            "sha256": "6294880c327720fd37ff18f2046edaf93756c1a98f0c531268db1618b727c734"
           },
           {
             "path": "Noema/docs/04_frontend-prototype/tests/permission_comparison_check.cjs",
             "anchor": "'use strict';",
-            "sha256": "471c6de413e7a0a1b77e7cb147ac36b4b21b08e438d051e221e5ad9a3e5d5ada"
+            "sha256": "65292e2ffd98c87a91adeefdf1741b444a8a7495bace4d87e492719ec1b77d85"
           },
           {
             "path": "Noema/docs/04_frontend-prototype/tests/professional_relation_check.cjs",
@@ -613,7 +613,7 @@
           {
             "path": "Noema/docs/04_frontend-prototype/tests/workbench_check.cjs",
             "anchor": "'use strict';",
-            "sha256": "2215bc85b900088618ca0cb921a8a0120ba393a2ea29eaf572baf2e6da678935"
+            "sha256": "5e8553751e1294d87712897f51fd8119630df814e6d67adee584dd34e738a763"
           },
           {
             "path": "Noema/docs/04_frontend-prototype/tests/workbench_ui_check.cjs",
@@ -627,7 +627,7 @@
             "evidence": {
               "path": "Noema/docs/04_frontend-prototype/IMPLEMENTATION-CHECKPOINT.md",
               "anchor": "### implementation-design-coverage",
-              "sha256": "e3c8656fe7a73aa43a1ea1592ff1720a8afcb8930030c0be0a0828fe1f1e751a"
+              "sha256": "79cee04a6d64693d1f9c8f77d399362711a572e9e191797cc4172425cf383db9"
             }
           },
           "simulation-isolation": {
@@ -635,7 +635,7 @@
             "evidence": {
               "path": "Noema/docs/04_frontend-prototype/IMPLEMENTATION-CHECKPOINT.md",
               "anchor": "### implementation-simulation-isolation",
-              "sha256": "e3c8656fe7a73aa43a1ea1592ff1720a8afcb8930030c0be0a0828fe1f1e751a"
+              "sha256": "79cee04a6d64693d1f9c8f77d399362711a572e9e191797cc4172425cf383db9"
             }
           },
           "actual-operation-checks": {
@@ -643,7 +643,7 @@
             "evidence": {
               "path": "Noema/docs/04_frontend-prototype/IMPLEMENTATION-CHECKPOINT.md",
               "anchor": "### implementation-actual-operation-checks",
-              "sha256": "e3c8656fe7a73aa43a1ea1592ff1720a8afcb8930030c0be0a0828fe1f1e751a"
+              "sha256": "79cee04a6d64693d1f9c8f77d399362711a572e9e191797cc4172425cf383db9"
             }
           },
           "open-item-disposition": {
@@ -651,7 +651,7 @@
             "evidence": {
               "path": "Noema/docs/04_frontend-prototype/IMPLEMENTATION-CHECKPOINT.md",
               "anchor": "### implementation-open-item-disposition",
-              "sha256": "e3c8656fe7a73aa43a1ea1592ff1720a8afcb8930030c0be0a0828fe1f1e751a"
+              "sha256": "79cee04a6d64693d1f9c8f77d399362711a572e9e191797cc4172425cf383db9"
             }
           }
         }
@@ -671,7 +671,7 @@
           {
             "path": "Noema/docs/04_frontend-prototype/IMPLEMENTATION-CHECKPOINT.md",
             "anchor": "## 1.18.0 集成复验与 REVIEW 准入候选（2026-12-08）",
-            "sha256": "e3c8656fe7a73aa43a1ea1592ff1720a8afcb8930030c0be0a0828fe1f1e751a"
+            "sha256": "79cee04a6d64693d1f9c8f77d399362711a572e9e191797cc4172425cf383db9"
           },
           {
             "path": "Noema/docs/04_frontend-prototype/REQUIREMENT-COVERAGE.md",

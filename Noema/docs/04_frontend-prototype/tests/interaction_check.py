@@ -419,6 +419,18 @@ with sync_playwright() as pw:
             wait_query()
             assert result()["intent"] == intent, (text, current())
             assert result()["status"] == "ok"
+            if intent == "performance":
+                expect(page.locator("#confirm-form")).to_have_count(0)
+                assert result()["conditions"]["metric"] == "考核人数"
+                assert result()["conditions"]["compare"] == ""
+                assert any(key == "rate" for key, label in result()["columns"])
+                ask("新增2026年6月全部部门绩效分布")
+                expect(page.locator('#confirm-form [name="metric"]')).to_have_value("考核人数")
+                expect(page.locator('#confirm-form [name="compare"]')).to_have_value("")
+                page.locator("#confirm-form button.primary").click()
+                wait_query()
+                assert result()["conditions"]["metric"] == "考核人数"
+
             return result()
 
         contribution = confirmed_question("比较2026年3月与2026年2月门店1109净记录金额商品变化贡献", "contribution")
@@ -573,7 +585,7 @@ with sync_playwright() as pw:
         detail()
         baseline_versions = json.loads(json.dumps(current()["layers"][0]["versions"]))
         page.clock.install()
-        page.clock.pause_at(page.evaluate("Date.now()") + 1000)
+        page.clock.pause_at((page.evaluate("Date.now()") + 1000) / 1000)
         click("edit-result", id=current()["layers"][0]["id"])
         page.locator("#confirm-form button.primary").click()
         expect(page.locator('[data-action="stop"]')).to_have_count(1)
@@ -589,6 +601,73 @@ with sync_playwright() as pw:
         admin.close()
         record("P08 live cross-tab revocation removes cached results and report export entry")
 
+
+        page.clock.resume()
+        confirmed_question("2026年3月门店1109销售记录", "records")
+        expect(page.locator("#confirm-form")).to_have_count(0)
+        assert result()["conditions"]["compare"] == ""
+
+        context_id = current()["id"]
+        detail()
+        click("next")
+        expect(page.locator(".pagination").last).to_contain_text("第 2/")
+        page.locator("#question").fill("待继续核查的草稿")
+        click("data-home")
+        click("home")
+        click("open", id=context_id)
+        page.wait_for_load_state("networkidle")
+        expect(page.locator("#question")).to_have_value("待继续核查的草稿")
+        expect(page.locator(".result-heading h2")).to_have_text("问题详情")
+        expect(page.locator(".pagination").last).to_contain_text("第 2/")
+        click("new")
+        expect(page.locator("#question")).to_have_value("")
+        click("home")
+        click("open", id=context_id)
+        page.wait_for_load_state("networkidle")
+        expect(page.locator("#question")).to_have_value("待继续核查的草稿")
+        switch("sales-zhou")
+        page.goto(BASE + "/?workspace=retail&analysis=" + context_id)
+        expect(page.locator("#question")).to_be_disabled()
+        expect(page.locator("#question")).to_have_value("")
+        switch("sales-chen")
+        page.goto(BASE + "/?workspace=retail&analysis=" + context_id)
+        expect(page.locator("#question")).to_have_value("待继续核查的草稿")
+        expect(page.locator(".pagination").last).to_contain_text("第 2/")
+        capture("10-context-restored")
+        record("P01/P03 cross-page draft, selected detail and page restore with identity and analysis isolation")
+
+        versions_before_reload = json.loads(json.dumps(current()["layers"][0]["versions"]))
+        page.clock.pause_at((page.evaluate("Date.now()") + 1000) / 1000)
+        click("edit-result", id=current()["layers"][0]["id"])
+        page.locator("#confirm-form button.primary").click()
+        expect(page.locator('[data-action="stop"]')).to_have_count(1)
+        page.reload(wait_until="networkidle")
+        assert current()["layers"][0]["status"] == "ready"
+        assert current()["layers"][0]["versions"] == versions_before_reload
+        expect(page.locator('[data-action="stop"]')).to_have_count(0)
+        page.clock.run_for(1500)
+        assert current()["layers"][0]["versions"] == versions_before_reload
+        page.clock.resume()
+        page.evaluate("""() => {
+            const db = JSON.parse(localStorage.getItem('noema-prototype-v3'));
+            const id = new URLSearchParams(location.search).get('analysis');
+            const layer = db.sessions.find(s => s.id === id).layers[0];
+            layer.status = 'running';
+            delete layer.runningPreviousStatus;
+            localStorage.setItem('noema-prototype-v3', JSON.stringify(db));
+        }""")
+        page.reload(wait_until="networkidle")
+        assert current()["layers"][0]["status"] == "stale"
+        assert current()["layers"][0]["versions"] == versions_before_reload
+        page.clock.pause_at((page.evaluate("Date.now()") + 1000) / 1000)
+        click("new")
+        ask("2026年3月门店1109净记录金额")
+        expect(page.locator('[data-action="stop"]')).to_have_count(1)
+        page.reload(wait_until="networkidle")
+        assert current()["layers"][0]["status"] == "stopped"
+        assert current()["layers"][0]["versions"] == []
+        page.clock.resume()
+        record("P05 single-query reload recovers the prior successful state and drops interrupted execution")
 
         page.goto(BASE + "/history.html")
         expect(page.locator(".history-card").first).to_be_visible()

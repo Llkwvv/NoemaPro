@@ -34,7 +34,52 @@ function makeWorkbench(D){
  const pages=Math.max(1,Math.ceil(rows.length/12));page=Math.max(1,Math.min(pages,Number.isInteger(page)?page:1));
  return {columns,grain,version:D.environments[source].version,months:D.coverage[source].completeMonths,total:records.length,count:rows.length,page,pages,rows:rows.slice((page-1)*12,page*12).map(row=>columns.map(([key])=>row[key]??"—"))};
  }
- return {resolve,quick,preview,permitted};
+ const computed={
+ retail:["amountYuan","原币金额（元）",r=>r.amount/100],
+ ecommerce:["periodNet","样例期间净额（分）",r=>r.payment-r.refund],
+ hr:["totalCost","综合成本（分）",r=>r.base+r.bonus+r.employer]};
+ const scopeKey={retail:"store",ecommerce:"channel",hr:"department"};
+ function prepare(user,source,scope="all",compute=false){
+   if(!permitted(user,source))return null;
+   const env=D.environments[source],spec=catalog[source],field=computed[source];
+   if(!env.scopes.some(([id])=>id===scope)||typeof compute!=="boolean")return null;
+   const columns=spec.columns.map(x=>[...x]);if(compute)columns.push(field.slice(0,2));
+   const original=D[source]||[],rows=original.filter(r=>scope==="all"||r[scopeKey[source]]===scope).map(r=>{
+      const out=Object.fromEntries(spec.columns.map(([key])=>[key,r[key]??null]));
+      if(compute)out[field[0]]=field[2](r);return out;
+   });
+   return {source,sourceVersion:env.version,grain:spec.grain,scope,compute,columns,total:original.length,rows,
+       profile:columns.map(([key,label])=>{const values=rows.map(r=>r[key]);const present=values.filter(v=>v!==null&&v!=="");const nums=present.filter(Number.isFinite);return {key,label,missing:values.length-present.length,distinct:new Set(present).size,min:nums.length&&nums.length===present.length?Math.min(...nums):null,max:nums.length&&nums.length===present.length?Math.max(...nums):null};}),
+       formula:compute?({retail:"金额（分）÷100",ecommerce:"样例支付金额 − 样例退款金额（不是独立事件日期净额）",hr:"固定薪资 + 绩效奖金 + 企业承担费用"})[source]:"无计算字段"};
+ }
+ function ownsDataset(user,d){return !!d&&permitted(user,d.source)&&d.owner===user.id&&d.department===user.department;}
+ function datasetVersion(user,d,version){
+   if(!ownsDataset(user,d)||!Number.isInteger(version))return null;
+   return d.versions.find(v=>v.version===version)||null;
+ }
+ function createDataset(user,id,name,source,scope,compute,at){
+   const prepared=prepare(user,source,scope,compute);name=String(name||"").trim();
+   if(!prepared||!id||!name||name.length>60)return null;
+   return {id,name,source,owner:user.id,department:user.department,scope,compute,versions:[{...prepared,version:1,at}],refresh:"已保存 v1"};
+ }
+ function refreshDataset(user,d,simulateFailure,at){
+   if(!ownsDataset(user,d))return null;
+   if(simulateFailure)return {...d,refresh:"刷新模拟失败，原有效版本保留"};
+   const prepared=prepare(user,d.source,d.scope,d.compute);
+   if(!prepared)return null;
+   const version=d.versions.at(-1).version+1;
+   return {...d,versions:[...d.versions,{...prepared,version,at}],refresh:"刷新成功，已生成 v"+version+"；旧分析仍固定原版本"};
+ }
+ function distribution(user,d,version,key){
+   const v=datasetVersion(user,d,version);if(!v)return {status:"restricted",message:"当前身份没有该数据集版本的访问许可。"};
+   const column=v.columns.find(x=>x[0]===key&&key!=="line");if(!column)return {status:"unsupported",message:"请选择当前数据集实际包含的字段。"};
+   if(!v.rows.length)return {status:"empty",message:"数据集版本无匹配记录，不表示业务金额为零。"};
+   const groups=new Map();for(const row of v.rows){const value=row[key]??null;const token=JSON.stringify(value);if(!groups.has(token))groups.set(token,{name:value===null?"缺失":String(value),count:0,sourceLines:[]});const g=groups.get(token);g.count++;g.sourceLines.push(row.line);}
+   const rows=[...groups.values()].sort((a,b)=>b.count-a.count).map(g=>({...g,rate:(g.count/v.rows.length*100).toFixed(2)+"%",sortValue:g.count,line:g.sourceLines[0],file:v.sourceVersion}));
+   const title=column[1]+"分布",metric="记录数 · "+column[1];
+   return {status:"ok",intent:"datasetDistribution",title,source:d.name+" v"+version+" / "+v.sourceVersion,conditions:{period:"数据集 v"+version,scope:d.scope,metric,compare:"",field:key,datasetVersion:version},columns:[["name","字段值"],["count","记录数"],["rate","占比"]],rows,chart:rows.map(g=>({label:g.name,current:g.count,previous:null})),kpis:[{label:"样例记录数",value:String(v.rows.length)},{label:"不同取值（含缺失组）",value:String(rows.length)},{label:"版本",value:"v"+version}],insight:title+"：共 "+v.rows.length+" 条记录，"+rows.length+" 个取值组。频数按所选版本全部匹配行计算。",notes:["固定数据集版本 v"+version+"；来源 "+v.sourceVersion+"；范围 "+d.scope+"。","准备规则："+v.formula+"。原始来源未修改；行号来自该合成源。","频数仅表示记录粒度，不代表独立订单、独立员工或因果关系。"]};
+ }
+ return {resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

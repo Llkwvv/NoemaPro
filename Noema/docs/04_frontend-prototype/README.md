@@ -96,7 +96,7 @@ python3 -m http.server 5198 --bind 127.0.0.1 --directory docs/04_frontend-protot
 
 纯 HTML／CSS／JavaScript，无 npm 安装、构建或数据库依赖。实际验看结果见 [验看记录](../03_prototype-design/verification.md)。
 
-已有 Python Playwright 和独立 Chromium 时，从 `Noema/` 执行：
+已有 Python Playwright 和独立 Chromium 时，从 `Noema/` 执行。当前脚本已按 v3 的问题/数据双入口、权限拒绝、数据集/组件版本、联合样例、目标授权及三档视口改写；尚未在真实浏览器执行，不将测试定义写成通过。旧 v2 的个人明细允许等历史行为不再是新版验收预期：
 
 ```bash
 NOEMA_BROWSER=/path/to/independent/chrome-headless-shell \

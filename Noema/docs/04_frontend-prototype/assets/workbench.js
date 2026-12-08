@@ -41,18 +41,26 @@ function makeWorkbench(D){
  ecommerce:["periodNet","逐样例行差额（分）",r=>r.payment-r.refund],
  hr:["totalCost","综合成本（分）",r=>r.base+r.bonus+r.employer]};
  const scopeKey={retail:"store",ecommerce:"channel",hr:"department"};
- function prepare(user,source,scope="all",compute=false){
+ const integerFields={retail:["amount","quantity"],ecommerce:["payment","refund","orders"],hr:["headcount","base","bonus","employer"]};
+ function strictInteger(value){
+   if(Number.isSafeInteger(value))return value;
+   if(typeof value==="string"&&/^-?\d+$/.test(value.trim())&&Number.isSafeInteger(Number(value)))return Number(value);
+   return null;
+ }
+ function prepare(user,source,scope="all",compute=false,normalize=false){
    if(!permitted(user,source))return null;
    const env=D.environments[source],spec=catalog[source],field=computed[source];
-   if(!env.scopes.some(([id])=>id===scope)||typeof compute!=="boolean")return null;
+   if(!env.scopes.some(([id])=>id===scope)||typeof compute!=="boolean"||typeof normalize!=="boolean")return null;
    const columns=spec.columns.map(x=>[...x]);if(compute)columns.push(field.slice(0,2));
    const original=D[source]||[],rows=original.filter(r=>scope==="all"||r[scopeKey[source]]===scope).map(r=>{
       const out=Object.fromEntries(spec.columns.map(([key])=>[key,r[key]??null]));
-      if(compute)out[field[0]]=field[2](r);return out;
+      if(normalize)for(const key of integerFields[source])out[key]=strictInteger(out[key]);
+       if(compute)out[field[0]]=field[2](normalize?out:r);return out;
    });
-   return {source,sourceVersion:env.version,grain:spec.grain,scope,compute,columns,total:original.length,rows,
+   if(normalize&&rows.some(r=>integerFields[source].some(k=>r[k]===null)||(compute&&!Number.isFinite(r[field[0]]))))return null;
+    return {source,sourceVersion:env.version,grain:spec.grain,scope,compute,normalize,columns,total:original.length,rows,
        profile:columns.map(([key,label])=>{const values=rows.map(r=>r[key]);const present=values.filter(v=>v!==null&&v!=="");const nums=present.filter(Number.isFinite);return {key,label,missing:values.length-present.length,distinct:new Set(present).size,min:nums.length&&nums.length===present.length?Math.min(...nums):null,max:nums.length&&nums.length===present.length?Math.max(...nums):null};}),
-       formula:compute?({retail:"金额（分）÷100",ecommerce:"样例行支付金额 − 退款金额（不是独立事件日期期间净额；不能据此汇总期间）",hr:"固定薪资 + 绩效奖金 + 企业承担费用"})[source]:"无计算字段"};
+       formula:(normalize?"严格整数转换（空值或非法值拒绝保存）；":"")+(compute?({retail:"金额（分）÷100",ecommerce:"样例行支付金额 − 退款金额（不是独立事件日期期间净额；不能据此汇总期间）",hr:"固定薪资 + 绩效奖金 + 企业承担费用"})[source]:"无计算字段")};
  }
  function sourceQuality(user,source,demo=false){
    const q=prepare(user,source);if(!q||typeof demo!=="boolean")return {status:"restricted",message:"当前身份无权核查此来源。"};
@@ -82,6 +90,29 @@ function makeWorkbench(D){
    });
    return {status:records.length?"ok":"empty",source,version:q.sourceVersion,demo,rows:records.length,issues,affected:new Set(issues.map(x=>x.position)).size,coverage:"仅核查当前获准样例的字段缺失、来源行号、数值、范围、日期与业务符号；不证明完整性、真实业务准确性或跨源一致性。"};
  }
+ function qualityHandoff(user,source,demo=false){
+   const q=sourceQuality(user,source,demo);
+   if(!["ok","empty"].includes(q.status))return {status:q.status,message:q.message};
+   const counts={};for(const x of q.issues)counts[x.code]=(counts[x.code]||0)+1;
+   const summary=[q.demo?"独立异常演示，不是实际来源缺陷":"合成来源实际扫描",q.version,"扫描 "+q.rows+" 条；受影响 "+q.affected+" 条；发现 "+q.issues.length+" 项",
+    ...q.issues.map(x=>x.label+"；扫描位置 "+x.position+"；来源行号 "+(x.line??"缺失")),
+    q.issues.length?"未解决：复核对应源记录和字段口径；确认后由有权人员修正并重新扫描。未修改来源。":"有限规则无发现；完整性、准确性与跨源一致性仍未验证。",q.coverage].join("\n");
+   return {...q,counts,summary};
+ }
+ function compareDataset(user,d,version){
+   const v=datasetVersion(user,d,version);
+   if(!v)return {status:"restricted",message:"无权读取所选数据集版本。"};
+   if(d.demo)return {status:"unsupported",message:"独立预测演示样例没有对应的可刷新业务来源。"};
+   const q=prepare(user,d.source,d.scope,d.compute,d.normalize??false);
+   if(!q||q.sourceVersion!==v.sourceVersion||JSON.stringify(q.columns)!==JSON.stringify(v.columns))return {status:"blocked",message:"来源版本、字段或准备规则无法对应；不能猜测跨版本行身份。"};
+   const index=rows=>{const m=new Map();for(const r of rows){if(!Number.isSafeInteger(r.line)||r.line<2||m.has(r.line))return null;m.set(r.line,r);}return m;};
+   const before=index(v.rows),after=index(q.rows);
+   if(!before||!after)return {status:"blocked",message:"存在无效或重复来源行号，先核查质量；不猜测行身份。"};
+   const added=[],removed=[],changed=[];
+   for(const [line,r] of after){if(!before.has(line)){added.push(line);continue;}const fields=q.columns.filter(([k])=>!Object.is(before.get(line)[k],r[k])).map(([,label])=>label);if(fields.length)changed.push({line,fields});}
+   for(const line of before.keys())if(!after.has(line))removed.push(line);
+   return {status:"ok",sourceVersion:q.sourceVersion,version,before:v.rows.length,after:q.rows.length,added,removed,changed,message:"仅对同一合成来源标识、同一规则及有效唯一行号做快照差异比较；不证明真实业务完整性，不修改数据。"};
+ }
  function connectionCheck(user,source,method,simulateFailure=false){
    if(!permitted(user,source))return {status:"restricted",message:"当前身份无权接入此来源。"};
    if(!["file","connector"].includes(method)||typeof simulateFailure!=="boolean")return {status:"unsupported",message:"请选择支持的合成演示方式。"};
@@ -94,17 +125,17 @@ function makeWorkbench(D){
    if(!ownsDataset(user,d)||!Number.isInteger(version))return null;
    return d.versions.find(v=>v.version===version)||null;
  }
- function createDataset(user,id,name,source,scope,compute,at){
-   const prepared=prepare(user,source,scope,compute);name=String(name||"").trim();
+ function createDataset(user,id,name,source,scope,compute,at,normalize=false){
+   const prepared=prepare(user,source,scope,compute,normalize);name=String(name||"").trim();
    if(!prepared||!id||!name||name.length>60)return null;
-   return {id,name,source,owner:user.id,department:user.department,scope,compute,versions:[{...prepared,version:1,at}],refresh:"已保存 v1"};
+   return {id,name,source,owner:user.id,department:user.department,scope,compute,normalize,versions:[{...prepared,version:1,at}],refresh:"已保存 v1"};
  }
  function refreshDataset(user,d,simulateFailure,at){
    if(!ownsDataset(user,d))return null;
    if(simulateFailure)return {...d,refresh:"刷新模拟失败，原有效版本保留"};
    if(d.demo)return {...d,refresh:"固定独立预测演示样例，无业务来源刷新；原有效版本保留"};
-   const prepared=prepare(user,d.source,d.scope,d.compute);
-   if(!prepared)return null;
+   const prepared=prepare(user,d.source,d.scope,d.compute,d.normalize??false);
+   if(!prepared)return {...d,refresh:"准备规则未通过，原有效版本保留"};
    const version=d.versions.at(-1).version+1;
    return {...d,versions:[...d.versions,{...prepared,version,at}],refresh:"刷新成功，已生成 v"+version+"；旧分析仍固定原版本"};
  }
@@ -332,7 +363,7 @@ function makeWorkbench(D){
    if(!Number.isSafeInteger(value)||inputs[0].chart[0].current-inputs[1].chart[0].current!==value)return reject();
    return {...result,notes:[...(result.notes||[]),"本批次实际对账：销售金额 "+inputs[0].chart[0].current+" 分 − 退货冲减 "+inputs[1].chart[0].current+" 分 = 净记录金额 "+value+" 分；两项前序有效结果同期间、同范围、同源。"],workflowEvidence:task.dependsOn.map((key,i)=>({key,layerId:w.tasks.find(t=>t.key===key).layerId,metric:expected[i],sourceLines:inputs[i].rows.flatMap(row=>row.sourceLines||[row.line]).filter(Boolean)}))};
  }
- return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,sourceQuality,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
+ return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

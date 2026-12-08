@@ -145,6 +145,46 @@ function makeWorkbench(D){
    const groups=products.map(p=>{const source=D.retail.filter(x=>x.productId===p.id);return {id:p.id,name:p.name,amount:source.reduce((s,x)=>s+x.amount,0),count:source.length,recordLines:source.map(x=>x.line),catalogLine:p.line};});
    return {status:"ok",source:"零售样例 r1 + 独立商品维表 c1",contract:"销售明细 productId → 商品维表唯一 id，多对一；同一零售许可域内显式联算",groups,total:D.retail.length,amount:groups.reduce((s,x)=>s+x.amount,0)};
  }
+ const clone=x=>JSON.parse(JSON.stringify(x));
+ const assetKinds=["component","plan","project","dashboard"];
+ function assetAccess(user,a,action="view"){
+   if(!user||!a||!assetKinds.includes(a.kind)||!permitted(user,a.source)||a.department!==user.department||!Array.isArray(a.versions)||!a.versions.length)return false;
+   if(a.versions.some(v=>v.result?.intent==="employeeDetails"))return false;
+   if(a.owner===user.id)return ["view","copy","edit","share","delete","export","refresh","run"].includes(action);
+   if(a.dataset||["project","dashboard"].includes(a.kind))return false;
+   const grant=a.grants?.[user.id];
+   return Array.isArray(grant)&&grant.includes("view")&&["view","copy","edit","export","run"].includes(action)&&grant.includes(action);
+ }
+ function makeAsset(user,id,kind,title,source,content,at,dataset=null){
+   title=String(title||"").trim();
+   if(!permitted(user,source)||!assetKinds.includes(kind)||!title||title.length>100||!id||!content)return null;
+   if(kind==="component"&&(content.result?.status!=="ok"||content.result.intent==="employeeDetails"))return null;
+   if(kind==="plan"&&(!content.plan||content.plan.intent!=="overview"||dataset))return null;
+   if(["project","dashboard"].includes(kind)&&(!Array.isArray(content.components)||!content.components.length||content.components.some(x=>!x.result||x.result.intent==="employeeDetails")))return null;
+   return {id,kind,source,owner:user.id,department:user.department,dataset:dataset?clone(dataset):null,grants:{},versions:[{...clone(content),title,version:1,at}]};
+ }
+ function reviseAsset(user,a,action,content,at){
+   if(!assetAccess(user,a,action)||!["edit","refresh"].includes(action))return null;
+   const old=a.versions.at(-1),title=String(content.title??old.title).trim();if(!title||title.length>100)return null;
+   let next={...clone(old),title,version:old.version+1,at};
+   if(action==="refresh"){
+     if(a.kind!=="dashboard"||!Array.isArray(content.components)||!content.components.length||content.components.some(x=>!x.result||x.result.intent==="employeeDetails"))return null;
+     next.components=clone(content.components);
+   }
+   return {...a,versions:[...a.versions,next]};
+ }
+ function grantAsset(user,a,target,actions){
+   if(!assetAccess(user,a,"share")||a.dataset||!["component","plan"].includes(a.kind)||!target||target.id===user.id||target.department!==user.department||!permitted(target,a.source)||!Array.isArray(actions)||actions.some(x=>!["view","copy","edit","export","run"].includes(x))||actions.length&&!actions.includes("view"))return null;
+   return {...a,grants:{...a.grants,[target.id]:[...new Set(actions)]}};
+ }
+ function copyAsset(user,a,id,at){
+   if(!assetAccess(user,a,"copy"))return null;const old=clone(a.versions.at(-1));
+   return {...clone(a),id,owner:user.id,grants:{},versions:[{...old,version:1,at,title:old.title+"（复用）"}],derivedFrom:{id:a.id,version:old.version}};
+ }
+ function filterAsset(result,term){
+   const needle=String(term||"").trim().toLowerCase(),rows=(result.fullRows||result.rows||[]).filter(r=>result.columns.some(([key])=>String(r[key]??"").toLowerCase().includes(needle)));
+   return {rows,count:rows.length,total:(result.fullRows||result.rows||[]).length};
+ }
  const modes=["step","plan","dynamic","goal"];
  function batch(user,source,mode,text,goal="",period="",scope=""){
    if(!permitted(user,source)||!modes.includes(mode)||mode==="step")return {status:"denied",message:"请选择获准的数据来源和批量执行模式。"};
@@ -163,7 +203,7 @@ function makeWorkbench(D){
    }
    return {status:"ready",workflow:{mode,source,goal:mode==="goal"?String(goal).trim():"",period:mode==="goal"?period:"",scope:mode==="goal"?scope:"",state:"prepared",tasks}};
  }
- return {resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,modes,professional,forecastDemo,relation};
+ return {resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

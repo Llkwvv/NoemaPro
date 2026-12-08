@@ -42,6 +42,7 @@
  }
  function run(w,plan){
   const c=clone(plan.conditions);let kind=plan.intent;
+  if(kind==='employeeDetails')return M.query(w,c,'restricted');
   const map={products:['overview','products'],stores:['overview','stores'],channels:['overview','default'],trend:['overview','trend'],records:['overview','records'],returns:['overview','products'],refunds:['overview','default'],costParts:['overview','default'],departments:['overview','records'],movements:['movements','departments'],staffing:['staffing','departments'],performance:['performance','default']};
   if(c.start&&c.end&&c.start>c.end)return {...M.query(w,c,'unsupported'),message:'开始日期晚于结束日期，请调整后查询。'};
   if(c.start&&c.end&&(!M.acceptedMonths(w).includes(c.start.slice(0,7))||!M.acceptedMonths(w).includes(c.end.slice(0,7))))return M.query(w,c,'gap');
@@ -86,12 +87,13 @@
   }
   if(c.sort==='delta')r.rows.sort((a,b)=>(a.deltaValue||0)-(b.deltaValue||0));
   if(c.sort==='descending')r.rows.sort((a,b)=>(b.sortValue||0)-(a.sortValue||0));
-  if(c.topN){r.fullRows=r.rows;r.rows=r.rows.slice(0,c.topN);r.notes.push(`本次展示前 ${c.topN} 项；整体金额仍按完整确认范围计算，下载保留完整查询数据。`);}
+  if(c.topN){r.fullRows=[...r.rows];r.rows=r.rows.slice(0,c.topN);r.notes.push(`本次展示前 ${c.topN} 项；整体金额仍按完整确认范围计算，下载保留完整查询数据。`);}
+  if((c.sort||c.topN)&&r.chart.length){const chartByName=new Map(r.chart.map(x=>[x.label,x]));r.chart=r.rows.map(x=>chartByName.get(x.name)).filter(Boolean);}
   if(!r.rows.length){r.status='empty';r.kpis=[];r.chart=[];r.insight='当前确认范围没有匹配记录；不能将其解释为金额为零或业务没有发生。';}
-  r.notes=r.notes.filter(x=>!x.includes('没有获批')&&!x.includes('未配置许可')&&!x.includes('全部候选'));
+  r.notes=r.notes.filter(x=>!x.includes('没有获批')&&!x.includes('全部候选'));
   return r;
  }
- function sourceLines(w,c){const source=w==='retail'?D.retail:w==='hr'?D.hr:D.ecommerce;return source.filter(x=>[c.period,c.compare].filter(Boolean).some(m=>(x.date||x.month).startsWith(m))&&(c.scope==='all'||(x.store||x.department||x.channel)===c.scope)).map(x=>x.line);}
+ function sourceLines(w,c){const source=w==='retail'?D.retail:w==='hr'?D.hr:D.ecommerce;return source.filter(x=>{const date=x.date||x.month;const period=c.start&&c.end?date>=c.start&&date<=c.end:[c.period,c.compare].filter(Boolean).some(m=>date.startsWith(m));const scope=c.stores?.length?c.stores.includes(x.store):c.scope==='all'||(x.store||x.department||x.channel)===c.scope;return period&&scope;}).map(x=>x.line);}
  function suggestions(w,layer){
   const r=layer.versions.at(-1)?.result;if(!r||layer.status==='stale')return [];
   const kind=layer.intent;

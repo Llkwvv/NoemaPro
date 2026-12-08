@@ -79,7 +79,18 @@ function makeWorkbench(D){
    const title=column[1]+"分布",metric="记录数 · "+column[1];
    return {status:"ok",intent:"datasetDistribution",title,source:d.name+" v"+version+" / "+v.sourceVersion,conditions:{period:"数据集 v"+version,scope:d.scope,metric,compare:"",field:key,datasetVersion:version},columns:[["name","字段值"],["count","记录数"],["rate","占比"]],rows,chart:rows.map(g=>({label:g.name,current:g.count,previous:null})),kpis:[{label:"样例记录数",value:String(v.rows.length)},{label:"不同取值（含缺失组）",value:String(rows.length)},{label:"版本",value:"v"+version}],insight:title+"：共 "+v.rows.length+" 条记录，"+rows.length+" 个取值组。频数按所选版本全部匹配行计算。",notes:["固定数据集版本 v"+version+"；来源 "+v.sourceVersion+"；范围 "+d.scope+"。","准备规则："+v.formula+"。原始来源未修改；行号来自该合成源。","频数仅表示记录粒度，不代表独立订单、独立员工或因果关系。"]};
  }
- return {resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution};
+ const personal=/姓名|员工明细|员工信息|员工编号|员工ID|个人薪资|个人工资|薪资明细|工资明细|个人绩效|逐人|每人薪资|按人排名|按个人/;
+ function permission(user,source,text="",intent=""){
+   if(!permitted(user,source))return {status:"denied",reason:"当前身份未配置该来源的查看许可。"};
+   const question=String(text);
+   if(intent==="employeeDetails"||personal.test(question)){
+     if(source==="hr"&&/成本汇总|综合人力成本|月末人数|部门成本/.test(question)&&/同时|以及|并且|另查|分别|和/.test(question)&&!/按(?:个人|姓名|员工)|基于|关联|匹配|筛选|排名|除以/.test(question))return {status:"partial",reason:"仅可独立返回获准的部门级汇总；个人身份或明细字段未配置许可。"};
+     return {status:"denied",reason:"个人身份及明细字段未配置许可；不能用受限字段进行筛选、关联、排名或推断。"};
+   }
+   return {status:"allowed"};
+ }
+ function safeSession(s){return !!s&&Array.isArray(s.layers)&&Array.isArray(s.reports)&&!s.layers.some(l=>l.intent==="employeeDetails"||l.versions?.some(v=>v.result?.intent==="employeeDetails"))&&!s.reports.some(r=>r.results?.some(x=>x.result?.intent==="employeeDetails"));}
+ return {resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

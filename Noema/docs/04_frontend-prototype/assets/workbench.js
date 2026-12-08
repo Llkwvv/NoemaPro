@@ -153,6 +153,21 @@ function makeWorkbench(D){
    const version=d.versions.at(-1).version+1;
    return {...d,versions:[...d.versions,{...prepared,version,at}],refresh:"刷新成功，已生成 v"+version+"；旧分析仍固定原版本"};
  }
+ function configureDatasetRefresh(user,d,cadence,at){
+   if(!ownsDataset(user,d)||d.demo||!["manual","daily","weekly"].includes(cadence)||!Number.isSafeInteger(at)||at<0)return null;
+   const interval=({daily:86400000,weekly:604800000})[cadence];
+   if(cadence==="manual")return {...d,refreshPlan:null};
+   if(!Number.isSafeInteger(at+interval)||at+interval>8640000000000000)return null;
+   return {...d,refreshPlan:{cadence,createdAt:at,nextAt:at+interval,mode:"candidate-only"}};
+ }
+ function datasetImpact(user,d,sessions=[],assets=[]){
+   if(!ownsDataset(user,d)||!Array.isArray(sessions)||!Array.isArray(assets))return null;
+   const latest=d.versions.at(-1)?.version,links=[];
+   const valid=x=>x?.id===d.id&&!!datasetVersion(user,d,x.version);
+   for(const s of sessions){if(s?.owner!==user.id||s.department!==user.department||s.workspace!==d.source||!safeSession(s)||!valid(s.dataset))continue;links.push({id:s.id,kind:"analysis",title:String(s.title||"未命名分析"),version:s.dataset.version,older:s.dataset.version!==latest});}
+   for(const a of assets){if(a?.owner!==user.id||a.source!==d.source||!valid(a.dataset)||!assetAccess(user,a,"view"))continue;links.push({id:a.id,kind:a.kind,title:String(a.versions.at(-1).title||"未命名资产"),version:a.dataset.version,older:a.dataset.version!==latest});}
+   return {latest,links,older:links.filter(x=>x.older).length,message:"所有引用固定原版本；刷新新增快照，不自动重算或覆盖历史分析、报告和资产。"};
+ }
  function distribution(user,d,version,key){
    const v=datasetVersion(user,d,version);if(!v)return {status:"restricted",message:"当前身份没有该数据集版本的访问许可。"};
    const column=v.columns.find(x=>x[0]===key&&key!=="line");if(!column)return {status:"unsupported",message:"请选择当前数据集实际包含的字段。"};
@@ -399,7 +414,7 @@ function makeWorkbench(D){
    if(!Number.isSafeInteger(value)||inputs[0].chart[0].current-inputs[1].chart[0].current!==value)return reject();
    return {...result,notes:[...(result.notes||[]),"本批次实际对账：销售金额 "+inputs[0].chart[0].current+" 分 − 退货冲减 "+inputs[1].chart[0].current+" 分 = 净记录金额 "+value+" 分；两项前序有效结果同期间、同范围、同源。"],workflowEvidence:task.dependsOn.map((key,i)=>({key,layerId:w.tasks.find(t=>t.key===key).layerId,metric:expected[i],sourceLines:inputs[i].rows.flatMap(row=>row.sourceLines||[row.line]).filter(Boolean)}))};
  }
- return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,canReorderBatch,reorderBatch,cancelBatchTask,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
+ return {effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,configureDatasetRefresh,datasetImpact,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,canReorderBatch,reorderBatch,cancelBatchTask,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

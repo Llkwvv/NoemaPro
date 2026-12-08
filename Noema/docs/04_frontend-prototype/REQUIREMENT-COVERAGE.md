@@ -8,13 +8,13 @@
 | [confirm-scope](../02_requirement-playground/index.html#confirm-scope) · 分析条件推荐与确认 | 单步月份/范围澄清、查询条件修改 | 条件来源显式区分及多条件场景 |
 | [data-exploration](../02_requirement-playground/index.html#data-exploration) · 自主数据探索 | 来源预览、字段画像、固定数据集分布 | 字段探索与结果直接接续的完整路径 |
 | [data-access](../02_requirement-playground/index.html#data-access) · 自助结构化数据接入 | 获准目录、版本、范围；文件/连接器接入演示、重复复用、失败保持 | 真实交互验证；明确仅内置合成源，不是上传 |
-| [data-preparation](../02_requirement-playground/index.html#data-preparation) · 分析性数据准备 | 范围筛选、计算字段、前后行数及关系校验 | 通用类型转换、合并、聚合/关联准备规则 |
+| [data-preparation](../02_requirement-playground/index.html#data-preparation) · 分析性数据准备 | 范围筛选、计算字段、显式严格整数转换及失败保留、前后行数及关系校验 | 更多类型及合并、聚合/关联准备规则；真实交互验证 |
 | [dataset-lifecycle](../02_requirement-playground/index.html#dataset-lifecycle) · 分析数据集生命周期 | 私有保存、版本固定、刷新成功/失败 | 定期刷新候选及受影响记录 |
 | [ad-hoc-query](../02_requirement-playground/index.html#ad-hoc-query) · 即席查询 | 来源明确查询、固定数据集分组/切片及排序 | 任意获准字段组合和真实交互 |
 | [comparison-ranking](../02_requirement-playground/index.html#comparison-ranking) · 对比、趋势与排名分析 | 可比期间、差额、分组及 Top N | 完整趋势、部分月份与贡献路径 |
 | [multidimensional-analysis](../02_requirement-playground/index.html#multidimensional-analysis) · 多维分析（OLAP） | 固定数据集二维分组、切片及透视 | 显式上卷下钻、更多维度 |
 | [business-analysis-methods](../02_requirement-playground/index.html#business-analysis-methods) · 业务分析方法 | 部分统计、比较、分组及趋势 | 构成贡献与缺依据方法选择 |
-| [deep-investigation](../02_requirement-playground/index.html#deep-investigation) · 业务异常与深度数据排查 | 实际样例质量扫描，重复/缺失/无效日期/数值/范围/符号，行号；独立异常演示 | 来源差异、业务异常定位与可交接摘要 |
+| [deep-investigation](../02_requirement-playground/index.html#deep-investigation) · 业务异常与深度数据排查 | 实际样例质量扫描、异常定位、独立异常演示、可下载技术交接摘要；同源固定版本按唯一行号核查差异 | 业务异常综合定位、跨源差异及真实浏览器/文件验证 |
 | [statistical-analysis](../02_requirement-playground/index.html#statistical-analysis) · 统计分析 | 描述统计、字段选择、样本不足 | 相关/假设的完整交互核验 |
 | [analytical-modeling](../02_requirement-playground/index.html#analytical-modeling) · 分析建模 | 独立合成一元线性回归 | 完整参数评估与可见限制 |
 | [time-series-forecast](../02_requirement-playground/index.html#time-series-forecast) · 时间序列与预测 | 独立六期预测、滚动误差和不足拒绝 | 观测预测可视化与交互验证 |

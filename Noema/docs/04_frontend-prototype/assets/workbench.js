@@ -90,7 +90,25 @@ function makeWorkbench(D){
    return {status:"allowed"};
  }
  function safeSession(s){return !!s&&Array.isArray(s.layers)&&Array.isArray(s.reports)&&!s.layers.some(l=>l.intent==="employeeDetails"||l.versions?.some(v=>v.result?.intent==="employeeDetails"))&&!s.reports.some(r=>r.results?.some(x=>x.result?.intent==="employeeDetails"));}
- return {resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession};
+ const modes=["step","plan","dynamic","goal"];
+ function batch(user,source,mode,text,goal="",period="",scope=""){
+   if(!permitted(user,source)||!modes.includes(mode)||mode==="step")return {status:"denied",message:"请选择获准的数据来源和批量执行模式。"};
+   if(mode==="goal"&&(!String(goal).trim()||!D.coverage[source].completeMonths.includes(period)||!D.environments[source].scopes.some(([id])=>id===scope)))return {status:"clarify",message:"目标授权需要明确业务目标、获准月份和范围。"};
+   const raw=String(text||"").split(/[；;\n]+/).map(t=>t.trim()).filter(Boolean);
+   if(raw.length<2||raw.length>6)return {status:"clarify",message:"请列出 2–6 个明确的独立指标目标，每个使用分号或换行分隔。"};
+   const tasks=[];
+   for(const question of raw){
+     const entry=resolve(user,question,source),grant=permission(user,source,question);
+     const q=quick(source,question);
+     if(entry.status!=="ready"||grant.status!=="allowed"||q?.status!=="ready")return {status:"clarify",message:"目标“"+question+"”仍有缺项、风险或不支持的计算；请单独澄清，不会自动扩展执行范围。"};
+     if(mode==="goal"&&(q.conditions.period!==period||q.conditions.scope!==scope))return {status:"denied",message:"目标超出明确授权月份或范围；不会自动执行。"};
+     const key=JSON.stringify(q.conditions);
+     if(tasks.some(t=>t.key===key))return {status:"clarify",message:"计划包含重复的相同范围与指标，请合并后再执行。"};
+     tasks.push({key,title:q.conditions.metric,text:question,conditions:q.conditions,state:"pending"});
+   }
+   return {status:"ready",workflow:{mode,source,goal:mode==="goal"?String(goal).trim():"",period:mode==="goal"?period:"",scope:mode==="goal"?scope:"",state:"prepared",tasks}};
+ }
+ return {resolve,quick,preview,permitted,prepare,ownsDataset,datasetVersion,createDataset,refreshDataset,distribution,permission,safeSession,batch,modes};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

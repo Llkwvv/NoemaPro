@@ -1,0 +1,16 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const window={};new Function('window',fs.readFileSync(path.join(__dirname,'../assets/mock-data.js'),'utf8'))(window);
+const D=window.NoemaData,W=require('../assets/workbench.js')(D),u=D.profiles[0],hr=D.profiles[3];
+const text='2026年3月门店1109销售金额；2026年3月门店1109净记录金额';
+let n=0;const test=(name,fn)=>{fn();n++;console.log('PASS '+name);};
+test('plan and dynamic have explicit tasks',()=>{for(const mode of ['plan','dynamic']){const x=W.batch(u,'retail',mode,text);assert.equal(x.status,'ready');assert.equal(x.workflow.state,'prepared');assert.equal(x.workflow.tasks.length,2);}});
+test('step cannot silently batch',()=>assert.equal(W.batch(u,'retail','step',text).status,'denied'));
+test('goal needs explicit scope',()=>assert.equal(W.batch(u,'retail','goal',text).status,'clarify'));
+test('goal valid exact authorization',()=>assert.equal(W.batch(u,'retail','goal',text,'门店经营复核','2026-03','1109').status,'ready'));
+test('goal rejects different scope',()=>assert.equal(W.batch(u,'retail','goal',text,'门店经营复核','2026-03','1110').status,'denied'));
+test('ambiguous question blocks batch',()=>assert.equal(W.batch(u,'retail','dynamic','门店销售金额；2026年3月门店1109净记录金额').status,'clarify'));
+test('duplicate question not reexecuted',()=>assert.equal(W.batch(u,'retail','plan','2026年3月门店1109销售金额；2026年3月门店1109销售金额').status,'clarify'));
+test('private fields rejected',()=>assert.equal(W.batch(hr,'hr','dynamic','2026年6月全部部门综合人力成本；2026年6月全部部门固定薪资以及员工姓名').status,'clarify'));
+test('cross-source denied',()=>assert.equal(W.batch(u,'retail','dynamic','2026年3月门店1109销售金额；2026年6月京东支付金额').status,'clarify'));
+console.log(n+' batch tests passed');

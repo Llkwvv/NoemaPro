@@ -117,7 +117,7 @@ owner 独立审批成功后完成 PR #36 精确 head 合并及实际 main 回读
 
 当前源文件真实 Chromium 回归 27 组通过。命令从 Noema/ 执行：NOEMA_BROWSER=/usr/bin/chromium NOEMA_CAPTURE_DIR=/tmp/noema-cloud-release-candidate-2 python3 docs/04_frontend-prototype/tests/interaction_check.py。测试使用中文 locale、Asia/Singapore 时区；三档视口检查及实际截图；结果含 27 条检查名称及零未处理页面异常。跨标签在途查询用 Chromium 的 Playwright 时钟暂停 650ms 定时回调以确定性复现并发顺序，撤销/恢复仍由第二个真实页面操作并产生实际 storage 事件，随后推进时钟验证迟到回调无法覆盖旧成功。此项使用真实 DOM/浏览器，不是 V8 模拟 DOM。
 
-9 个原生 Node CJS 脚本 147 项通过，其中 workbench_ui_check.cjs 的13项明确为模拟 DOM；其他为逻辑检查。7 个 JS 文件语法检查通过，git diff --check 通过。所有浏览器截图/CSV/PDF/DOCX/TXT、Node结果、源文件 SHA256 保留在 /workspace/scratch/noema-cloud-evidence-20261208/。source-sha256.json 绑定实际运行源码，results.json 为本次27组结果。历史失败的截图及结果位于各独立 /tmp/noema-cloud-* 目录，最终结果目录为全新目录，不混入旧失败产物。
+9 个原生 Node CJS 脚本 147 项通过，其中 workbench_ui_check.cjs 的13项明确为模拟 DOM；其他为逻辑检查。6 个 JS 文件语法检查通过，git diff --check 通过。所有浏览器截图/CSV/PDF/DOCX/TXT、Node结果、源文件 SHA256 保留在 /workspace/scratch/noema-cloud-evidence-20261208/。source-sha256.json 绑定实际运行源码，results.json 为本次27组结果。历史失败的截图及结果位于各独立 /tmp/noema-cloud-* 目录，最终结果目录为全新目录，不混入旧失败产物。
 
 PDF 已渲染实际查看；DOCX 用 LibreOfficeDev 26.8.0.0.alpha0 实际加载并转PDF，原代表报告的孤立尾行问题通过段落保持及间距整改后复验为一页，中文、图表及可编辑 OOXML 表格保留。office-overview.pdf/png 为办公软件渲染证据。尚未在 Microsoft Word 本体运行。
 
@@ -132,3 +132,5 @@ PDF 已渲染实际查看；DOCX 用 LibreOfficeDev 26.8.0.0.alpha0 实际加载
 ### 1.18.0 真实执行反馈证据
 
 本轮在可见关键通知后连续执行环境核查、独立同步、原生/真实浏览器检查、视觉与文件整改和多项实现，没有以一次 Commit 或 PR 完成停止。Cloud 具备当前任务全部执行能力，无需切换本地。通用反馈问题候选是可信检查的失败摘要未包含具体 errors，原失败 run 48074444183 attempt1 对 head 4c4ed1c 返回空 stage checks；本地同精确基线检查 PASS，attempt2 的 trusted job 147508473449 和 App检查通过。首次根因未确认，不能归因门禁或代码已损坏。完整 Actions 日志跳转域被当前网络策略拒绝，已改用 check API 摘要并进行一次有依据重跑，未扩大网络或替代 App批准。此证据保存在本接续记录，尚未改中央通用代码。
+
+完整目标退出复核已真实执行中央1.18.0 execution_continuity.py --exit-check，保留37稳定任务、环境/回归/视觉文件、控制面同步、候选集成及独立REVIEW依赖。结果 MATCH / WAIT，exit=0；skill-sync 阻塞于owner审批，候选集成及后续REVIEW沿真实依赖等待，无就绪实施任务。投影及结果存于上述证据目录。此结果仅表示等待状态与投影一致，不代表阶段批准、专业验收或后台调度。

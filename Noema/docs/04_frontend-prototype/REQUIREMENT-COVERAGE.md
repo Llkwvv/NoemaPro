@@ -8,7 +8,7 @@
 | [confirm-scope](../02_requirement-playground/index.html#confirm-scope) · 分析条件推荐与确认 | 单步月份/范围澄清、查询条件修改 | 条件来源显式区分及多条件场景 |
 | [data-exploration](../02_requirement-playground/index.html#data-exploration) · 自主数据探索 | 来源预览、字段画像、固定数据集分布 | 字段探索与结果直接接续的完整路径 |
 | [data-access](../02_requirement-playground/index.html#data-access) · 自助结构化数据接入 | 获准目录、版本、范围；文件/连接器接入演示、重复复用、失败保持 | 真实交互验证；明确仅内置合成源，不是上传 |
-| [data-preparation](../02_requirement-playground/index.html#data-preparation) · 分析性数据准备 | 范围筛选、计算字段、显式严格整数转换及失败保留、前后行数及关系校验 | 更多类型及合并、聚合/关联准备规则；真实交互验证 |
+| [data-preparation](../02_requirement-playground/index.html#data-preparation) · 分析性数据准备 | 范围筛选、计算字段、显式严格整数转换及失败保留、同源互斥范围纵向合并、按范围聚合预览及关系校验 | 更多类型、通用合并/物化聚合及关联准备规则；真实交互验证 |
 | [dataset-lifecycle](../02_requirement-playground/index.html#dataset-lifecycle) · 分析数据集生命周期 | 私有保存、版本固定、刷新成功/失败 | 定期刷新候选及受影响记录 |
 | [ad-hoc-query](../02_requirement-playground/index.html#ad-hoc-query) · 即席查询 | 来源明确查询、固定数据集分组/切片及排序 | 任意获准字段组合和真实交互 |
 | [comparison-ranking](../02_requirement-playground/index.html#comparison-ranking) · 对比、趋势与排名分析 | 可比期间、差额、分组及 Top N | 完整趋势、部分月份与贡献路径 |

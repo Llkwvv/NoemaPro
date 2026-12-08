@@ -20,7 +20,7 @@
 | [time-series-forecast](../02_requirement-playground/index.html#time-series-forecast) · 时间序列与预测 | 独立六期预测、滚动误差和不足拒绝 | 观测预测可视化与交互验证 |
 | [human-ai-collaboration](../02_requirement-playground/index.html#human-ai-collaboration) · 人机双向协同分析 | 会话、条件直接编辑、执行版本 | 多模式与直接操作双向完整回归 |
 | [guided-investigation](../02_requirement-playground/index.html#guided-investigation) · 多级 AI 执行与用户接管 | 四模式、有限批次、暂停/恢复/停止 | 推荐、复杂歧义及单步接管 |
-| [multiple-goals](../02_requirement-playground/index.html#multiple-goals) · 统一上下文与多目标进度 | 目标授权生成三任务及净额依赖/重试 | 目标重排、独立结束/取消与更复杂依赖 |
+| [multiple-goals](../02_requirement-playground/index.html#multiple-goals) · 统一上下文与多目标进度 | 目标授权生成三任务及净额依赖/重试；待确认或暂停时独立任务重排、单项取消与依赖隔离 | 单项完成后的独立结束、更多复杂依赖及真实交互 |
 | [evidence-view](../02_requirement-playground/index.html#evidence-view) · 计算口径、来源证据与结果呈现 | 执行版本、条件、来源及行号 | 跨视图、图表、报告出口逐项核对 |
 | [failure-gaps](../02_requirement-playground/index.html#failure-gaps) · 差异化失败及缺口反馈 | 无记录/未覆盖/缺依据/拒绝/失败及旧结果保留 | 全部异常恢复与联动 |
 | [stage-summary](../02_requirement-playground/index.html#stage-summary) · 阶段小结与专题分析报告 | 有效结果报告快照、PDF/DOCX 生成代码 | 真实文件下载、内容与未解决项验证 |

@@ -6,7 +6,7 @@
  const change=(a,b)=>b>0?`${((a-b)/b*100).toFixed(2)}%`:'不适用';
  const env=w=>D.environments[w]||D.environments.retail;
  const defaults=w=>({period:acceptedMonths(w).at(-1),compare:acceptedMonths(w).at(-2)||'',scope:env(w).scope,metric:env(w).metric,product:D.products[0],inventoryStart:''});
- const scopeName=(w,c)=>env(w).scopes.find(x=>x[0]===c.scope)?.[1]||'范围待确认';
+ const scopeName=(w,c)=>{const e=env(w);if(Number.isInteger(c.datasetVersion)&&typeof c.scope==='string'&&c.scope.includes('|')){const keys=c.scope.split('|');if(keys.length===2&&new Set(keys).size===2&&keys.every(k=>k!=='all'&&e.scopes.some(([id])=>id===k)))return keys.map(k=>e.scopes.find(([id])=>id===k)[1]).join(' + ');}return e.scopes.find(x=>x[0]===c.scope)?.[1]||'范围待确认';};
  const acceptedMonths=w=>[...D.coverage[w].completeMonths].sort();
  function classify(w,text) {
    if(/随便|没有目标|扫描全部|全域/.test(text)) return 'purpose';

@@ -60,6 +60,7 @@
    if(w==='retail') {
      const select=month=>D.retail.filter(x=>(month===c.period&&c.start&&c.end?x.date>=c.start&&x.date<=c.end:month&&x.date.startsWith(month))&&(c.scope==='all'||x.store===c.scope));
      const now=select(c.period),before=select(c.compare);
+     if(!now.length||c.compare&&!before.length)return query(w,c,'empty',group);
      const metric=items=>c.metric==='销售金额'?sum(items.filter(x=>x.amount>=0),'amount'):c.metric==='退货冲减'?-sum(items.filter(x=>x.amount<0),'amount'):c.metric==='记录数'?items.length:sum(items,'amount');
      const a=metric(now),b=metric(before),fmt=c.metric==='记录数'?number:money;
      result.title=`${scopeName(w,c)} · ${c.metric}比较`;
@@ -69,7 +70,7 @@
        result.rows=now.map(x=>({...x,store:`门店 ${x.store}`,amount:money(x.amount),sortValue:x.amount,file:'零售样例销售记录.csv'}));
      } else {
        const key=group==='stores'?'store':group==='trend'?'date':'product';
-       const keys=[...new Set(now.map(x=>key==='date'?x.date.slice(-2):x[key]))];
+       const keys=[...new Set([...now,...before].map(x=>key==='date'?x.date.slice(-2):x[key]))];
        result.columns=[['name',key==='store'?'门店':key==='date'?'日（对比相同日序）':'商品'],['current',c.period],['previous',c.compare],['delta','差额'],['rate','变化率']];
        result.rows=keys.map((name,i)=>{const filter=items=>items.filter(x=>(key==='date'?x.date.slice(-2):x[key])===name);const av=metric(filter(now)),bv=metric(filter(before));return {name:key==='store'?`门店 ${name}`:name,current:fmt(av),previous:fmt(bv),delta:fmt(av-bv),rate:change(av,bv),sortValue:av,deltaValue:av-bv,product:key==='product'?name:null,sourceLines:[...filter(now),...filter(before)].map(x=>x.line),line:filter(now)[0]?.line||i+2,file:'零售样例销售记录.csv'};});
        result.chart=result.rows.map(x=>({label:x.name,current:x.sortValue,previous:x.sortValue-x.deltaValue}));
@@ -77,20 +78,22 @@
      result.insight=`${c.period}的${c.metric}为 ${fmt(a)}，对比 ${c.compare}${a>=b?'增加':'减少'} ${fmt(Math.abs(a-b))}（${change(a,b)}）。先核对差异集中范围，再选择是否继续调查。`;
      result.notes=['金额单位：原币种数值；退货按发生日以负数计入，净记录金额为带符号原金额之和。记录数不是订单数。','不同单位和历史区间不混加。商品比较是原零售基础能力，自动商品贡献拆解未在本轮扩展。'];
    } else if(w==='ecommerce') {
-     const select=month=>D.ecommerce.filter(x=>month&&x.date.startsWith(month)&&(c.scope==='all'||x.channel===c.scope));
+     const select=month=>D.ecommerce.filter(x=>month&&(x.paymentDate.startsWith(month)||x.refundDate.startsWith(month))&&(c.scope==='all'||x.channel===c.scope)).map(x=>({...x,payment:x.paymentDate.startsWith(month)?x.payment:0,orders:x.paymentDate.startsWith(month)?x.orders:0,refund:x.refundDate.startsWith(month)?x.refund:0,paymentMatched:x.paymentDate.startsWith(month),refundMatched:x.refundDate.startsWith(month)}));
      const now=select(c.period),before=select(c.compare);
+     if(!now.length||c.compare&&!before.length)return query(w,c,'empty',group);
      const metric=items=>sum(items,c.metric==='退款金额'?'refund':c.metric==='支付订单数'?'orders':c.metric==='净额'?x=>x.payment-x.refund:'payment');
      const a=metric(now),b=metric(before),fmt=c.metric==='支付订单数'?number:money;
      const key=group==='products'?'product':'channel';
      result.title=`${scopeName(w,c)} · ${c.metric}比较`;
      result.kpis=[{label:c.period+' '+c.metric,value:fmt(a)},{label:c.compare+' 对比期',value:fmt(b)},{label:'差额 / 变化率',value:fmt(a-b),detail:change(a,b)},{label:'支付金额 / 退款金额',value:money(sum(now,'payment')),detail:`退款 ${money(sum(now,'refund'))}`}];
-     if(group==='records') {result.columns=[['date','业务日期'],['channel','渠道'],['product','商品'],['payment','支付金额'],['refund','退款金额']];result.rows=now.map(x=>({...x,payment:money(x.payment),refund:money(x.refund),sortValue:x.payment,file:'电商样例期间汇总.csv'}));}
-     else {result.columns=[['name',key==='channel'?'渠道':'商品'],['current',c.period],['previous',c.compare],['delta','差额'],['rate','变化率']];result.rows=[...new Set(now.map(x=>x[key]))].map(name=>{const filter=items=>items.filter(x=>x[key]===name);const av=metric(filter(now)),bv=metric(filter(before));return {name,current:fmt(av),previous:fmt(bv),delta:fmt(av-bv),rate:change(av,bv),sortValue:av,deltaValue:av-bv,sourceLines:[...filter(now),...filter(before)].map(x=>x.line),line:filter(now)[0]?.line,file:'电商样例期间汇总.csv'};});result.chart=result.rows.map(x=>({label:x.name,current:x.sortValue,previous:x.sortValue-x.deltaValue}));}
+     if(group==='records') {result.columns=[['paymentDate','支付发生日'],['refundDate','退款发生日'],['channel','渠道'],['product','商品'],['payment','本期支付金额'],['refund','本期退款金额']];result.rows=now.map(x=>({...x,payment:x.paymentMatched?money(x.payment):'—（非本期）',refund:x.refundMatched?money(x.refund):'—（非本期）',sortValue:x.payment,file:'电商独立发生日期合成样例.csv'}));}
+     else {result.columns=[['name',key==='channel'?'渠道':'商品'],['current',c.period],['previous',c.compare],['delta','差额'],['rate','变化率']];result.rows=[...new Set([...now,...before].map(x=>x[key]))].map(name=>{const filter=items=>items.filter(x=>x[key]===name);const av=metric(filter(now)),bv=metric(filter(before));return {name,current:fmt(av),previous:fmt(bv),delta:fmt(av-bv),rate:change(av,bv),sortValue:av,deltaValue:av-bv,sourceLines:[...filter(now),...filter(before)].map(x=>x.line),line:filter(now)[0]?.line,file:'电商样例期间汇总.csv'};});result.chart=result.rows.map(x=>({label:x.name,current:x.sortValue,previous:x.sortValue-x.deltaValue}));}
      result.insight=`${c.period}的${c.metric}为 ${fmt(a)}，比 ${c.compare}${a>=b?'增加':'减少'} ${fmt(Math.abs(a-b))}（${change(a,b)}）。可按渠道或商品进一步核查。`;
-     result.notes=['支付和退款按各自发生期间分别聚合；本样例净额＝当期支付商品金额－当期退款商品金额，不代表逐单退货率。','模拟结果仅支持变化及分布说明，不能据此证明渠道经营变化的原因。'];
+     result.notes=['支付按支付发生日、退款按退款发生日独立汇总；五月支付的部分退款发生于六月。净额＝本期支付金额－本期退款金额，不代表逐单退货率或到账。','模拟结果仅支持变化及分布说明，不能据此证明渠道经营变化的原因。'];
    } else {
      const select=month=>D.hr.filter(x=>x.month===month&&(c.scope==='all'||x.department===c.scope));
      const now=select(c.period),before=select(c.compare);
+     if(!now.length||c.compare&&!before.length)return query(w,c,'empty',group);
      const metric=items=>sum(items,c.metric==='月末人数'?'headcount':c.metric==='固定薪资'?'base':c.metric==='绩效奖金'?'bonus':c.metric==='企业承担费用'?'employer':x=>x.base+x.bonus+x.employer);
      const a=metric(now),b=metric(before),fmt=c.metric==='月末人数'?number:money;
      result.title=`${scopeName(w,c)} · ${c.metric}复盘`;
@@ -109,7 +112,7 @@
      }
      result.chart=result.rows.map(x=>({label:x.name,current:x.sortValue,previous:x.deltaValue===undefined?null:x.sortValue-x.deltaValue}));
      result.insight=kind==='performance'?'按当前范围显示模拟考核等级分布；等级仅用于体验，不代表真实企业制度。':`${c.period}${c.metric}为 ${fmt(a)}，与 ${c.compare} 相比变化 ${fmt(a-b)}。月末人数为 ${sum(now,'headcount')} 人，人数持平并不代表期间没有人员流动。`;
-     result.notes=['按费用归属月份和历史组织归属核对；固定薪资、绩效奖金、企业承担费用为不重叠分项。','样例业务字段在当前获准部门与业务空间内均可见；人员和组织名称均为虚构样例。'];
+     result.notes=['按费用归属月份和历史组织归属核对；固定薪资、绩效奖金、企业承担费用为不重叠分项。','仅返回当前获准的部门汇总；个人身份及薪资明细未配置许可。人员和组织名称均为虚构样例。'];
      if(kind==='performance')result.notes[0]='按当前样例月份和部门显示考核等级人数；等级名称与比例仅是模拟内容，不代表真实考核制度。';
      if(kind==='staffing')result.notes.unshift('配置是否合理尚不能判断：需要用户的业务标准、工作量与适用假设；人数或成本差异本身不是不合理的证明。');
      if(kind==='partial'){result.title+='（部分完成）';result.insight='部分完成：仅返回成本汇总；员工姓名和个人薪资因未配置许可已拒绝。'+result.insight;}

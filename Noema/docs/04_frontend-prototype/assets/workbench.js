@@ -329,6 +329,12 @@ function makeWorkbench(D){
    const grant=a.grants?.[user.id];
    return Array.isArray(grant)&&grant.includes("view")&&["view","copy","edit","export","run"].includes(action)&&grant.includes(action);
  }
+ // Repeated saves of unchanged original results reuse one asset; independent copies and edited versions remain distinct.
+ function sameSavedAsset(a,b){
+   if(!a||!b||!['component','plan'].includes(a.kind)||a.kind!==b.kind||a.owner!==b.owner||a.department!==b.department||a.source!==b.source||a.derivedFrom||b.derivedFrom||a.versions?.length!==1||b.versions?.length!==1||JSON.stringify(a.dataset||null)!==JSON.stringify(b.dataset||null))return false;
+   const av=a.versions[0],bv=b.versions[0];
+   return !!av.origin?.session&&!!bv.origin?.session&&JSON.stringify({title:av.title,result:av.result,plan:av.plan})===JSON.stringify({title:bv.title,result:bv.result,plan:bv.plan});
+ }
  function makeAsset(user,id,kind,title,source,content,at,dataset=null){
    title=String(title||"").trim();
    if(!permitted(user,source)||!assetKinds.includes(kind)||!title||title.length>100||!id||!content)return null;
@@ -505,7 +511,7 @@ function makeWorkbench(D){
    if(!Number.isSafeInteger(value)||inputs[0].chart[0].current-inputs[1].chart[0].current!==value)return reject();
    return {...result,notes:[...(result.notes||[]),"本批次实际对账：销售金额 "+inputs[0].chart[0].current+" 分 − 退货冲减 "+inputs[1].chart[0].current+" 分 = 净记录金额 "+value+" 分；两项前序有效结果同期间、同范围、同源。"],workflowEvidence:task.dependsOn.map((key,i)=>({key,layerId:w.tasks.find(t=>t.key===key).layerId,metric:expected[i],sourceLines:inputs[i].rows.flatMap(row=>row.sourceLines||[row.line]).filter(Boolean)}))};
  }
- return {replayDatasetAsset,projectReferences,effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,configureDatasetRefresh,datasetImpact,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,canReorderBatch,reorderBatch,cancelBatchTask,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,makeAsset,reviseAsset,componentRecompute,datasetComponentRecompute,recomposeAsset,grantAsset,copyAsset,filterAsset};
+ return {replayDatasetAsset,projectReferences,effectiveProfile,configureSourceGrant,resolve,quick,preview,permitted,prepare,preparationAggregate,sourceQuality,qualityHandoff,compareDataset,connectionCheck,ownsDataset,datasetVersion,createDataset,refreshDataset,configureDatasetRefresh,datasetImpact,distribution,groupFields,grouped,permission,safeSession,batch,nextBatch,canReorderBatch,reorderBatch,cancelBatchTask,retryBatch,verifyBatchResult,modes,professional,forecastDemo,relation,assetAccess,sameSavedAsset,makeAsset,reviseAsset,componentRecompute,datasetComponentRecompute,recomposeAsset,grantAsset,copyAsset,filterAsset};
 }
 if(typeof module==='object'&&module.exports)module.exports=makeWorkbench;
 else window.NoemaWorkbench=makeWorkbench(window.NoemaData);

@@ -1,3 +1,27 @@
+# 1.20.0 持续协同验看兼容候选（待独立批准）
+
+现有受保护main ed6a417仍有效，PR43局部整改未获得用户复看。此次不是PROTOTYPE重新完成或REVIEW完成：completed仍为BU/NORM/BOARD/DESIGN/PROTOTYPE，正式工程仍deny。
+
+一次性控制审查将历史原型的22个文件与旧verification原文逐字节封存到 `Noema/docs/archive/prototype-ed6a417/`，完成证据引用只改为同字节的封存路径，历史哈希/锚点保持；旧基线commit与PR43也不改写。原04根改映射到现有REVIEW，和用户手册、technical-verification.md同属stage-required:REVIEW。新Guard规则指纹与中央1.20.0固定提交绑定；无新状态枚举，不撤回completed，不开放PRD/Spec/Architecture/正式源码，不改ruleset/App/environment。
+
+审批前：仅用户明确授权的隔离探索源可以持续修改/预览，不能宣称新策略生效。审批合入后：相同04源码和技术验证路径可在REVIEW内局部改、局部验、同一5198刷新，不需每次改变state或独立批准；普通受保护main集成仍经可信App。体验真正收敛后固定候选、完整客观回归及需求检查、独立审核与实际业务/体验认可，最后单独提出REVIEW完成流转，冻结其全部映射路径。
+
+## 一次性批准入口
+
+本候选改变受保护控制面，旧main runner必须拒绝（正常）。owner应先审查此PR的精确base/head、中央CI、candidate-control-preflight和下述正反例，不用旧PR43批准。
+
+owner在自己持有既有App密钥的环境运行 `.github/scripts/owner-approve-control.py --pr <本PR> --base <精确base> --head <精确head> --key-file <原有App密钥文件> --approve-exact-candidate`。脚本需Python、已登录gh及cryptography；不要求新token。源脚本须先独立阅读确认。它只访问明确提供的既有key文件、对精确head发布既有App 6035198的单次check，不改设置、不合并、不授权其他候选。研发Agent不运行此脚本、不读取key。PR为draft时由owner动作转ready并等待检查结束，再发布精确check；base/head变化拒绝。审批回执后Agent重新回读并通过正常受保护合并继续，不等待第二次普通反馈审批。
+
+## 验证与回退
+
+候选预检不代表实际部署；本地夹具应验证普通协同源码/技术记录改动PASS，历史原型、正式工程、未知路径、完成证据/控制面变化及旧基线复用均拒绝。合入后还需在真实App上做正反例，未实际完成前不标已强制生效。
+
+回退需另一个独立控制面候选恢复旧策略与精确基线，先封存新的协同改动与用户状态，不用reset覆盖；不删除本地模拟数据。停预览仅终止明确归属本项目的进程。历史封存区始终deny。
+
+---
+
+# 历史治理部署记录（保持原文）
+
 # NoemaPro 1.14.1 原生独立阶段审批（接入候选）
 
 ## 一次配置，此后只点击批准

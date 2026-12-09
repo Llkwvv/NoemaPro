@@ -1,0 +1,13 @@
+'use strict';
+const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict');
+const window={};for(const file of ['mock-data.js','model.js','engine.js','workbench.js'])new Function('window',fs.readFileSync(path.join(__dirname,'../assets',file),'utf8'))(window);
+const {NoemaData:D,NoemaModel:M,NoemaEngine:E,NoemaWorkbench:W}=window,u=D.profiles[0];
+let n=0;const test=(name,fn)=>{fn();n++;console.log('PASS '+name);};
+const c={...M.defaults('ecommerce'),period:'2026-06',compare:'2026-05',scope:'all'};
+const sum=(xs,k)=>xs.reduce((s,x)=>s+x[k],0),matches=(k,m)=>D.ecommerce.filter(x=>x[k].startsWith(m));
+test('distinct date fields and cross-month event',()=>{assert(D.ecommerce.some(x=>x.paymentDate.startsWith('2026-05')&&x.refundDate.startsWith('2026-06')));assert(W.preview(u,'ecommerce').columns.some(x=>x[0]==='refundDate'));});
+test('payments follow payment date',()=>{const r=E.run('ecommerce',{intent:'overview',conditions:{...c,metric:'支付金额'}});assert.equal(r.rows[0].sortValue,sum(matches('paymentDate','2026-06'),'payment'));});
+test('refunds follow refund date',()=>{const r=E.run('ecommerce',{intent:'overview',conditions:{...c,metric:'退款金额'}});assert.equal(r.rows[0].sortValue,sum(matches('refundDate','2026-06'),'refund'));assert(r.rows[0].sourceLines.length===24);});
+test('net independently aggregated',()=>{const r=E.run('ecommerce',{intent:'overview',conditions:{...c,metric:'净额'}});assert.equal(r.rows[0].sortValue,sum(matches('paymentDate','2026-06'),'payment')-sum(matches('refundDate','2026-06'),'refund'));});
+test('single month lineage includes prior payment event refund',()=>{const r=E.run('ecommerce',{intent:'overview',conditions:{...c,compare:'',metric:'退款金额'}});const x=D.ecommerce.find(x=>x.paymentDate.startsWith('2026-05')&&x.refundDate.startsWith('2026-06'));assert(r.rows[0].sourceLines.includes(x.line));});
+console.log(n+' ecommerce event tests passed');

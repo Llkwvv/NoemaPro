@@ -111,3 +111,12 @@
  background: repeating-linear-gradient(135deg, #305cf2, #305cf2 3px, #dce5ff 3px, #dce5ff 6px);
  border: 1px solid var(--accent);
 }
+
+/* Each bar and its labelled value share a row in both results and report previews. */
+.chart-row{grid-template-columns:110px minmax(0,1fr)}
+.chart-series{min-width:0;display:grid;gap:5px}
+.chart-series-row{display:grid;grid-template-columns:minmax(0,1fr) 130px;gap:14px;align-items:center}
+.chart-track{min-width:0}
+.chart-series-row i.previous{margin-top:0}
+.chart-series-value{text-align:right;font-size:10px;line-height:1.4;font-variant-numeric:tabular-nums;white-space:nowrap}
+@media(max-width:900px){.chart-row{grid-template-columns:80px minmax(0,1fr)}.chart-series-row{grid-template-columns:minmax(0,1fr) auto;gap:8px}}

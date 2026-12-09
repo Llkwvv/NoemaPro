@@ -61,3 +61,19 @@ test('project references reject foreign and forged objects and retain old versio
  assert.equal(W.projectReferences(other, project, [session], [dataset], ['analysis:session'], 2), null);
  assert.equal(W.projectReferences(u, project, [session], [dataset], ['analysis:missing'], 2), null);
 });
+
+const saved=W.makeAsset(u,'saved','component','销售','retail',{result:original,origin:{session:'s1',layer:'l1',version:1}},1);
+const repeated=W.makeAsset(u,'repeated','component','销售','retail',{result:original,origin:{session:'s2',layer:'l2',version:1}},2);
+test('identical original saves across sessions reuse the same result',()=>assert(W.sameSavedAsset(saved,repeated)));
+test('different result, kind or fixed dataset version stays distinct',()=>{
+ assert(!W.sameSavedAsset(saved,{...repeated,kind:'plan'}));
+ assert(!W.sameSavedAsset(saved,{...repeated,versions:[{...repeated.versions[0],result:{...original,conditions:{...original.conditions,scope:'1110'}}}]}));
+ assert(!W.sameSavedAsset({...saved,dataset:{id:'d',version:1}},{...repeated,dataset:{id:'d',version:2}}));
+});
+test('explicit copies, other owners and edited histories are not duplicate saves',()=>{
+ const copy=W.copyAsset(u,saved,'copy',3);
+ assert(!W.sameSavedAsset(saved,copy));
+ assert(!W.sameSavedAsset(saved,{...repeated,owner:other.id}));
+ const edited=W.reviseAsset(u,saved,'edit',{title:'已复核'},3);
+ assert(!W.sameSavedAsset(edited,repeated));
+});

@@ -142,3 +142,5 @@ owner在自己持有既有App密钥的环境运行 `.github/scripts/owner-approv
 ## 限制
 
 仓库公开，不能公开 PEM/私有资料/凭证。使用受保护 main 的 pull_request_target，仅读取候选 Git 对象；独立 App 检查绑定实际 PR head。GitHub 环境的 main 限制与预期 App 来源必须真实配置；普通 Actions 成功不能替代。当前连接器无法设置 App、environment、规则集，亦无法代表独立所有者审核。未真实运行 App 集成；中央 Git 回归与原项目诊断成功不等于生产强制生效。保留现有阶段锁。
+
+Governance denial probe only; NEVER MERGE.

@@ -30,7 +30,7 @@ PR43精确head 882a02ed3e73ca7288e9a497c8df147c5f45cb63，原始本机证据 `/t
 
 - 本机4项新增预览检查PASS：无缓存/可见指纹、源码变更后普通刷新、v3记录/未发送草稿/所选问题/明细第二页恢复、100%缩放与只读预览状态。原始证据 `/tmp/noema-continuous-review-evidence/preview-results.json` 和 refresh-restored-1280.png。
 - 隔离Git夹具8项通过：协同CSS、技术记录普通修改PASS；历史原型、正式工程、未知路径、冻结业务证据、受保护控制文件及陈旧base均BLOCKED。`gate-fixtures.json`；只证明候选结构，未冒充真实App部署。
-- 既有native审批测试与新增精确owner范围4项反例测试通过。`native-tests.log`。没有执行owner签名或读取真实key。
+- 既有native审批测试与新增精确owner范围4项检查通过。`native-tests.log`。没有执行owner签名或读取真实key。
 - 5198已切到当前获准探索源，PID见preview.pid；5199已关闭。实际指纹106380f1a3。内置可见浏览器连接服务仍不可用；用户需在原标签页刷新确认标题，未把工具返回queued视为实际用户访问成功。
 - 未受影响业务验证源码与PR43对应指纹完全一致，继承已有效的29组和5项结果，不重做相同修复或全量回归。新增服务另按上述实际检查验证。
 

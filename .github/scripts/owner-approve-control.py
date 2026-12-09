@@ -37,16 +37,21 @@ def approve(args):
     if not args.approve_exact_candidate:
         raise ValueError('Only the owner may explicitly approve the exact reviewed base/head')
     item = scope(args.pr,args.base,args.head)
+    runs_path=f'repos/{REPO}/actions/workflows/439228001/runs?event=pull_request_target&per_page=30'
+    prior={run['id'] for run in gh(runs_path)['workflow_runs']} if item['draft'] else set()
     if item['draft']:
         subprocess.run(['gh','pr','ready',str(args.pr),'--repo',REPO],check=True)
-    # Wait for the new ready_for_review run; no competing trusted run may overwrite this check.
-    time.sleep(8)
+    # Observe the exact new event, not a fixed delay or an older completed run.
     for _ in range(90):
         scope(args.pr,args.base,args.head)
+        runs=[run for run in gh(runs_path)['workflow_runs']
+              if run['id'] not in prior and run['head_sha']==args.head
+              and any(pr['number']==args.pr and pr['head']['sha']==args.head for pr in run['pull_requests'])]
+        settled=bool(runs) and all(run['status']=='completed' for run in runs)
         checks=gh(f'repos/{REPO}/commits/{args.head}/check-runs?per_page=100')['check_runs']
         pending=[c for c in checks if c['status']!='completed']
         preflight=[c for c in checks if c['name']=='candidate-control-preflight']
-        if not pending and preflight and all(c['conclusion']=='success' for c in preflight):
+        if settled and not pending and preflight and all(c['conclusion']=='success' for c in preflight):
             break
         if not pending and preflight and any(c['conclusion']!='success' for c in preflight):
             raise ValueError('Candidate preflight failed; no approval published')

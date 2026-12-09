@@ -9,6 +9,10 @@ description: 在 FDE 项目跨 Skill 接续、确认正式合同、准备/实施
 
 这是横切治理入口，不是新的研发阶段，不替代专业 Skill，不生成第二套 PRD、Map、状态库或验收标准。先读项目 AGENTS、实际版本与任务相关权威资料；按需读取 [治理合同](references/governance.md)、[检查器与证据边界](references/guard.md) 和 [升级与回归](references/adoption.md)。
 
+**Skill 版本准入：**正式使用通用 Skill 前由独立客户端/真实宿主预加载入口执行 [全局版本治理](references/skill-version-governance.md)。正常启动使用 `fde-skills run -- <Agent>`，先 ensure/verify 真实快照；未通过不得使用受阻通用 Skill。旧会话已发现时须更新后按宿主能力重新加载；不伪称缓存已变更、远端已同步或未接入宿主强制生效。项目正式 Guard 和授权规则不变。
+
+**统一研发流程导航：**在新项目、接手、完整阶段目标、跨 Skill 路由及变更/恢复时，先按 [FDE Standard Development Workflow](references/FDE-DEVELOPMENT-WORKFLOW.md) 定位本轮 D01–D09 目标、实际依赖及下一项，按需读 [全部 Skill 映射](references/skill-mapping.md)、[阶段合同](references/stage-contracts.md) 与 [场景路径](references/workflow-scenarios.md)。这些标识仅供导航，不是新增 Guard 阶段或固定串行审批；专业合同、实际授权及现有准入优先。局部任务按影响定位，不强制重跑全链。
+
 **强制接续与阶段准入：**每次恢复、继续、切换阶段、宣告完成或依赖/授权变化先按 [阶段准入协议](references/stage-admission.md) 核对实际目标、必要依赖、完成证据和未决事项，再调用专业 Skill；存在适用的阶段依赖时使用 guard resume/stage-check/阶段影响。未闭环的当前工作优先；不得因下游文件存在或用户说“继续”自动推进。没有适配器或检查器不能自动放行，合法独立工作照常。
 
 **强制持续执行与停止复核：**凡已授权实施、整改、验证或完整阶段目标，按 [阶段持续执行协议](references/execution-continuity.md) 在当前实际授权内持续完成可行必要事项。Commit、PR、进度汇报、子任务完成和可自行修复的失败均非停止理由；局部阻塞只传播真实依赖，先做其余就绪事项。每次结束前复核剩余任务及合法停止原因；真实宿主限制时保留最小可恢复交接，明确未完成，不承诺后台执行。只读、局部目标、实际权限与独立阶段审批不变。完整阶段或多项必要任务在拟结束前必须按持续执行协议 §5 运行 `execution_continuity.py --exit-check`，以真实目标基线和当前投影检查退出请求；DENIED 时继续，INVALID 时复核修正；无可用执行环境须如实做等价复核。该脚本只检查投影，不控制宿主或放行门禁。

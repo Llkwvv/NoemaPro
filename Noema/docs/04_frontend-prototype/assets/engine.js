@@ -33,6 +33,7 @@
   if(intent==='refunds')conditions.metric='退款金额';
   if(w==='hr'&&/成本/.test(text))conditions.metric='综合人力成本';
   if(intent==='inventory')conditions.inventoryStart='';
+  if(intent==='performance'){conditions.metric='考核人数';if(!/比较|对比|变化|环比|同比/.test(text)&&[...text.matchAll(/20\d{2}[-年]\d{1,2}/g)].length===1)conditions.compare='';}
   if(intent==='overview'&&/20\d{2}[-年]\d{1,2}/.test(text)&&!/比较|对比|变化|下降|为什么/.test(text)&&[...text.matchAll(/20\d{2}[-年]\d{1,2}/g)].length===1)conditions.compare='';
   const stores=[...text.matchAll(/11(?:09|10)/g)].map(x=>x[0]);
   if(stores.length>1)conditions.stores=[...new Set(stores)];
@@ -99,9 +100,12 @@
    r.chart=[];r.kpis=[{label:'匹配员工',value:employees.length+' 人'},{label:'统计月份',value:c.period}];r.insight=`当前范围共有 ${employees.length} 名样例员工。姓名、岗位、薪资分项和绩效均可在授权空间内查看。`;
   }
   if(kind==='performance'){
+   if(c.compare)return {...r,status:'unsupported',message:'当前代表性绩效分布仅接受单月；请清空比较期后查看独立分布。'};
+   c.metric='考核人数';r.conditions=c;r.columns=[['name','模拟考核等级'],['count','人数'],['rate','占比']];
    const employees=D.employees.filter(x=>x.month===c.period&&(c.scope==='all'||x.department===c.scope));
    r.rows=['超出预期','达到预期','部分达到','待改善'].map((name,i)=>{const count=employees.filter(x=>x.grade===name).length;return {name,count,rate:(count/Math.max(1,employees.length)*100).toFixed(1)+'%',sortValue:count,line:i+2,file:'人资样例员工月度明细.csv',sourceLines:employees.filter(x=>x.grade===name).map(x=>x.line)};});
    r.chart=r.rows.map(x=>({label:x.name,current:x.count,previous:null}));
+   r.insight=c.period+'的样例考核人数为 '+employees.length+' 人，按当前获准部门展示等级分布；缺少真实考核制度，不能据此评价优劣。';
   }
   if (kind === 'criteria') {
    const facts = run(w, {...plan, intent: 'overview'});

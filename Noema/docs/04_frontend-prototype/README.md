@@ -1,8 +1,12 @@
 # Noema 通用自助分析体验原型（实施候选）
 
+当前独立审核、完整操作手册及人工确认清单汇总在 [REVIEW 报告](../03_prototype-design/verification.md)、[完整手册](../03_prototype-design/verification.md#完整验收操作手册) 和 [人工确认清单](../03_prototype-design/verification.md#人工确认清单)。当前主分支审核发现的缺陷及修复候选状态以该报告为准。
+
 ## Cloud 实施与真实浏览器回归（2026-12-08）
 
-延续 PR #37。当前增加顶部内容导航、显式上卷下钻、Pearson 相关、观察/预测区分、项目对象引用、单目标结束恢复和各期人均成本核算。Cloud 的 27 组真实 Chromium 场景通过，含三档视口和 CSV/PDF/DOCX/TXT 实际下载。具体版本、检查、限制及继续事项见 IMPLEMENTATION-CHECKPOINT.md。仍在 PROTOTYPE 实施阶段。
+当前 REVIEW 修复候选补齐跨页上下文、单查询中断恢复、完整销售记录直查及绩效分布语义。隔离候选已完成 9 个 CJS 脚本共 155 项（含 13 项模拟 DOM）及 29 组真实 Chromium 回归；候选尚未获得冻结证据修订批准，主分支缺陷与当前状态见 REVIEW 报告。
+
+延续 PR #37。当前增加顶部内容导航、显式上卷下钻、Pearson 相关、观察/预测区分、项目对象引用、单目标结束恢复和各期人均成本核算。Cloud 的 27 组真实 Chromium 场景通过，含三档视口和 CSV/PDF/DOCX/TXT 实际下载。具体版本、检查、限制及继续事项见 IMPLEMENTATION-CHECKPOINT.md。该段为合入前实施记录；当前受保护状态已进入 REVIEW。
 
 从 Noema/ 启动原有静态服务后，运行全部原生逻辑脚本及浏览器检查。
 

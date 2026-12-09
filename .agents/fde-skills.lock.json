@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "skills": {
+    "build-fde-project": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "145889a071679a2c4b7b111ae0414f3763dc8618",
+      "version": "v1.20.0"
+    },
+    "build-frontend-prototype": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "5236e55fad0c8a08061f41d32ca8e5028763b328",
+      "version": "v1.20.0"
+    },
+    "build-ontology": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "6814a7e7d2e1d6845f244b84b1aa85c3274b557e",
+      "version": "v1.20.0"
+    },
+    "classify-project-data": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "74936d79fedafab9e3a2ee129702f94618d9de86",
+      "version": "v1.20.0"
+    },
+    "deliver-project": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "bcbdab0dda8e176bed2bf745a604b9e2f9c9efb8",
+      "version": "v1.20.0"
+    },
+    "docling": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "4724cbbb1fd26451b57a5d46c38ab15eb9fce3ad",
+      "version": "v1.20.0"
+    },
+    "evolve-ontology": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "59ed6f5448bf28036a0b8d92e6f3aad4e028e68f",
+      "version": "v1.20.0"
+    },
+    "explore-ontology": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "03c260b83539d9a8dccd1fcc46d23f0a9ae53689",
+      "version": "v1.20.0"
+    },
+    "feature-implementation-discussion": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "5058617b76441f9d5284d483e557fa928bd1f530",
+      "version": "v1.20.0"
+    },
+    "feature-spec-planning": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "fedc529fd5625a76bc2981eb434867e43276872d",
+      "version": "v1.20.0"
+    },
+    "langextract-usage": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "71bcccf1958e60742959395795977f02f6d5641a",
+      "version": "v1.20.0"
+    },
+    "maintain-project": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "08fb0985edf7a9f3379521d4ee56f482d340ccd5",
+      "version": "v1.20.0"
+    },
+    "mineru": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "e73cda7fe84a09f34e5e1afb51c01ecb65c5069d",
+      "version": "v1.20.0"
+    },
+    "normalize-project-requirements": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "beaf7a612a3ff249ea6f7839a08ce0b61d8a1cc8",
+      "version": "v1.20.0"
+    },
+    "paddleocr-doc-parsing": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "87ecb8ed35da7fac871ffb3349a6b184a052a6f3",
+      "version": "v1.20.0"
+    },
+    "page-design-workshop": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "faa2dba91615c0d545bde535eeb056bbdd6977b0",
+      "version": "v1.20.0"
+    },
+    "personal-aesthetic-model": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "e2026659f21c66e044ab9ecdfc6fc1421b00dc2f",
+      "version": "v1.20.0"
+    },
+    "playground": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "80b054ca4e06f5756c4744bfbba9b673180ba39f",
+      "version": "v1.20.0"
+    },
+    "prepare-business-data": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "2d27e364408e1c1b31522555b89c77ad0aaa08df",
+      "version": "v1.20.0"
+    },
+    "prepare-requirement-materials": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "b5a321a076a403170f721ebaf99c0fb60357214c",
+      "version": "v1.20.0"
+    },
+    "product-architecture": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "e77ffaa7dcd79ec1f06a579f82d45be81ea7969e",
+      "version": "v1.20.0"
+    },
+    "product-prd": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "f6b66fc89a33b97378286160d0bed6c1e532f4d8",
+      "version": "v1.20.0"
+    },
+    "product-spec": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "2923ae283f98932987f3b2a637cb441dab7f42a7",
+      "version": "v1.20.0"
+    },
+    "product-ui-ux": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "a957497f251cadeefb2868dd804d390c1dff4816",
+      "version": "v1.20.0"
+    },
+    "project-evals": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "26489469cac6a086c9aaba91a3db2e5c0aac06d2",
+      "version": "v1.20.0"
+    },
+    "read-session-context": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "48d8f2be6ebf3f3cbd96d6b9ce4a2503c498c782",
+      "version": "v1.20.0"
+    },
+    "review-project-requirements": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "76aabe3619a8cbd4759df7f76b56cee37a1231f5",
+      "version": "v1.20.0"
+    },
+    "select-agent-architecture": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "f11c5bc11afcae45bbd764f149ffe429a8a5d36f",
+      "version": "v1.20.0"
+    },
+    "select-rag-architecture": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "797b0f64f9c949b8dcf72aa86f8c582602acd6b6",
+      "version": "v1.20.0"
+    },
+    "understand-business": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "196eed1915489b596ab0cfc379851eec1b443702",
+      "version": "v1.20.0"
+    },
+    "understand-existing-system": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "d1bc5c1539b1458a34a4561a05483bcf7d12fb79",
+      "version": "v1.20.0"
+    },
+    "workflow-governance": {
+      "commit": "41f94f06fcbfda0c9f8cbad83808ae51b0c06944",
+      "tree": "8597c64a9f11699b2597b6fad5c1fd9a71c751ab",
+      "version": "v1.20.0"
+    }
+  },
+  "source": "Llkwvv/FDE-SKILLS"
+}

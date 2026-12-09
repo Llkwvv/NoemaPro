@@ -99,6 +99,7 @@ with sync_playwright() as pw:
         page.goto(BASE, wait_until="networkidle")
         capture("01-login")
         login("sales-chen")
+        expect(page.locator('label[for="home-source"]')).to_contain_text("业务领域")
         inspect_view("02-workbench")
         home_ask("2026年3月门店1109净记录金额")
         wait_query()
@@ -127,6 +128,11 @@ with sync_playwright() as pw:
 
         click("save-component", id=current()["layers"][0]["id"])
         click("save-plan", id=current()["layers"][0]["id"])
+        saved_count = len(state()["assets"])
+        click("save-component", id=current()["layers"][0]["id"])
+        click("save-plan", id=current()["layers"][0]["id"])
+        assert len(state()["assets"]) == saved_count
+        expect(page.locator("#toast")).to_contain_text("该结果已保存")
         component = next(a for a in state()["assets"] if a["kind"] == "component")
         click("report")
         pdf = download("pdf", "overview.pdf")

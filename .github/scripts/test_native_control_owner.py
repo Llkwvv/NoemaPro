@@ -1,6 +1,7 @@
 """Exact owner scope rejects stale/mismatched review; no signing or credentials."""
 import importlib.util
 from pathlib import Path
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 S=importlib.util.spec_from_file_location('owner_control',Path(__file__).with_name('owner-approve-control.py'))
@@ -19,4 +20,46 @@ class ScopeTests(unittest.TestCase):
  def test_closed(self):
   with patch.object(M,'gh',side_effect=[self.data(state='closed'),{'object':{'sha':'a'*40}}]):
    with self.assertRaises(ValueError):M.scope(44,'a'*40,'b'*40)
+class SigningBoundaryReached(Exception):
+ pass
+
+class WorkflowRunTests(unittest.TestCase):
+ base='a'*40
+ head='b'*40
+ def run_data(self,sha=None,number=44,head=None,status='completed',ident=1):
+  return {'id':ident,'head_sha':sha or self.base,'status':status,
+          'pull_requests':[{'number':number,'head':{'sha':head or self.head}}]}
+ def exercise(self,runs,accepted,draft=False,prior=None,preflight='success',pending=False):
+  args=SimpleNamespace(pr=44,base=self.base,head=self.head,key_file='never-read',approve_exact_candidate=True)
+  item={'draft':draft}
+  calls=0
+  def api(path):
+   nonlocal calls
+   if '/actions/workflows/' in path:
+    calls+=1
+    return {'workflow_runs':prior if draft and calls==1 else runs}
+   return {'check_runs':[{'name':'candidate-control-preflight','status':'completed','conclusion':preflight}]+
+           ([{'name':'other','status':'in_progress'}] if pending else [])}
+  with patch.object(M,'scope',return_value=item),patch.object(M,'gh',side_effect=api), \
+       patch.object(M.time,'sleep'),patch.object(M.subprocess,'run') as ready, \
+       patch.object(M.Path,'read_bytes',side_effect=SigningBoundaryReached) as key, \
+       patch.object(M,'request') as publish:
+   with self.assertRaises(SigningBoundaryReached if accepted else ValueError):M.approve(args)
+   self.assertEqual(key.call_count,1 if accepted else 0)
+   publish.assert_not_called()
+   self.assertEqual(ready.call_count,1 if draft else 0)
+ def test_completed_base_run(self):self.exercise([self.run_data()],True)
+ def test_completed_candidate_run(self):self.exercise([self.run_data(sha=self.head)],True)
+ def test_unrelated_workflow_sha(self):self.exercise([self.run_data(sha='c'*40)],False)
+ def test_other_pr(self):self.exercise([self.run_data(number=45)],False)
+ def test_stale_candidate(self):self.exercise([self.run_data(head='c'*40)],False)
+ def test_running_workflow(self):self.exercise([self.run_data(status='in_progress')],False)
+ def test_failed_preflight(self):self.exercise([self.run_data()],False,preflight='failure')
+ def test_pending_check(self):self.exercise([self.run_data()],False,pending=True)
+ def test_draft_old_run_excluded(self):
+  run=self.run_data()
+  self.exercise([run],False,draft=True,prior=[run])
+ def test_draft_fresh_run(self):
+  self.exercise([self.run_data(ident=2)],True,draft=True,prior=[self.run_data()])
+
 if __name__=='__main__':unittest.main()

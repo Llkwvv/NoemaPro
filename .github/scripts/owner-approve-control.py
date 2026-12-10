@@ -44,8 +44,10 @@ def approve(args):
     # Observe the exact new event, not a fixed delay or an older completed run.
     for _ in range(90):
         scope(args.pr,args.base,args.head)
+        # Event workflow SHA may be the trusted base; REST runs also expose
+        # the candidate head. Bind either representation to this exact PR/head.
         runs=[run for run in gh(runs_path)['workflow_runs']
-              if run['id'] not in prior and run['head_sha']==args.head
+              if run['id'] not in prior and run['head_sha'] in (args.base,args.head)
               and any(pr['number']==args.pr and pr['head']['sha']==args.head for pr in run['pull_requests'])]
         settled=bool(runs) and all(run['status']=='completed' for run in runs)
         checks=gh(f'repos/{REPO}/commits/{args.head}/check-runs?per_page=100')['check_runs']

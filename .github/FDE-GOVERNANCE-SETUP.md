@@ -1,3 +1,15 @@
+# Owner 可信运行 SHA 匹配修复（PR #44 后续）
+
+PR #44 已合并为 `e8bddb644aca6cf204df643bd9f41eaaf8634e77`，其 P2 后续单独整改，不改写既有原型、验收证据、已确认决定或阶段状态。Owner 等待逻辑接受精确 Base 或 Head 表示的可信运行，仍同时要求 PR 编号及关联候选 Head 一致；draft 转 ready 前的运行仍排除，运行及所有检查须结束，候选预检须成功，main/PR 变化仍拒绝。
+
+不能把事件的 `GITHUB_SHA` 和 REST run 的 `head_sha` 当作同一个字段：真实 `pull_request_target` 运行 [48316702832](https://github.com/Llkwvv/NoemaPro/actions/runs/48316702832) 的 REST `head_sha` 是候选 `182fcd2f155355525683e73e89d53d4c9acf4c64`，关联 Base 为 `e8bddb644aca6cf204df643bd9f41eaaf8634e77`。仅替换成 Base 会破坏这条现有路径。
+
+回归：在旧脚本上新增 Base 完成运行、draft 新 Base 运行两项均复现超时；修复后 `python3 -m unittest discover -s .github/scripts -p 'test_native_*.py' -v` 全部通过。覆盖 Base/Head 两种表示、错误 SHA、错误 PR、陈旧候选、未完成运行、失败预检、待完成检查及 draft 旧运行排除。所有 Owner 路径测试在私钥读取前拦截，不读取密钥或发布批准。真实远程候选预检与重新审查见后续修复 PR；候选预检不是独立 Owner 批准，正式验收及冻结仍走精确阶段流转。
+
+本次修复的 Owner 命令与回执只批准这个脚本修复候选，不授权其他控制升级或最终验收。执行入口仍是下述脚本，必须使用修复 PR 的实时精确 Base/Head，不能复用 PR #44 的旧参数；脚本发布回执中的控制变更说明将绑定此 Base/Head，具体范围以该精确 PR 差异为准。
+
+---
+
 # 1.20.0 持续协同验看兼容候选（待独立批准）
 
 现有受保护main ed6a417仍有效，PR43局部整改未获得用户复看。此次不是PROTOTYPE重新完成或REVIEW完成：completed仍为BU/NORM/BOARD/DESIGN/PROTOTYPE，正式工程仍deny。

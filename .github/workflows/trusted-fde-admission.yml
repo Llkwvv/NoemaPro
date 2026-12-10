@@ -48,6 +48,7 @@ jobs:
     permissions:
       contents: read
       actions: read
+      checks: read
       pull-requests: read
       issues: read
     timeout-minutes: 10

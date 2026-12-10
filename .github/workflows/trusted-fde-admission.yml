@@ -29,7 +29,7 @@ jobs:
           FDE_APP_PRIVATE_KEY: ${{ secrets.FDE_APP_PRIVATE_KEY }}
         run: python3 .github/scripts/trusted-fde-admission.py publish-preflight --result "$RUNNER_TEMP/fde-admission.json"
   stage-review:
-    name: Independent stage review (approve or reject)
+    name: Independent stage or control review (approve or reject)
     needs: trusted-admission
     if: needs.trusted-admission.outputs.review_required == 'true'
     runs-on: ubuntu-latest
@@ -40,7 +40,7 @@ jobs:
       - name: Record completion of environment review
         run: echo "Explicit owner review history must still be verified by the final trusted job."
   finalize-transition:
-    name: Verify native review and publish exact transition
+    name: Verify native review and publish exact candidate
     needs: [trusted-admission, stage-review]
     if: needs.trusted-admission.outputs.review_required == 'true' && needs.stage-review.result == 'success'
     runs-on: ubuntu-latest
@@ -48,6 +48,8 @@ jobs:
     permissions:
       contents: read
       actions: read
+      pull-requests: read
+      issues: read
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
@@ -62,6 +64,7 @@ jobs:
         run: python3 .github/scripts/trusted-fde-admission.py evaluate-approved --result "$RUNNER_TEMP/fde-admission.json"
       - name: Publish exact candidate result via dedicated App
         env:
+          FDE_NATIVE_REVIEW_TOKEN: ${{ github.token }}
           FDE_APP_ID: ${{ vars.FDE_APP_ID }}
           FDE_APP_PRIVATE_KEY: ${{ secrets.FDE_APP_PRIVATE_KEY }}
         run: python3 .github/scripts/trusted-fde-admission.py publish --result "$RUNNER_TEMP/fde-admission.json"

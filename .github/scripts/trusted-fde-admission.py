@@ -5,6 +5,7 @@ Never run this script or its dependencies from a PR checkout with App credential
 from __future__ import annotations
 import argparse
 import base64
+import hashlib
 import json
 import importlib.util
 import os
@@ -45,6 +46,53 @@ def event_scope():
         raise ValueError("unexpected PR scope")
     return base,head,number
 
+CONTROL_PATHS={
+    ".github/scripts/trusted-fde-admission.py",
+    ".github/scripts/owner-approve-control.py",
+    ".github/scripts/test_native_admission.py",
+    ".github/scripts/test_native_control_owner.py",
+    ".github/workflows/trusted-fde-admission.yml",
+    ".github/workflows/governance-candidate-preflight.yml",
+    ".github/FDE-GOVERNANCE-SETUP.md",
+}
+
+def control_candidate(base,head,number,report):
+    # This is a narrow independent control review, never ordinary stage admission.
+    paths=git("diff","--name-only",base,head).splitlines()
+    if not paths or not set(paths)<=CONTROL_PATHS or report.get("kind")!="ordinary":
+        return None
+    if report.get("status") not in {"BLOCKED","REVIEW_REQUIRED"}:
+        return None
+    stages=report.get("approved_stage_checks",{})
+    if not stages or set(stages.values())!={"PASS"}:
+        return None
+    payload={"purpose":"noema-native-control-v1","project":REPO,"base":base,
+             "head":head,"number":number,"paths":sorted(paths)}
+    digest=hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return {**report,"kind":"control","status":"REVIEW_REQUIRED","approval_digest":digest}
+
+def verify_control_checks(head,number):
+    token=os.environ["FDE_NATIVE_REVIEW_TOKEN"]
+    checks=api("GET",f"/repos/{REPO}/commits/{head}/check-runs?per_page=100",token)
+    if checks.get("total_count",0)>100:
+        raise ValueError("incomplete candidate check coverage")
+    preflight=[c for c in checks["check_runs"] if c["name"]=="candidate-control-preflight"
+               and c.get("app",{}).get("id")==15368 and c.get("head_sha")==head]
+    if not preflight or any(c["status"]!="completed" or c["conclusion"]!="success" for c in preflight):
+        raise ValueError("exact candidate preflight has not succeeded")
+    spec=importlib.util.spec_from_file_location("trusted_owner_review",ROOT/".github/scripts/owner-approve-control.py")
+    owner=importlib.util.module_from_spec(spec);spec.loader.exec_module(owner)
+    # gh reads the injected read-only workflow token; never inspect a credential store.
+    with tempfile.TemporaryDirectory(prefix="fde-review-gh-") as directory:
+        previous={key:os.environ.get(key) for key in ("GH_TOKEN","GH_CONFIG_DIR")}
+        try:
+            os.environ.update(GH_TOKEN=token,GH_CONFIG_DIR=directory)
+            owner.review_ready(number,head)
+        finally:
+            for key,value in previous.items():
+                if value is None:os.environ.pop(key,None)
+                else:os.environ[key]=value
+
 def check(base,head,number,approved=False):
     if git("rev-parse","HEAD")!=base:
         raise ValueError("checkout is not the exact trusted base")
@@ -70,8 +118,16 @@ def check(base,head,number,approved=False):
             raise ValueError("checker report not bound to exact candidate")
         return run,report
     run,report=evaluate()
+    report=control_candidate(base,head,number,report) or report
     native_receipt={}
-    if approved:
+    if approved and report.get("kind")=="control":
+        if report["approval_digest"]!=os.environ.get("FDE_NATIVE_EXPECTED_DIGEST",""):
+            raise ValueError("control candidate digest changed")
+        native_receipt=verify_native_review()
+        verify_control_checks(head,number)
+        report={**report,"status":"PASS"}
+        run=argparse.Namespace(returncode=0)
+    elif approved:
         digest=report.get("approval_digest","")
         expected=os.environ.get("FDE_NATIVE_EXPECTED_DIGEST","")
         if (report.get("kind")!="transition" or report.get("status")!="REVIEW_REQUIRED"
@@ -163,6 +219,9 @@ def publish(result):
     base,head,number=event_scope()
     if any(result.get(k)!=v for k,v in {"base":base,"head":head,"number":number}.items()):
         raise ValueError("result not bound to event")
+    if result.get("kind")=="control" and result.get("passed") is True:
+        verify_native_review()
+        verify_control_checks(head,number)
     token,app_id=installation_token()
     # Recheck actual PR identity and current base immediately before posting.
     pr=api("GET",f"/repos/{REPO}/pulls/{number}",token)
@@ -200,7 +259,7 @@ def main():
             print("Admission result: "+result["status"])
             if a.mode=="evaluate":
                 digest=result.get("approval_digest","")
-                pending=(result.get("kind")=="transition" and result.get("status")=="REVIEW_REQUIRED"
+                pending=(result.get("kind") in {"transition","control"} and result.get("status")=="REVIEW_REQUIRED"
                          and isinstance(digest,str) and bool(re.fullmatch(r"[a-f0-9]{64}",digest)))
                 out=os.environ.get("GITHUB_OUTPUT")
                 if out:
@@ -209,13 +268,13 @@ def main():
                         f.write("digest="+(digest if pending else "")+"\n")
                 if pending and os.environ.get("GITHUB_STEP_SUMMARY"):
                     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a",encoding="utf-8") as f:
-                        f.write(f"### Independent stage review required\n\n[Review exact PR #{n}](https://github.com/{REPO}/pull/{n}/files)\n\n")
-                        f.write("Inspect the completion evidence and next-stage scope before approving the deployment.\n\n")
+                        f.write(f"### Independent exact candidate review required\n\n[Review exact PR #{n}](https://github.com/{REPO}/pull/{n}/files)\n\n")
+                        f.write("Inspect this exact diff, candidate preflight and completed code review before approving. A control review authorizes only these control files, never a stage completion.\n\n")
                         f.write(f"Base: `{b}`\n\nHead: `{h}`\n\nStage checks: `{result['stage_summary']}`\n")
             return 0 # publish a real failure when blocked
         result=json.loads(a.result.read_text(encoding="utf-8"))
         passed=publish(result)
-        pending=(a.mode=="publish-preflight" and result.get("kind")=="transition"
+        pending=(a.mode=="publish-preflight" and result.get("kind") in {"transition","control"}
                  and result.get("status")=="REVIEW_REQUIRED")
         return 0 if passed or pending else 1
     except Exception as exc:

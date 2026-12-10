@@ -43,12 +43,18 @@ def review_state(comments, threads, head):
         raise ValueError('Unresolved review threads or incomplete review-thread coverage')
 
 def review_ready(pr, head):
-    pages=json.loads(subprocess.check_output(['gh','api','--paginate','--slurp',
-        f'repos/{REPO}/issues/{pr}/comments?per_page=100'],text=True))
+    comments=[]
+    page=1
+    while True:
+        batch=gh(f'repos/{REPO}/issues/{pr}/comments?per_page=100&page={page}')
+        comments.extend(batch)
+        if len(batch)<100:
+            break
+        page+=1
     query='query($number:Int!){repository(owner:"Llkwvv",name:"NoemaPro"){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved} pageInfo{hasNextPage}}}}}'
     result=json.loads(subprocess.check_output(['gh','api','graphql','-f','query='+query,
                                              '-F','number='+str(pr)],text=True))
-    review_state([c for page in pages for c in page],
+    review_state(comments,
                  result['data']['repository']['pullRequest']['reviewThreads'],head)
 
 def request(method, path, token, body=None):

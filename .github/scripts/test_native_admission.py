@@ -133,3 +133,8 @@ class ControlReviewTests(unittest.TestCase):
         for changes in ({'app':{'id':1}},{'head_sha':'e'*40},{'status':'in_progress'},{'conclusion':'failure'}):
             with self.subTest(changes=changes),patch.dict(os.environ,{'FDE_NATIVE_REVIEW_TOKEN':'synthetic'},clear=True),patch.object(A,'api',return_value={'total_count':1,'check_runs':[{**good,**changes}]}):
                 with self.assertRaises(ValueError):A.verify_control_checks(self.head,1)
+
+    def test_control_rejects_reverted_business_change_in_history(self):
+        report={'kind':'ordinary','status':'BLOCKED','approved_stage_checks':{'enter:REVIEW':'PASS'},'changes':[{'path':'.github/fde-stage-state.json'}]}
+        with patch.object(A,'git',side_effect=self.git):
+            self.assertIsNone(A.control_candidate(self.base,self.head,1,report))

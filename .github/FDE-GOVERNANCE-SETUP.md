@@ -1,3 +1,34 @@
+# 2.1.2 试点：冻结指令迁移与 D04 正式合同通道（控制面候选）
+
+此候选仅安装可信 main 的验证和原生审批路由，不修改 AGENTS、state、完成状态或正式文档；合并本控制面代码也不等于迁移完成或 D04 获准。后续迁移与正式确认仍须对应精确候选的独立原生审批，研发 Agent 不代批、不读取 App 私钥。
+
+## 限定迁移
+
+后续必须从当时 main 直接生成单提交，且只包含 `AGENTS.md`、`Noema/AGENTS.md`、`.github/fde-stage-state.json` 和 `Noema/docs/archive/governance-ab228e2/scope.md`。归档必须逐字节等于旧外层 AGENTS；两处新 AGENTS 必须精确等于可信 2.1.2 `plan_agents` 的增量变换。候选不得提供迁移函数或任意授权清单。
+
+state 只允许可信代码定义的变换：将 plan 中旧 AGENTS 引用定位到同字节归档，保留其所有哈希/锚点、六个 completed、既有目标/依赖/标准及规则指纹；新增不可改的归档保护；将 PRD、UI/UX、Product Spec 三个精确文档路径映射至依赖 REVIEW 的 D04 入口。原 architecture、frontend、backend、evals 继续 deny，Feature Map 等其他 specs 路径没有路由仍拒绝。D04 的 `product-prd` stage 只核对既有 Guard 支持的产品范围交接，不冒充 UI/UX 或 PSC 正式确认。
+
+验证迁移候选时，从实际 base 和 head Git 对象分别校验旧完整证明和新入口；只有当前独立原生审批真实成立且精确摘要、审查、预检重新核对通过后，可信 runner 才传输该次批准并执行原阶段验签。新增空中间提交、修改归档字节、夹带业务代码、改已完成证据或更改可信迁移之外的 state 均拒绝。
+
+## D04 文档和正式 Guard
+
+未合并迁移前，D04 仍为 deny。迁移独立批准并合入后，PRD/UIUX 草案编辑复用普通已授权路由；任何 `confirmed` 文档候选转入独立 `formal` 审查，绑定实际 project/base/head/PR、完整 Guard 输入及审核主题。PRD 使用现有 `confirm-prd`，PSC 使用 `confirm-product-spec`；结构失败保持阻塞，不能请求人工把失败结构直接放行。UI/UX 保留原专业 Skill 的独立设计质量与实际原型审核，不虚构不存在的 Guard action。
+
+PSC 草案也要求先前 main 已真实合入 confirmed PRD 和 UI/UX；不能在同一候选自称前置完成。正式合同候选不得混入其他路径。独立批准后，可信 main 生成短寿命、仅传输当前原生权威的证明，执行原 Guard 真正 SSH 验签；临时身份不是新独立服务或语义权威，未获原生批准不得生成批准证明。App 发布前再次核对原生回执、精确审查及候选；不改 App、ruleset、environment 或普通研发授权。
+
+## 实测与边界
+
+- Noema #57 已通过 run48727624894 的真实 Owner 原生批准、指定 App6035198 成功并正常合并至 `ab228e215e52239d25c651be0986a44c4ab103bb`。
+- 中央 main `9514f4195c17d7aa9a7cd82a51c1f6b0b6233a92`，2.1.2，完整 Skills tree `092d0f2b165642105be46ed6dea8419cc6cbe195`。新全局客户端实际完成 FOUR-LOCATION 严格准入；干净中央 main worktree 与原实验分支分离，保留原用户业务工作区。
+- 旧全局客户端首次拉取实际落到历史 Release1.6.2，已用官方 main blob 核验并升级新客户端、完成2.1.2精确更新，无未知冲突；此插曲不作为升级成功证据，最终严格准入才为实际结果。
+- 真实 Codex0.172.0 新 app-server 进程本地 `skills/list(forceReload=true)` 发现32个本项目受管理 Skills，零错误、零模型回合；不是当前聊天缓存刷新，也不证明迁移前 `run` 可正式启动。
+- 62项本机原生回归通过，包含真实 Git/Guard/OpenSSH 与明确合成权威。测试不是真实 Owner 批准，也不替代新控制面候选的远端预检、独立代码审查或精确原生批准。
+- 独立签发服务评估：当前原生人工通道可验证；`prevent_self_review=false` 且研发 CLI 可观测可批准，强权限隔离未成立。没有 provision 独立语义审核/签发服务，不部署、不读密钥、不以代码审查 bot 冒充语义权威。维持原生独立人工回退，不宣称全自动。
+
+以下保留历史部署和验证记录；状态以最新受保护 main 的真实 state 为准。
+
+---
+
 # GitHub 点击式控制审批接入候选（尚未部署）
 
 本轮授权：将项目控制面升级审批从 Owner 本地私钥脚本改为 GitHub 原生点击审批。保留既有 App 6035198、fde-governance 密钥环境及 main-only 规则、fde-stage-review 的唯一 Owner、既有状态和证据，不读取或迁移密钥，不修改 Skill 仓库或平台规则集。

@@ -11,7 +11,7 @@ description: 在 FDE 项目跨 Skill 接续、确认正式合同、准备/实施
 
 **2.0 自然语言研发总控（默认入口）：**用户无需知道 Skill 名称、阶段号或提示词。按 [引导式研发](references/guided-development.md) 先解释实际意图、恢复完整授权目标、核查真实环境及产物，使用 [执行合同](references/execution-contract.json) 和 `guided_workflow.py route` 确定适用节点及下一 AI 行动；已有权限、依赖和能力满足则通知后直接执行。“下一步/继续/可以/带我审阅”不新增权限或独立审批；明确只读、暂停及局部目标优先。禁止默认增加替代产物、临时审阅与落盘审批。D02 看板完成/审阅前执行真实生成器与实物校验；专业 Skill、实际 Guard、退出及最终报告检查不变。存量项目公共入口按授权增量迁移；宿主未接入不得声称已被强制控制。
 
-**Skill 版本准入：**正式使用通用 Skill 前由独立客户端/真实宿主预加载入口执行 [全局版本治理](references/skill-version-governance.md)。正常启动使用 `fde-skills run -- <Agent>`，先 ensure/verify 真实快照；未通过不得使用受阻通用 Skill。旧会话已发现时须更新后按宿主能力重新加载；不伪称缓存已变更、远端已同步或未接入宿主强制生效。项目正式 Guard 和授权规则不变。
+**Skill 版本准入：**按 [全局版本治理](references/skill-version-governance.md) 验证实际任务所需项目兼容快照、必要 Skill/引用、有效 AGENTS 及真实能力；普通本地任务优先 `fde-skills run --task <节点> -- <Agent>`，远端用真实连接器主动读取，不要求无关设备、全量升级或 AGENTS 公共块迁移。严格审计、分发、无范围启动及正式 Guard 保留原门槛。已加载缓存不能假称更新，真实宿主强制加载另验。获准隔离草案可按引导合同独立推进，正式状态、保护路径和独立批准不得变更。
 
 **统一研发流程导航：**在新项目、接手、完整阶段目标、跨 Skill 路由及变更/恢复时，先按 [FDE Standard Development Workflow](references/FDE-DEVELOPMENT-WORKFLOW.md) 定位本轮 D01–D09 目标、实际依赖及下一项，按需读 [全部 Skill 映射](references/skill-mapping.md)、[阶段合同](references/stage-contracts.md) 与 [场景路径](references/workflow-scenarios.md)。这些标识仅供导航，不是新增 Guard 阶段或固定串行审批；专业合同、实际授权及现有准入优先。局部任务按影响定位，不强制重跑全链。
 

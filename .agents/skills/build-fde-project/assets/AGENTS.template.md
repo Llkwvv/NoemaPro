@@ -71,7 +71,7 @@
 
 ## 项目接续与阶段准入
 
-- **Skill 使用前版本准入**：使用已安装独立客户端 `fde-skills run -- <Agent命令>` 启动新会话；如宿主只能在会话内检查，先 `fde-skills ensure` 后按实际宿主重新加载/重启，必要时 `fde-skills verify`。严格检查不通过不得使用受阻通用 Skill。遵循 workflow-governance 的 skill-version-governance.md；旧会话缓存、离线与项目远程尚未合并如实报告，独立项目资产、原有业务门禁不变。
+- **Skill 使用前版本准入**：按 workflow-governance 的 skill-version-governance.md 核验实际任务所需项目兼容快照、Skill/依赖、有效指令和工具能力；普通本地 `fde-skills run --task <节点> -- <Agent命令>`，远端用真实认证连接器主动读取。不因无关设备或公共块迁移阻断已准入任务；完整升级、严格审计及正式独立门禁分别执行。获准隔离草案不等于正式准入；禁止改受保护状态、冻结证据或自批。
 
 - **FDE 标准研发流程**：从实际已安装的 `$workflow-governance` Skill 目录读取 `references/FDE-DEVELOPMENT-WORKFLOW.md`，定位本轮 D01–D09 目标、必要依赖及下一专业 Skill；按需读取 skill-mapping、stage-contracts 与 workflow-scenarios。标识仅用于导航，不是新增 Guard 阶段；已有合同可继承，条件路径按需执行，正式准入和独立审批不变。缺 Skill 如实说明并保留现有项目规则。
 

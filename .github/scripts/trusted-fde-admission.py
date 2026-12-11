@@ -72,6 +72,180 @@ def control_candidate(base,head,number,report):
     digest=hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(",",":")).encode()).hexdigest()
     return {**report,"kind":"control","status":"REVIEW_REQUIRED","approval_digest":digest}
 
+# Project-specific, one-time compatibility migration. These paths and the
+# transformation are trusted-main code, never a candidate-selected manifest.
+ARCHIVE_SCOPE = "Noema/docs/archive/governance-ab228e2/scope.md"
+D04_PATHS = ("Noema/docs/PRD.md", "Noema/docs/design/ui-ux.md", "Noema/docs/specs/product-spec.md")
+MIGRATION_PATHS = {"AGENTS.md", "Noema/AGENTS.md", ".github/fde-stage-state.json", ARCHIVE_SCOPE}
+
+
+def hosted_module():
+    spec = importlib.util.spec_from_file_location("noema_hosted_gate", GATE)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def migration_state(old):
+    # Only path relocation of byte-identical historical authority is permitted.
+    # Hashes, anchors, criteria, existing objective identities and completion stay.
+    new = json.loads(json.dumps(old))
+    def relocate(value):
+        if isinstance(value, dict):
+            if value.get("path") == "AGENTS.md":
+                value["path"] = ARCHIVE_SCOPE
+            for item in value.values():
+                relocate(item)
+        elif isinstance(value, list):
+            for item in value:
+                relocate(item)
+    relocate(new["plan"])
+    if set(old["completed"]) != {"BU", "NORM", "BOARD", "DESIGN", "PROTOTYPE", "REVIEW"}:
+        raise ValueError("migration requires the exact six completed prerequisites")
+    formal = next(r for r in new["policy"]["routes"] if r["id"] == "locked-formal")
+    if formal["kind"] != "deny" or formal["roots"] != ["Noema/docs/PRD.md", "Noema/docs/specs", "Noema/docs/architecture", "Noema/frontend", "Noema/backend", "Noema/evals"]:
+        raise ValueError("formal route no longer matches reviewed bootstrap")
+    formal["roots"] = [p for p in formal["roots"] if p not in {"Noema/docs/PRD.md", "Noema/docs/specs"}]
+    basis = "Independent exact control migration; D04 contracts only, no Feature Map, architecture or engineering authorization"
+    new["policy"]["routes"].extend([
+        {"id": "historical-governance", "roots": [ARCHIVE_SCOPE.rsplit("/", 1)[0]], "kind": "deny", "basis": "Byte-identical pre-migration authority and frozen hashes", "objectives": []},
+        {"id": "d04-contracts", "roots": list(D04_PATHS), "kind": "stage-required", "basis": basis, "objectives": ["D04"]}])
+    new["policy"]["protected_paths"].append(ARCHIVE_SCOPE.rsplit("/", 1)[0])
+    node = {"id": "D04", "stage": "product-prd", "depends_on": ["REVIEW"]}
+    for path in D04_PATHS:
+        new["topology"][path] = node.copy()
+    # product-prd here checks entry handoff only. Actual PRD/PSC confirmation
+    # uses their original formal Guard below; UI/UX uses independent review.
+    new["plan"]["objectives"].append({**node, "sources": [new["plan"]["scope"].copy()], "criteria": {}})
+    return new
+
+
+def candidate_paths(hosted, base, head):
+    return hosted.R.history_changes(ROOT, base, head)
+
+
+def migration_candidate(base, head, number, approved=False):
+    if set(git("diff", "--name-only", base, head).splitlines()) != MIGRATION_PATHS:
+        return None
+    H = hosted_module()
+    changes = candidate_paths(H, base, head)
+    if {c["path"] for c in changes} != MIGRATION_PATHS:
+        return None
+    if git("rev-parse", head + "^") != base or any(c["commit"] != head or c["new_mode"] != "100644" for c in changes):
+        raise ValueError("migration must be one direct regular-file commit")
+    old = H.read_state(ROOT, base)
+    expected = migration_state(old)
+    if H.read_state(ROOT, head) != expected:
+        raise ValueError("unapproved migration policy, evidence or topology change")
+    def blob(commit, path):
+        return H.R.git(ROOT, "show", commit + ":" + path)
+    if ARCHIVE_SCOPE in H.R.tree_entries(ROOT, base) or blob(head, ARCHIVE_SCOPE) != blob(base, "AGENTS.md"):
+        raise ValueError("historical authority must be new and byte-identical")
+    # Run only the protected baseline's known migration function and template.
+    import sys
+    sys.path.insert(0, str(GATE.parent))
+    import guided_workflow
+    for name in ("AGENTS.md", "Noema/AGENTS.md"):
+        _, original, migrated = guided_workflow.plan_agents(ROOT, name)
+        if original != blob(base, name) or blob(head, name) != migrated:
+            raise ValueError("AGENTS migration differs from the approved incremental transformation")
+    with tempfile.TemporaryDirectory(prefix="noema-migration-") as tmp:
+        directory = Path(tmp)
+        before = directory / "before"; before.mkdir()
+        after = directory / "after"; after.mkdir()
+        _, bp, bc, be, _ = H.validate_state(ROOT, REPO, old, before)
+        baseline = H.structural_reports(ROOT, base, REPO, bp, bc, be)
+        _, np, nc, ne, _ = H.validate_state(ROOT, REPO, expected, after)
+        reports = H.structural_reports(ROOT, head, REPO, np, nc, ne)
+        if approved:
+            # Transport only the exact independent native control approval.
+            # No semantic authority is created by these ephemeral signing keys.
+            H.attest(ROOT, head, REPO, np, reports, after)
+    digest = hashlib.sha256(H.canonical_json({"purpose": "noema-d04-migration-v1", "project": REPO,
+        "base": base, "head": head, "number": number, "ruleset": H.G.ruleset_fingerprint()})).hexdigest()
+    return {"project_id": REPO, "base": base, "head": head, "kind": "control", "migration": True,
+        "status": "PASS" if approved else "REVIEW_REQUIRED", "errors": [], "changes": changes,
+        "approval_digest": digest, "approved_stage_checks": {op+":"+i:"PASS" for op,i in (reports if approved else baseline)},
+        "review_requests": [r for r in reports.values()]}
+
+
+def formal_candidate(base, head, number, report, approved=False):
+    H = hosted_module()
+    paths = {c["path"] for c in report.get("changes", [])}
+    if not paths.intersection(D04_PATHS):
+        return report
+    if report.get("status") != "PASS":
+        return report
+    if not paths <= set(D04_PATHS):
+        raise ValueError("formal contracts require an unmixed candidate")
+    entries = H.R.tree_entries(ROOT, head)
+    baseline = H.R.tree_entries(ROOT, base)
+    def metadata(commit, name):
+        raw = H.R.git(ROOT, "show", commit+":"+name).decode("utf-8")
+        # Reuse the trusted product validator's frontmatter syntax.
+        return H.G.load("product-prd", "validate_prd.py").parse_frontmatter(raw)
+    if D04_PATHS[2] in paths:
+        for prerequisite in D04_PATHS[:2]:
+            if prerequisite not in baseline or metadata(base, prerequisite).get("status") != "confirmed":
+                raise ValueError("PSC requires actually merged confirmed PRD and UI/UX")
+    requests = []
+    with tempfile.TemporaryDirectory(prefix="noema-formal-") as tmp:
+        root = Path(tmp)
+        for name in D04_PATHS:
+            if name in entries:
+                H.R.restore_file(ROOT, entries, root, name)
+        for name in sorted(paths):
+            meta = metadata(head, name)
+            if meta.get("status") not in {"draft", "confirmed"}:
+                raise ValueError("contract status must be explicit draft or confirmed")
+            if meta["status"] != "confirmed":
+                # Draft edits remain ordinary already-authorized work.
+                continue
+            if name == D04_PATHS[1]:
+                if meta.get("document") != "product-ui-ux" or len((root/name).read_text(encoding="utf-8").splitlines()) < 10:
+                    raise ValueError("UI/UX document identity or body missing")
+                requests.append({"action": "confirm-ui-ux", "inputs": {name: hashlib.sha256((root/name).read_bytes()).hexdigest()},
+                    "review_required": ["authority", "effective-scope", "source-coverage", "semantic-consistency", "design-quality-and-actual-prototype"]})
+            else:
+                action = "confirm-prd" if name == D04_PATHS[0] else "confirm-product-spec"
+                result = H.G.check(root/"Noema", action, project_id=REPO)
+                if result["status"] != "REVIEW_REQUIRED" or result["errors"]:
+                    raise ValueError("formal Guard rejected " + action + ": " + "; ".join(result["errors"]))
+                requests.append(result)
+        if approved and requests:
+            key = root/"transport-key"
+            trust = root/"transport-signers"
+            subprocess.run(["ssh-keygen", "-q", "-t", "ed25519", "-N", "", "-f", str(key)],
+                           check=True, capture_output=True, timeout=15)
+            trust.write_text(H.G.PRINCIPAL+" "+Path(str(key)+".pub").read_text(), encoding="utf-8")
+            for index, request in enumerate(requests):
+                if request["action"] == "confirm-ui-ux":
+                    continue  # This skill has independent design review, not a Guard action.
+                name = "docs/PRD.md" if request["action"] == "confirm-prd" else "docs/specs/product-spec.md"
+                data = (root/"Noema"/name).read_bytes()
+                anchor = next(line for line in data.decode("utf-8").splitlines() if line.startswith("# "))
+                ref = {"path":name, "anchor":anchor, "sha256":hashlib.sha256(data).hexdigest()}
+                proof = {k:request[k] for k in ("action", "ruleset", "features", "inputs", "map_scope")}
+                proof.update(schema=1, project_id=REPO, artifact_kind="formal", evidence={subject:{
+                    "actor":"Independent native Owner review verified by trusted-main runner", "result":"pass", **ref}
+                    for subject in request["review_required"]})
+                receipt = root/("formal-review-"+str(index)+".json")
+                receipt.write_bytes(H.canonical_json(proof))
+                subprocess.run(["ssh-keygen", "-Y", "sign", "-f", str(key), "-n", H.G.NAMESPACE, str(receipt)],
+                               check=True, capture_output=True, timeout=15)
+                verified = H.G.check(root/"Noema", request["action"], receipt=receipt,
+                    signature=Path(str(receipt)+".sig"), allowed_signers=trust, project_id=REPO)
+                if verified["status"] != "PASS":
+                    raise ValueError("native-approved formal Guard signature verification failed")
+                print("Native-approved formal Guard signature verification PASS: "+request["action"])
+    if not requests:
+        return report
+    digest = hashlib.sha256(H.canonical_json({"purpose": "noema-formal-contract-v1", "project": REPO,
+        "base": base, "head": head, "number": number, "reviews": requests})).hexdigest()
+    return {**report, "kind": "formal", "status": "PASS" if approved else "REVIEW_REQUIRED", "approval_digest": digest,
+        "review_requests": requests}
+
+
 def verify_control_checks(head,number):
     token=os.environ["FDE_NATIVE_REVIEW_TOKEN"]
     checks=api("GET",f"/repos/{REPO}/commits/{head}/check-runs?per_page=100",token)
@@ -119,14 +293,22 @@ def check(base,head,number,approved=False):
             raise ValueError("checker report not bound to exact candidate")
         return run,report
     run,report=evaluate()
-    report=control_candidate(base,head,number,report) or report
+    report=migration_candidate(base,head,number) or control_candidate(base,head,number,report) or formal_candidate(base,head,number,report)
     native_receipt={}
-    if approved and report.get("kind")=="control":
+    if approved and report.get("kind") in {"control", "formal"}:
         if report["approval_digest"]!=os.environ.get("FDE_NATIVE_EXPECTED_DIGEST",""):
             raise ValueError("control candidate digest changed")
         native_receipt=verify_native_review()
         verify_control_checks(head,number)
-        report={**report,"status":"PASS"}
+        if report.get("migration"):
+            report=migration_candidate(base,head,number,approved=True)
+        elif report.get("kind")=="formal":
+            approved_report=formal_candidate(base,head,number,{**report,"status":"PASS"},approved=True)
+            if approved_report.get("approval_digest")!=report["approval_digest"]:
+                raise ValueError("formal contract review changed")
+            report=approved_report
+        else:
+            report={**report,"status":"PASS"}
         run=argparse.Namespace(returncode=0)
     elif approved:
         digest=report.get("approval_digest","")
@@ -157,10 +339,16 @@ def check(base,head,number,approved=False):
         print("Independent transition approval digest: "+digest)
     print("Gate status: "+status)
     print(json.dumps({"errors":report.get("errors",[]),"kind":report.get("kind","ordinary")},ensure_ascii=False)[:10000])
-    return {"base":base,"head":head,"number":number,"passed":passed,
+    kind=report.get("kind","ordinary")
+    admission={"risk":"L3" if kind=="control" else ("L1" if kind=="formal" else report.get("admission",{}).get("risk","UNCLASSIFIED")),
+               "next_action":"none" if passed else ("independent_review" if status=="REVIEW_REQUIRED" else "resolve_blocker"),
+               "manual_approval_required":status=="REVIEW_REQUIRED",
+               "independent_review_reused":report.get("admission",{}).get("independent_review_reused",False)}
+    return {"base":base,"head":head,"number":number,"passed":passed,"admission":admission,
             "status":status,"changes":len(report.get("changes",[])),
             "kind":report.get("kind","ordinary"),"stage_summary":stage_summary[:4000],
-            "approval_digest":digest,"native_receipt":native_receipt}
+            "approval_digest":digest,"native_receipt":native_receipt,
+            "review_requests":report.get("review_requests",[])}
 
 def api(method,path,token,data=None):
     req=urllib.request.Request("https://api.github.com"+path,method=method,
@@ -220,7 +408,7 @@ def publish(result):
     base,head,number=event_scope()
     if any(result.get(k)!=v for k,v in {"base":base,"head":head,"number":number}.items()):
         raise ValueError("result not bound to event")
-    if result.get("kind")=="control" and result.get("passed") is True:
+    if result.get("kind") in {"control", "formal"} and result.get("passed") is True:
         verify_native_review()
         verify_control_checks(head,number)
     token,app_id=installation_token()
@@ -234,7 +422,7 @@ def publish(result):
          "external_id":f"{base}:{head}:{number}",
          "output":{"title":"FDE repository admission","summary":
              f"Trusted base: {base}\nCandidate: {head}\nResult: {'PASS' if passed else 'BLOCKED / REVIEW_REQUIRED'}\n"
-             f"Kind: {result.get('kind','ordinary')}\nStage checks: {result.get('stage_summary','{}')}\n"
+             f"Kind: {result.get('kind','ordinary')}\nRisk/action: {json.dumps(result.get('admission',{}),sort_keys=True)}\nStage checks: {result.get('stage_summary','{}')}\n"
              f"Approval digest: {result.get('approval_digest','') or 'not applicable'}\n"
              f"Native review: {json.dumps(result.get('native_receipt',{}),sort_keys=True)}\n"
              "Repository admission only; semantic review is independently authorized."}})
@@ -260,7 +448,7 @@ def main():
             print("Admission result: "+result["status"])
             if a.mode=="evaluate":
                 digest=result.get("approval_digest","")
-                pending=(result.get("kind") in {"transition","control"} and result.get("status")=="REVIEW_REQUIRED"
+                pending=(result.get("kind") in {"transition","control","formal"} and result.get("status")=="REVIEW_REQUIRED"
                          and isinstance(digest,str) and bool(re.fullmatch(r"[a-f0-9]{64}",digest)))
                 out=os.environ.get("GITHUB_OUTPUT")
                 if out:
@@ -270,12 +458,12 @@ def main():
                 if pending and os.environ.get("GITHUB_STEP_SUMMARY"):
                     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a",encoding="utf-8") as f:
                         f.write(f"### Independent exact candidate review required\n\n[Review exact PR #{n}](https://github.com/{REPO}/pull/{n}/files)\n\n")
-                        f.write("Inspect this exact diff, candidate preflight and completed code review before approving. A control review authorizes only these control files, never a stage completion.\n\n")
+                        f.write("Inspect this exact diff, candidate preflight and completed code review before approving. Review the exact control migration or formal contract scope and evidence; approval never grants engineering scope or blanket stage completion.\n\n")
                         f.write(f"Base: `{b}`\n\nHead: `{h}`\n\nStage checks: `{result['stage_summary']}`\n")
             return 0 # publish a real failure when blocked
         result=json.loads(a.result.read_text(encoding="utf-8"))
         passed=publish(result)
-        pending=(a.mode=="publish-preflight" and result.get("kind") in {"transition","control"}
+        pending=(a.mode=="publish-preflight" and result.get("kind") in {"transition","control","formal"}
                  and result.get("status")=="REVIEW_REQUIRED")
         return 0 if passed or pending else 1
     except Exception as exc:

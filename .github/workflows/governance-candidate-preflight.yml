@@ -7,6 +7,10 @@ on:
       - '.agents/skills/**'
       - 'AGENTS.md'
       - 'Noema/AGENTS.md'
+      - 'Noema/docs/PRD.md'
+      - 'Noema/docs/design/ui-ux.md'
+      - 'Noema/docs/specs/product-spec.md'
+      - 'Noema/docs/archive/governance-ab228e2/**'
 permissions:
   contents: read
 jobs:

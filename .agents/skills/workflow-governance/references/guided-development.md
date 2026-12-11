@@ -1,0 +1,77 @@
+# FDE Guided Development Workflow · 2.0
+
+默认协作方式由“用户指定 Skill、逐次指挥”变为“FDE 表达业务意图，AI 主动编排已获授权的目标”。低提示词依赖（Low-Prompt Dependency）是产品原则，不是自动授予权限。保留 D01–D09、32 个通用 Skill、现有正式 Guard、独立证据/审批及业务事实源；不新增正式阶段、业务状态库、调度服务或人工审批。
+
+## 1. 自然语言入口
+
+| 用户表达示例 | 默认语义（须结合上下文，不是关键词授权） | AI 的第一行动 |
+|---|---|---|
+| 我有个产品想法，带我做出来 | explore，主动业务探索 | 读取已有成果/资料，识别目标、必要决策，选择合法最小下一项 |
+| 下一步怎么做 / 接下来呢 | guide，当前目标引导 | 恢复真实状态与授权；已有授权且必要事项就绪，直接执行；新范围只建议 |
+| 继续 | resume | 恢复当前授权目标的全部未闭环必要事项，不自动换阶段 |
+| 可以 / 按你的建议来 | confirm | 从相邻真实对话核实精确确认对象、版本、范围及主体；不明确则仅核实/询问最小决定 |
+| 带我审阅 | review | 找到实际规定成果与可用入口；已获授权的准备/生成直接执行，必要决策集中展示 |
+| 感觉不对 / 修改这里 | feedback | 定位受影响范围，客观整改按已有授权继续，重大业务取舍先决策 |
+| 做完了吗 / 只说明下一步 / 不要修改 | status / advice | 真实只读核查、报告；不扩大操作 |
+| 暂停 / 停止 | pause | 停止新执行；保存获准接续依据，不调度 |
+
+优先实际语义与当前授权；“可以”只有确认对象明确且真实授权主体适用才生效；“下一步”不是新写入、跨仓库合并、部署或正式审批授权。已有受权目标内也不要求用户重复“继续”。只读/暂停/局部明确范围优先；用户问题可与已获准执行并存，但不得在明确只咨询时擅自实施。已有效的上游决定直接继承，不重做需求讨论。
+
+## 2. 执行合同与动态路由
+
+[execution-contract.json](execution-contract.json) 是各阶段专业节点、条件依赖、输出、检查、责任与不默认产物的统一机器可读导航。专业 Skill 仍决定确切格式、实际路径、条件和完成标准；[阶段合同](stage-contracts.md)、[阶段准入](stage-admission.md)、[Guard](guard.md) 和真实项目保护规则优先。Dxx.xxx 仅为编排节点，不是 Guard stage。各专业/专项 Skill 仍按 [32 项映射](skill-mapping.md) 选择，工作坊、PAM、数据处理、RAG/Agent/本体等按需调用；不硬排所有 Skill，不重建 Feature DAG。
+
+完整阶段从真实目标建立全部该阶段节点清单；局部目标可只激活授权范围内节点，但仍显式记录其余节点不适用依据（不是完成）。条件节点不是默认遗漏：按真实输入与用户意图明确适用性；已完成有效成果使用 done 及实际证据；直接充分 Raw/已确认需求、无 UI、无需专门交付等仍可合法裁剪。D01 新建/接手至少有实际对应入口；完整 D02 的看板在用户要求审阅、已有看板或后续确实依赖时必须选中，不能以“按需”逃避。若仅规范化，选 local；无看板需求可有真实依据不适用，不虚构业务理解或额外审批。
+
+1. 恢复 Git 根、实际开发/产物根、HEAD、授权、权威索引及现有证据；前置实测当前目标所需读取、写入、运行时、模板/生成器、视觉检查等能力；区分 verified/unavailable/unknown。缺能力先合理尝试合法替代，不默认另造产物。
+2. 使用 `guided_workflow.py route` 或 `fde-skills guide --project <Git根> route --artifact-root <相对路径>` 从 stdin 读取临时投影；所有阶段节点须出现，stage 模式 core 不得 not-applicable；local 模式仍说明省略依据。投影包含 intent（guide/resume/confirm/review/feedback/explore/status/advice/pause）、scope_evidence、objective、stage、mode、capabilities、nodes，每节点 state（pending/done/blocked/not-applicable）、authority（authorized/unknown/denied）、依据及适用 blocker。confirm 另需 confirmation_ref；状态不能自动授予授权。
+3. route 复用现有依赖评估器，给出 CONTINUE / PROBE / AUTHORITY_CHECK / USER_ACTION / WAIT / ADVICE / PAUSED / CHECK_EXIT；只有既有真实授权、依赖和能力均满足才列 AI ready。需要用户审阅的节点，仅在真实产物就绪后提示；独立 AI 就绪项优先，未知能力先探测，权限未知先核查实际授权而非立刻询问。每次真实执行后重新投影，维持原完整目标基线；有原连续执行基线时将原 projection 作为 baseline 传给 route，复用原依赖/任务不可静默消失检查。跨阶段及多 Feature 实际依赖仍由原持续执行和 Guard 管理。
+4. 完整目标的原 `--exit-check` 和 `--final-report-check` 保持必需；以原任务基线、真实专业验证及适用 Guard 核对，不把 route 建议当机器放行。实际运行不以最终答复为停止点。没有执行环境，按合同等价核验并给明确未执行项/恢复入口。
+
+投影示例（仅示意，不能当授权；完整 D02 节点见 JSON）：
+
+```json
+{
+  "schema": 1, "objective": "更新现有需求并生成正式看板", "stage": "D02",
+  "mode": "stage", "intent": "guide", "scope_evidence": "实际请求和授权定位",
+  "capabilities": {"read":"verified","write":"verified","runtime":"verified"},
+  "nodes": {
+    "D02.materials":{"state":"not-applicable","authority":"denied","basis":"已有充分来源"},
+    "D02.business":{"state":"not-applicable","authority":"denied","basis":"有效业务理解已核对且本轮无实质歧义"},
+    "D02.normalize":{"state":"done","authority":"authorized","basis":"实际授权定位","evidence":"实际索引和语义核对"},
+    "D02.board":{"state":"pending","authority":"authorized","basis":"实际看板更新授权"},
+    "D02.review":{"state":"pending","authority":"authorized","basis":"实际审阅请求"},
+    "D02.exit":{"state":"pending","authority":"authorized","basis":"完整阶段目标"}
+  }
+}
+```
+
+not-applicable 只表示该目标不需要，不能绕开实际必要依赖；退出前对照原始目标核实。若已经存在有效业务理解且本轮实际依赖它，标 done 及证据，不以 not-applicable 抹掉依赖。
+
+## 3. 产物纪律：D02 真实问题回归
+
+需求规范化职责是 Markdown、来源索引及必要 AGENTS 背景入口；写入是 Skill 内部操作，不单设“落盘”阶段/审批。已有有效授权时，规范化完成后直接接续适用的 review-project-requirements。该 Skill 负责唯一正式三列看板，使用其 build_board.py、现有模板、数据及原入口；草案如需页面也用同一生成方式，在获准隔离位置复用，不默认新建手写临时 HTML、另一套视觉或双重审阅。用户明确要求独立探索/详细审阅才允许相应隔离产物，不能冒充正式成果。
+
+看板展示/审阅前使用实际标准生成器生成、校验，再按授权做必要视觉验看。现有看板路径优先；默认 artifact root/docs/02_requirement-playground/{board-data.json,index.html}。可用只读实物检查（从实际 Git 根指定产物根；必要时显式现有入口）：
+
+    fde-skills guide --project <Git根> verify-normalization --artifact-root <相对产物根>
+    fde-skills guide --project <Git根> verify-board --artifact-root <相对产物根>
+    fde-skills guide --project <Git根> verify-d02 --artifact-root <相对产物根> --base <完整基线SHA>
+
+规范化写入后先回读实际文件逐项对照原始来源及确认状态；`verify-normalization` 独立检查实际索引、适用类别及每份 Markdown 的正文（不需要已有看板），`verify-d02` 和 `route` 的 D02.normalize=done 复用同一检查。识别稳定编号标题内仅有编号、来源、纯链接、空白或明确占位的条目；合法短规则与具体未决问题不按字数拒绝。实际看板生成器使用同一结构检查核实可识别的稳定编号引用，未识别的自由文本/非 Markdown 定位仍须实读。`--expected-category` 可重复指定实际必需类别；route 投影可用 `expected_categories`。机器不证明语义覆盖、来源真实性或业务批准，不能以 MATCH 跳过原退出复核。
+
+verify-board 在临时目录运行可信已安装的专业生成器，以实际 source SHA-256 检查和重生成内容一致性检测手写/过期页面；不写业务文件。route 中 D02.board=done 自动执行该检查；失败不得继续要求正式看板审阅。verify-d02 另检查现有需求索引、实际来源适用类别的 Markdown，以及显式基线到实际工作区的 D02-only 变更范围；依 normalize-project-requirements 的 material-format.md，没有来源的类别不创建空目录，不要求三类齐全。至少存在一类非空正文，索引中可识别的普通相对 Markdown 文档链接必须指向实际非空文件；从选定来源清单核对类别，可重复传入 `--expected-category 客户需求`（仅实际有来源的类别，其他类别同理）检查真实遗漏。返回 present、expected_from_index_or_inventory、unrepresented，未出现类别不等于机器证明无来源。自由文本索引、非常规链接及完整来源/语义覆盖仍按专业规则实审，不得以结构 MATCH 冒充阶段 PASS，不补造占位资料。额外 HTML、业务代码或无关写入报告阻塞，不将此范围审计用于混合合法工作区。源资料须在实际 Git 根内，超出根需专业人工核对/合法环境，不绕开。非标准产物路径显式指定并核实权威入口（已有标准看板不能被另一路径替换；非标准规范化索引在 route 投影中使用 normalization_index）。验看、稳定 ID 的实际语义覆盖、业务确认及 Guard 不由字节一致性替代。单独要求看板且已有充分来源无需强制补造规范化文件，用 verify-board 而非完整 verify-d02。
+
+## 4. 存量项目入口与宿主
+
+[guided-entry.md](guided-entry.md) 是唯一公共 AGENTS 引导块。新项目模板内置；存量项目从真实开发根选择有效 AGENTS.md 或 AGENTS.override.md，先预演再经项目授权更新：
+
+    fde-skills guide --project <Git根> migrate-agents --agents <相对有效指令文件>
+    fde-skills guide --project <Git根> migrate-agents --agents <相对有效指令文件> --apply
+    fde-skills guide --project <Git根> check-agents --agents <相对有效指令文件>
+
+只增量插入公共块及替换已知会误导全局停止的单一旧句；其余项目内容逐字保留，不覆盖未知改动的已有块，不新增虚构路径、提交或推送。缺文件需依据真实项目规范创建/选择入口，不自动猜。迁移不是普通 pull 的附带写入，业务仓库 PR 合并仍单独授权。新客户端 `fde-skills run --path <实际开发根> -- codex` 在版本准入后、启动前核对该目录的有效指令公共块，旧入口明确阻止启动并提示迁移；从实际 Git 根启动须有实际根入口，内层项目指定真实路径。该变更是 2.0 的兼容迁移边界。ensure/verify 保留版本检查语义，历史命令不移除。宿主自己的覆盖指令/缓存和实际加载还需真实验证，其他未接入宿主不能宣称不可绕过。
+
+## 5. 回归与证据
+
+中央 CI 验证九阶段节点完整性、自然语言意图归一后的路由、无新授权时只读/核查、依赖、环境缺口、真实 board 生成和比对、额外 HTML/无关改动、旧 AGENTS 增量迁移、真实子进程启动前检查；这不是对自然语言模型的实际理解或宿主自动接续证明。真实 Agent 试运行必须记录用户原始简短指令、实际 Skill 加载/工具调用、产物差异、真实审批及连续执行轨迹（包括失败替代和停止依据）；优先选取需求规范化→正式看板的存量项目案例，按项目授权运行，不复制客户数据到中央。无法取得真实宿主时报告未验证和具体接续入口。未改变正式 Guard、信任根、阶段独立审核或业务仓库自动合并授权。

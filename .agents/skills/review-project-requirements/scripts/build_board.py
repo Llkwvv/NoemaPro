@@ -10,6 +10,8 @@ from pathlib import Path
 import re
 import struct
 
+from requirement_body import inspect_markdown, verify_reference
+
 
 ROW_ART = (
     ("rose", "pain-alert", "effect-target"),
@@ -126,6 +128,7 @@ def build(input_path, output_path):
     if not isinstance(data.get("sources"), list) or not data["sources"]:
         raise ValueError("需要明确列出已读取的来源文档")
     source_ids = set()
+    source_documents = {}
     protected_paths = {input_path.resolve()}
     for source in data["sources"]:
         source_id = required_text(source.get("id"), "来源编号")
@@ -137,8 +140,11 @@ def build(input_path, output_path):
         expected = required_text(source.get("sha256"), "来源 SHA-256")
         if not re.fullmatch(r"[0-9a-fA-F]{64}", expected):
             raise ValueError(f"来源校验值无效：{source_id}")
-        if hashlib.sha256(path.read_bytes()).hexdigest() != expected.lower():
+        source_bytes = path.read_bytes()
+        if hashlib.sha256(source_bytes).hexdigest() != expected.lower():
             raise ValueError(f"来源已变更，请先复核看板内容与定位，再更新校验值：{path}")
+        source_documents[source_id] = (path, inspect_markdown(source_bytes.decode("utf-8-sig"))
+                                       if path.suffix.lower() in (".md", ".markdown") else None)
     if output_path.resolve() in protected_paths:
         raise ValueError("输出不能覆盖项目数据或来源文档")
 
@@ -170,7 +176,9 @@ def build(input_path, output_path):
         for ref in refs:
             if ref.get("source") not in source_ids:
                 raise ValueError(f"关联行引用了未列出的来源：{row_id}")
-            required_text(ref.get("location"), f"{row_id}.references.location")
+            location = required_text(ref.get("location"), f"{row_id}.references.location")
+            path, inspected = source_documents[ref["source"]]
+            verify_reference(path, location, inspected)
 
         pain, feature, effect = row["pain"], row["feature"], row["effect"]
         esc = html.escape

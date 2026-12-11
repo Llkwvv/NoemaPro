@@ -139,12 +139,16 @@ def assess_exit(envelope):
     return result
 
 
-def assess_report(envelope):
+def assess_report(envelope, *, final=False):
     """Check report/projection consistency, not real execution or permission."""
     fields(envelope, ("baseline", "current", "report"))
     report = envelope["report"]
     fields(report, ("state", "user_action", "next", "reason"),
-           ("run_ref", "blocker_id"))
+           ("run_ref", "blocker_id", "delivery", "run_kind", "run_tasks"))
+    delivery = report.get("delivery")
+    require(delivery is None or delivery in ("progress", "final"), "unknown report delivery")
+    if final:
+        require(delivery == "final", "final-report-check requires final delivery")
     state, action = report["state"], report["user_action"]
     require(state in ("running", "interrupted", "waiting", "paused", "candidate"),
             "unknown report state")
@@ -161,6 +165,16 @@ def assess_report(envelope):
             "only running report needs run reference")
     if state == "running":
         require(nonblank(report["run_ref"]), "running needs actual run reference")
+    run_kind = report.get("run_kind")
+    require(run_kind is None or (state == "running" and run_kind in ("current_turn", "external_task")),
+            "run kind requires running state")
+    if state == "running" and delivery is not None:
+        require(run_kind is not None, "explicit running report requires run kind")
+    if "run_tasks" in report:
+        tasks = report["run_tasks"]
+        require(state == "running" and run_kind == "external_task" and
+                isinstance(tasks, list) and bool(tasks) and all(nonblank(t) for t in tasks) and
+                len(tasks) == len(set(tasks)), "run_tasks needs unique task ids and external running state")
     require("blocker_id" not in report or state == "waiting",
             "blocker reference only for waiting")
     requested = {"running": "review", "interrupted": "interrupted",
@@ -176,6 +190,13 @@ def assess_report(envelope):
             issues.append("active execution must not require duplicate user start")
     elif result["exit_check"] != "MATCH":
         issues.append("report conflicts with complete goal exit projection")
+    if delivery == "final" and state == "running":
+        if run_kind != "external_task":
+            issues.append("final reply cannot end a running current-turn task; continue or report actual interruption")
+        if result["status"] != "CONTINUE":
+            issues.append("external handoff requires ready work; waiting/completed projection needs its real status")
+        if set(report.get("run_tasks", [])) != set(result["ready"]):
+            issues.append("external final handoff must cover every ready task; continue independent unassigned work")
     if state == "interrupted":
         if result["ready"] and (action not in ("resume", "switch") or step["owner"] != "user"):
             issues.append("interrupted ready work needs executable user resume or switch")
@@ -214,9 +235,10 @@ def unique_pairs(pairs):
 def main():
     try:
         args = sys.argv[1:]
-        require(args in ([], ["--exit-check"], ["--report-check"]), "unknown arguments")
+        require(args in ([], ["--exit-check"], ["--report-check"], ["--final-report-check"]), "unknown arguments")
         payload = json.load(sys.stdin, object_pairs_hook=unique_pairs)
-        result = (assess_report(payload) if args == ["--report-check"] else
+        result = (assess_report(payload, final=args == ["--final-report-check"])
+                  if args in (["--report-check"], ["--final-report-check"]) else
                   assess_exit(payload) if args else assess(payload))
     except (ValueError, TypeError, UnicodeError, RecursionError) as exc:
         print(json.dumps({"status": "INVALID", "error": str(exc),

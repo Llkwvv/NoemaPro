@@ -1,0 +1,472 @@
+{
+  "schema": 1,
+  "contract_version": "2.0.0",
+  "nodes": [
+    {
+      "id": "D01.init",
+      "stage": "D01",
+      "skill": "build-fde-project",
+      "required": false,
+      "after": [],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "获准非覆盖骨架、项目/Raw 根和真实项目入口",
+      "verification": "实际初始化检查、已有文件保留",
+      "boundary": "仅初始化不自动进入后续"
+    },
+    {
+      "id": "D01.takeover",
+      "stage": "D01",
+      "skill": "understand-existing-system",
+      "required": false,
+      "after": [],
+      "capabilities": [
+        "read"
+      ],
+      "owner": "AI",
+      "outputs": "现状、权威入口、实际 Git/范围索引",
+      "verification": "核对现有工程和事实来源",
+      "boundary": "不逆向补造新合同"
+    },
+    {
+      "id": "D02.materials",
+      "stage": "D02",
+      "skill": "prepare-requirement-materials",
+      "required": false,
+      "after": [],
+      "capabilities": [
+        "read",
+        "write"
+      ],
+      "owner": "AI",
+      "outputs": "实际需求资料入口及范围",
+      "verification": "来源选择、原件保留",
+      "boundary": "不创建另一份业务事实"
+    },
+    {
+      "id": "D02.business",
+      "stage": "D02",
+      "skill": "understand-business",
+      "required": false,
+      "after": [
+        "D02.materials"
+      ],
+      "capabilities": [
+        "read"
+      ],
+      "owner": "AI",
+      "outputs": "业务理解资料及有效决定、未决事项",
+      "verification": "真实来源与业务语义核对",
+      "boundary": "仅重大真实业务歧义交有权者"
+    },
+    {
+      "id": "D02.normalize",
+      "stage": "D02",
+      "skill": "normalize-project-requirements",
+      "required": true,
+      "after": [
+        "D02.materials",
+        "D02.business"
+      ],
+      "capabilities": [
+        "read",
+        "write"
+      ],
+      "owner": "AI",
+      "outputs": "实际适用类别的规范化 Markdown、现有 index.md 及必要 AGENTS 背景入口",
+      "verification": "来源、稳定身份、确认状态、完整语义和实际文件核验；写后回读真实正文，verify-normalization/逐项原文及状态复核",
+      "boundary": "不默认生成 HTML、临时看板或独立落盘审批；无来源类别不建空目录或占位文档"
+    },
+    {
+      "id": "D02.board",
+      "stage": "D02",
+      "skill": "review-project-requirements",
+      "required": false,
+      "after": [
+        "D02.normalize"
+      ],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "已有或标准 board-data.json 与 index.html；中央 build_board.py + 原模板",
+      "verification": "实际重生成一致、真实来源哈希、语义和适用验看；生成前实际引用正文及可识别稳定编号检查",
+      "boundary": "不手写替代页面或默认二次审阅"
+    },
+    {
+      "id": "D02.review",
+      "stage": "D02",
+      "skill": "review-project-requirements",
+      "required": false,
+      "after": [
+        "D02.board"
+      ],
+      "capabilities": [
+        "read"
+      ],
+      "owner": "FDE",
+      "outputs": "同一正式生成的看板及实际反馈/认可（需要时）",
+      "verification": "真实审阅范围及意见；不自动视为业务批准",
+      "boundary": "没有合格看板不得要求审阅；必要实际审阅才等待"
+    },
+    {
+      "id": "D02.exit",
+      "stage": "D02",
+      "skill": "workflow-governance",
+      "required": true,
+      "after": [
+        "D02.materials",
+        "D02.business",
+        "D02.normalize",
+        "D02.board",
+        "D02.review"
+      ],
+      "capabilities": [
+        "read",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "适用阶段检查、现有证据和真实下一步",
+      "verification": "适用 Guard 与原退出/最终报告检查",
+      "boundary": "不新增批准"
+    },
+    {
+      "id": "D03.design",
+      "stage": "D03",
+      "skill": "build-frontend-prototype",
+      "required": true,
+      "after": [],
+      "capabilities": [
+        "read",
+        "write"
+      ],
+      "owner": "AI",
+      "outputs": "适用原型设计记录及真实体验方向",
+      "verification": "设计、旅程、模拟隔离；必要认可",
+      "boundary": "工作坊/PAM 按需，不复刻另一套系统"
+    },
+    {
+      "id": "D03.prototype",
+      "stage": "D03",
+      "skill": "build-frontend-prototype",
+      "required": true,
+      "after": [
+        "D03.design"
+      ],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "唯一可操作原型及真实预览入口",
+      "verification": "运行检查、关键路径与持续协同",
+      "boundary": "不以截图或临时替代冒充实际原型"
+    },
+    {
+      "id": "D03.review",
+      "stage": "D03",
+      "skill": "build-frontend-prototype",
+      "required": true,
+      "after": [
+        "D03.prototype"
+      ],
+      "capabilities": [
+        "read",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "精确验收候选、适用真实人机认可与冻结证据",
+      "verification": "实际验看、必要独立审批；专业 REVIEW",
+      "boundary": "不提前冻结或自动视为生产验收"
+    },
+    {
+      "id": "D04.prd",
+      "stage": "D04",
+      "skill": "product-prd",
+      "required": true,
+      "after": [],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "PRD REQ/NFR/AC",
+      "verification": "validator 与 confirm-prd，真实确认",
+      "boundary": "不自动批准业务范围"
+    },
+    {
+      "id": "D04.uiux",
+      "stage": "D04",
+      "skill": "product-ui-ux",
+      "required": false,
+      "after": [],
+      "capabilities": [
+        "read",
+        "write"
+      ],
+      "owner": "AI",
+      "outputs": "适用 UI/UX 合同",
+      "verification": "有效已确认体验及设计来源",
+      "boundary": "无界面不引入设计阻塞"
+    },
+    {
+      "id": "D04.psc",
+      "stage": "D04",
+      "skill": "product-spec",
+      "required": true,
+      "after": [
+        "D04.prd",
+        "D04.uiux"
+      ],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "项目级 Product Spec 与 PSC",
+      "verification": "validator 与 confirm-product-spec",
+      "boundary": "不得重复 PRD 或自批"
+    },
+    {
+      "id": "D05.arch",
+      "stage": "D05",
+      "skill": "product-architecture",
+      "required": true,
+      "after": [],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "项目架构与必要真实可行性证据",
+      "verification": "confirm-architecture",
+      "boundary": "不局部私改全局架构"
+    },
+    {
+      "id": "D05.map",
+      "stage": "D05",
+      "skill": "feature-spec-planning",
+      "required": true,
+      "after": [],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "Feature Map 及实际依赖",
+      "verification": "confirm-feature-map（map-only）",
+      "boundary": "不从看板阅读顺序推导依赖"
+    },
+    {
+      "id": "D05.spec",
+      "stage": "D05",
+      "skill": "feature-spec-planning",
+      "required": true,
+      "after": [
+        "D05.map"
+      ],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "适用 Feature Spec 与 AC",
+      "verification": "专业规格验证器；只按选定范围",
+      "boundary": "尚无 Plan/Tasks 不伪称已实现"
+    },
+    {
+      "id": "D06.discovery",
+      "stage": "D06",
+      "skill": "feature-implementation-discussion",
+      "required": false,
+      "after": [],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "收敛实现方案、必要技术探针",
+      "verification": "prepare-feature 及必要上游真实独立验收",
+      "boundary": "阻塞 Feature 不提前内部讨论"
+    },
+    {
+      "id": "D06.plan",
+      "stage": "D06",
+      "skill": "feature-spec-planning",
+      "required": true,
+      "after": [
+        "D06.discovery"
+      ],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "Plan/Tasks 与有效技术证据",
+      "verification": "ready 验证器",
+      "boundary": "不得绕过已确认架构"
+    },
+    {
+      "id": "D06.evals",
+      "stage": "D06",
+      "skill": "project-evals",
+      "required": true,
+      "after": [],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "AC/PSC 对应用例定义",
+      "verification": "用例结构与范围覆盖",
+      "boundary": "定义不是绑定或通过"
+    },
+    {
+      "id": "D06.ready",
+      "stage": "D06",
+      "skill": "workflow-governance",
+      "required": true,
+      "after": [
+        "D06.plan",
+        "D06.evals"
+      ],
+      "capabilities": [
+        "read",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "真实就绪候选及必要依赖",
+      "verification": "prepare/start-feature 实际准入与授权",
+      "boundary": "不自授权正式实施"
+    },
+    {
+      "id": "D07.implement",
+      "stage": "D07",
+      "skill": "build-fde-project",
+      "required": true,
+      "after": [],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "获准 Feature 实际工程（存量按 maintain-project）",
+      "verification": "真实 start-feature、代码及 Task 结果",
+      "boundary": "不做未授权 Feature 或隐藏 mock"
+    },
+    {
+      "id": "D07.verify",
+      "stage": "D07",
+      "skill": "project-evals",
+      "required": true,
+      "after": [
+        "D07.implement"
+      ],
+      "capabilities": [
+        "read",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "真实绑定、执行、缺陷回归及完成证据",
+      "verification": "Feature complete 验证器及实际检查",
+      "boundary": "不把结构/测试名冒充业务通过"
+    },
+    {
+      "id": "D08.accept",
+      "stage": "D08",
+      "skill": "project-evals",
+      "required": true,
+      "after": [],
+      "capabilities": [
+        "read",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "选定范围独立/组合验收证据",
+      "verification": "accept-feature / deliver 适用检查及独立证明",
+      "boundary": "不得自签或把自测当独立验收"
+    },
+    {
+      "id": "D08.delivery",
+      "stage": "D08",
+      "skill": "deliver-project",
+      "required": false,
+      "after": [
+        "D08.accept"
+      ],
+      "capabilities": [
+        "read",
+        "write"
+      ],
+      "owner": "AI",
+      "outputs": "实际可运行交接资料与限制",
+      "verification": "真实版本、交付范围与实际运行",
+      "boundary": "不自动部署、签收或扩大范围"
+    },
+    {
+      "id": "D09.impact",
+      "stage": "D09",
+      "skill": "maintain-project",
+      "required": true,
+      "after": [],
+      "capabilities": [
+        "read"
+      ],
+      "owner": "AI",
+      "outputs": "实际影响、受影响权威源及依赖",
+      "verification": "最小影响分析与当前授权",
+      "boundary": "不默认重跑全链"
+    },
+    {
+      "id": "D09.change",
+      "stage": "D09",
+      "skill": "maintain-project",
+      "required": true,
+      "after": [
+        "D09.impact"
+      ],
+      "capabilities": [
+        "read",
+        "write",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "受影响的合同、设计或工程增量",
+      "verification": "实际专业 Skill 及受影响准入",
+      "boundary": "不跳过受影响正式合同"
+    },
+    {
+      "id": "D09.regression",
+      "stage": "D09",
+      "skill": "project-evals",
+      "required": true,
+      "after": [
+        "D09.change"
+      ],
+      "capabilities": [
+        "read",
+        "runtime"
+      ],
+      "owner": "AI",
+      "outputs": "最窄充分真实回归证据",
+      "verification": "适用现有验证器及证据",
+      "boundary": "不扩大无关检查"
+    }
+  ]
+}

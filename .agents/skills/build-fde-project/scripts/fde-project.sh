@@ -2,24 +2,31 @@
 # Ubuntu 24.04 — create/reset an FDE workspace, safely synchronize GitHub.
 set -Eeuo pipefail
 export GH_HOST=github.com
+export PYTHONDONTWRITEBYTECODE=1
+export GIT_OPTIONAL_LOCKS=0
+export GIT_TERMINAL_PROMPT=0
 umask 077
-SKILLS_SOURCE=${FDE_SKILLS_SOURCE:-"$HOME/stu/FDE-SKILLS"}
+SKILLS_SOURCE=${FDE_SKILLS_SOURCE:-"$HOME/usr_local_project/fde-skills"}
 DEFAULT_BRANCH=main
 COMMIT_MSG='Initial commit'
 die() { printf '错误：%s\n' "$*" >&2; exit 1; }
 usage() { cat <<'EOF'
-用法：fde-project [WORKSPACE] [--public-name NAME] [--summary TEXT] [--repo OWNER/REPO] [--dry-run]
+用法：fde-project [WORKSPACE] [--public-name NAME] [--summary TEXT] [--repo OWNER/REPO] [--local-skills] [--dry-run]
 默认使用当前目录；也接受 --workspace PATH。
+--local-skills 使用本地开发版本，不访问或同步远程 Skills。
+--local-only PROJECT 仅补齐本地开发骨架，保留已有文件。
 工作区必须为 PascalCase + Pro（如 RoamPro），内层项目自动为 Roam。
 本地非空则确认、归档、重置；不存在或为空则新建；远程存在则确认后覆盖默认分支。
 --dry-run 仅读取并展示计划，不创建文件、不修改远程。
-环境变量：FDE_SKILLS_SOURCE（默认 ~/stu/FDE-SKILLS）；FDE_PROJECT_ASSETS（可选，初始化模板目录）。
+环境变量：FDE_SKILLS_SOURCE（默认 ~/usr_local_project/fde-skills）；模板固定从同一仓库 skills/ 获取。
 EOF
 }
-WORKSPACE='' PUBLIC_NAME='' SUMMARY='' REPO='' DRY_RUN=false
+WORKSPACE='' PUBLIC_NAME='' SUMMARY='' REPO='' DRY_RUN=false LOCAL_SKILLS=false LOCAL_ONLY=false
 while (($#)); do
     case "$1" in
         --help|-h) usage; exit 0;;
+        --local-only) LOCAL_ONLY=true; shift;;
+        --local-skills) LOCAL_SKILLS=true; shift;;
         --dry-run) DRY_RUN=true; shift;;
         --workspace|--public-name|--summary|--repo)
             (($# >= 2)) || die "参数缺值：$1"
@@ -31,6 +38,21 @@ while (($#)); do
         *) [[ -z "$WORKSPACE" ]] || die '只能指定一个工作区'; WORKSPACE=$1; shift;;
     esac
 done
+if [[ "$LOCAL_ONLY" == true ]]; then
+    [[ -z "$REPO" && -n "$PUBLIC_NAME" && -n "$SUMMARY" ]] || die '--local-only 需要产品名和定位且不支持 --repo'
+    SCRIPT_DIR=$(dirname -- "$(realpath -e -- "${BASH_SOURCE[0]}")")
+    SOURCE_ARGS=("$SKILLS_SOURCE")
+    [[ "$LOCAL_SKILLS" == false ]] || SOURCE_ARGS+=(--local-skills)
+    [[ "$DRY_RUN" == false ]] || SOURCE_ARGS+=(--dry-run)
+    SOURCE_METADATA=$(python3 "$SCRIPT_DIR/skills_source.py" "${SOURCE_ARGS[@]}")
+    ASSETS="$SKILLS_SOURCE/skills/build-fde-project/assets"
+    [[ -z ${FDE_PROJECT_ASSETS:-} || $(realpath -e -- "$FDE_PROJECT_ASSETS") == "$ASSETS" ]] || die '禁止混用模板来源'
+    INIT_ARGS=("${WORKSPACE:-$(pwd -P)}" --public-name "$PUBLIC_NAME" --summary "$SUMMARY")
+    [[ "$DRY_RUN" == false ]] || INIT_ARGS+=(--dry-run)
+    printf 'Skills source: %s\n' "$SOURCE_METADATA" >&2
+    python3 "$SKILLS_SOURCE/skills/build-fde-project/scripts/init_project.py" "${INIT_ARGS[@]}"
+    exit 0
+fi
 for cmd in git gh rsync tar gzip python3 mktemp realpath find flock awk grep; do command -v "$cmd" >/dev/null || die "缺少命令：$cmd"; done
 for var in GIT_DIR GIT_WORK_TREE GIT_COMMON_DIR GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_NAMESPACE GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_CONFIG_COUNT GIT_CONFIG_PARAMETERS; do
     [[ ! -v $var ]] || die "请先取消环境变量 $var"
@@ -53,18 +75,16 @@ SKILLS_SOURCE=$(realpath -e -- "$SKILLS_SOURCE")
 [[ "$SKILLS_SOURCE/" != "$ROOT/"* && "$ROOT/" != "$SKILLS_SOURCE/"* ]] || die '工作区与 Skills 源不能互相包含'
 SCRIPT_DIR=$(dirname -- "$(realpath -e -- "${BASH_SOURCE[0]}")")
 [[ "$SCRIPT_DIR/" != "$ROOT/"* ]] || die '请将管理脚本放在工作区之外再运行'
-if [[ -n ${FDE_PROJECT_ASSETS:-} ]]; then ASSETS=$FDE_PROJECT_ASSETS
-elif [[ -d "$SCRIPT_DIR/assets" ]]; then ASSETS="$SCRIPT_DIR/assets"
-else ASSETS="$SKILLS_SOURCE/build-fde-project/assets"; fi
-[[ -d "$ASSETS" ]] || die "缺少初始化模板目录：$ASSETS"
-ASSETS=$(realpath -e -- "$ASSETS")
-[[ "$ASSETS/" != "$ROOT/"* ]] || die '初始化模板不能位于待重置的工作区内'
-for skill in product-prd product-spec feature-spec-planning project-evals; do
-    [[ -f "$SKILLS_SOURCE/$skill/SKILL.md" ]] || die "缺少 Skill：$skill"
-done
-for f in "$ASSETS/README.template.md" "$ASSETS/AGENTS.template.md" "$ASSETS/architecture.template.md" "$SKILLS_SOURCE/product-prd/assets/PRD.template.md" "$SKILLS_SOURCE/product-spec/assets/product-spec.template.md" "$SKILLS_SOURCE/feature-spec-planning/assets/feature-map.template.md"; do
-    [[ -f "$f" ]] || die "缺少模板：$f"
-done
+# Synchronize and validate before locks, archives, remote writes or workspace mutation.
+SOURCE_ARGS=("$SKILLS_SOURCE")
+[[ "$LOCAL_SKILLS" == false ]] || SOURCE_ARGS+=(--local-skills)
+[[ "$DRY_RUN" == false ]] || SOURCE_ARGS+=(--dry-run)
+SOURCE_METADATA=$(python3 "$SCRIPT_DIR/skills_source.py" "${SOURCE_ARGS[@]}")
+SKILLS_REPO=$SKILLS_SOURCE
+SKILLS_SOURCE="$SKILLS_REPO/skills"
+ASSETS="$SKILLS_SOURCE/build-fde-project/assets"
+[[ -z ${FDE_PROJECT_ASSETS:-} || $(realpath -e -- "$FDE_PROJECT_ASSETS") == "$ASSETS" ]] || die 'FDE_PROJECT_ASSETS 不得混用其他来源模板'
+printf 'Skills mode: %s\n' "$(python3 -c 'import json,sys; d=json.load(sys.stdin); print(d["mode"],d["commit"],"dirty="+str(d["dirty"]))' <<< "$SOURCE_METADATA")"
 # Only one writer per workspace. Do not unlink the lock inode (waiters could hold it).
 if [[ "$DRY_RUN" == false ]]; then
     LOCK="$PARENT/.${BASE}.fde.lock"
@@ -182,6 +202,15 @@ trap cleanup EXIT; trap 'exit 130' INT; trap 'exit 143' TERM
 STAGE="$WORK/new"; mkdir -p "$STAGE/.agents/skills" "$WORK/old"
 # Copy trusted Skills, excluding nested VCS, common credentials and runtime caches.
 rsync -a --exclude='.git' --include='.env.example' --exclude='.env' --exclude='.env.*' --exclude='.venv' --exclude='node_modules' --exclude='__pycache__' "$SKILLS_SOURCE/" "$STAGE/.agents/skills/"
+printf '%s\n' "$SOURCE_METADATA" > "$STAGE/.agents/skills-source.json"
+python3 - "$STAGE/.agents/skills" "$SOURCE_METADATA" "$SCRIPT_DIR" <<'PY_VERIFY'
+import json, sys
+sys.path.insert(0, sys.argv[3])
+from skills_source import inventory
+if inventory(__import__('pathlib').Path(sys.argv[1])) != json.loads(sys.argv[2])['files']:
+    raise SystemExit('Skills 复制期间发生变化，拒绝初始化')
+PY_VERIFY
+ASSETS="$STAGE/.agents/skills/build-fde-project/assets"
 # Do not accept links or special files in the new repository.
 [[ -z $(find "$STAGE" ! -type d ! -type f -print -quit) ]] || die 'Skills 包含符号链接或特殊文件，请先清理源目录'
 # Constructor is embedded and independent of the build-fde-project SKILL.md / init_project.py.

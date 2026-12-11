@@ -162,6 +162,41 @@ class BoardTests(unittest.TestCase):
         self.run_board(data, ok=False)
         self.assertEqual(self.output.read_bytes(), original)
 
+    def test_reference_body_and_stable_identity_checked_before_output(self):
+        data = copy.deepcopy(self.data)
+        data["rows"] = [data["rows"][0]]
+        data["rows"][0]["references"][0]["location"] = "REQ-001-02 AC-03"
+        self.output.write_text("sentinel", encoding="utf-8")
+        for body in ("", "来源定位：原文 1 页\n", "[原文](raw.md)\n", "TODO\n", "待补充正文\n",
+                     "详见 [原文](raw.md)\n", "../raw.md\n", "## Subheading\n",
+                     "| Rule | Value |\n| --- | --- |\n| REQ-001-02 | TODO |\n"):
+            with self.subTest(body=body):
+                self.source.write_text("# Source\n## REQ-001-01 A\n禁止删除。\n"
+                                       "## REQ-001-02 B\n" + body, encoding="utf-8")
+                data["sources"][0]["sha256"] = hashlib.sha256(self.source.read_bytes()).hexdigest()
+                p = self.run_board(data, ok=False)
+                self.assertIn("referenced entry has no substantive body", p.stderr)
+                self.assertEqual(self.output.read_text(encoding="utf-8"), "sentinel")
+        self.source.write_text("# Source\n## REQ-001-01 A\n禁止删除。\n"
+                               "## REQ-001-02 B\n待确认：是否允许撤回？\n", encoding="utf-8")
+        data["sources"][0]["sha256"] = hashlib.sha256(self.source.read_bytes()).hexdigest()
+        self.run_board(data)
+        self.source.write_text("# Source\n## REQ-001-02 B\n| Condition | Action |\n| --- | --- |\n| 已取消 | 禁止删除。 |\n", encoding="utf-8")
+        data["sources"][0]["sha256"] = hashlib.sha256(self.source.read_bytes()).hexdigest()
+        self.run_board(data)
+        data["rows"][0]["references"][0]["location"] = "REQ-001-99"
+        self.assertIn("referenced stable entry not found", self.run_board(data, ok=False).stderr)
+        data["rows"][0]["references"][0]["location"] = "REQ-001-02"
+        self.source.write_text("# Source\n## REQ-001-02 A\n允许撤回。\n## REQ-001-02 B\n禁止删除。\n", encoding="utf-8")
+        data["sources"][0]["sha256"] = hashlib.sha256(self.source.read_bytes()).hexdigest()
+        self.assertIn("ambiguous referenced stable entry", self.run_board(data, ok=False).stderr)
+
+    def test_reference_title_only_document_rejected(self):
+        self.source.write_text("---\nid: R1\n---\n# Only title\n来源定位：原文\n[原文](raw.md)\n", encoding="utf-8")
+        self.data["sources"][0]["sha256"] = hashlib.sha256(self.source.read_bytes()).hexdigest()
+        self.assertIn("referenced Markdown has no substantive body", self.run_board(self.data, ok=False).stderr)
+        self.assertFalse(self.output.exists())
+
     def test_group_anchor_collision(self):
         data = copy.deepcopy(self.data)
         data["rows"][0]["id"] = "journey-work"

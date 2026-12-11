@@ -7,6 +7,7 @@ candidate status label or agent-generated receipt. No candidate code executes.
 """
 from __future__ import annotations
 import argparse
+import copy
 import hashlib
 import hmac
 import importlib.util
@@ -139,6 +140,76 @@ def check_transition(old,new):
             raise ValueError("unapproved route change: "+root)
     require(opened or all(route_map(new["policy"])[root][0]=="deny" for root in new["topology"]),
             "transition must open an eligible next objective or close the final mapped objectives")
+
+def prepare_transition(repo, project, base, complete_ids, plan):
+    """Build a state-only candidate from actual protected topology and evidence.
+
+    Predeclare stage routes during independent policy setup; completing a stage
+    then opens its newly eligible successors in the SAME candidate. This is
+    never an approval or trusted execution gate. Existing evaluate() independently
+    verifies the final committed candidate and native authorization.
+    """
+    repo=Path(repo).resolve()
+    R.digest_sha(base)
+    require(R.git(repo,"rev-parse","refs/heads/main").decode().strip()==base,
+            "stale protected base")
+    old=read_state(repo,base)
+    require(isinstance(complete_ids,list) and complete_ids
+            and all(isinstance(x,str) for x in complete_ids)
+            and len(set(complete_ids))==len(complete_ids),"exact newly completed objectives required")
+    with tempfile.TemporaryDirectory(prefix="fde-prepare-transition-") as directory:
+        tmp=Path(directory)
+        old_dir=tmp/"old";old_dir.mkdir()
+        _,op,before,oe,_=validate_state(repo,project,old,old_dir)
+        structural_reports(repo,base,project,op,before,oe)
+        new=copy.deepcopy(old)
+        topo=old["topology"]
+        graph={obj["id"]:set(obj["depends_on"]) for obj in topo.values()}
+        kinds=route_map(old["policy"])
+        active={obj["id"] for root,obj in topo.items()
+                if kinds[root][0] in {"authorized-current","stage-required"}}
+        added=set(complete_ids)
+        require(added<=active and not added&before,"cannot complete inactive or completed objective")
+        after=before|added
+        new["completed"]=old["completed"]+complete_ids
+        new["plan"]=copy.deepcopy(plan)
+        new["ruleset"]=G.ruleset_fingerprint()
+        if before:
+            require(old["plan"]["scope"]==plan["scope"],"reviewed scope changed")
+            prior={x["id"]:x for x in old["plan"]["objectives"]}
+            later={x["id"]:x for x in plan["objectives"]}
+            require(all(prior[i]==later[i] for i in before),"previous completed evidence changed")
+        opened=[]
+        for route in new["policy"]["routes"]:
+            decisions=[]
+            for root in route["roots"]:
+                obj=topo.get(root)
+                kind,targets=kinds[root]
+                if obj is not None:
+                    ident=obj["id"]
+                    deps=G.closure(graph,{ident})-{ident}
+                    if ident in added:
+                        kind,targets="deny",()
+                    elif (kind=="deny" and ident not in after and deps and deps<=after
+                          and not deps<=before):
+                        kind,targets="stage-required",(ident,)
+                        opened.append(root)
+                decisions.append((kind,targets))
+            require(len(set(decisions))==1,
+                    "mixed route roots require independent policy adjustment; cannot widen scope")
+            route["kind"],targets=decisions[0]
+            route["objectives"]=list(targets)
+        new_dir=tmp/"new";new_dir.mkdir()
+        _,np,nc,ne,_=validate_state(repo,project,new,new_dir)
+        check_transition(old,new)
+        reports=structural_reports(repo,base,project,np,nc,ne)
+        require(R.git(repo,"rev-parse","refs/heads/main").decode().strip()==base,
+                "protected base changed during preparation")
+        return {"status":"CANDIDATE","project_id":project,"base":base,"state":new,
+                "newly_completed":complete_ids,"newly_opened_roots":sorted(opened),
+                "stage_checks":{operation+":"+ident:report["status"] for (operation,ident),report in reports.items()},
+                "requires_independent_approval":True,"grants_authority":False}
+
 
 def structural_reports(repo,base,project,plan,completed,entries):
     reports={}
@@ -345,11 +416,24 @@ def main():
     p.add_argument("--repo",type=Path,required=True)
     p.add_argument("--project-id",required=True)
     p.add_argument("--base",required=True)
-    p.add_argument("--head",required=True)
+    mode=p.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--head")
+    mode.add_argument("--prepare-plan",type=Path,help="read-only candidate builder from actual stage-plan JSON")
+    p.add_argument("--complete",action="append",default=[],help="newly completed objective ID for --prepare-plan")
     p.add_argument("--trusted-skill-tree")
     p.add_argument("--transition-receipt-dir",type=Path)
     p.add_argument("--transition-allowed-signers",type=Path)
     a=p.parse_args()
+    if a.prepare_plan is not None:
+        try:
+            r=prepare_transition(a.repo,a.project_id,a.base,a.complete,G.read_json(a.prepare_plan))
+            print(json.dumps(r,ensure_ascii=False,indent=2))
+            return 0
+        except (OSError,ValueError,KeyError,TypeError,AttributeError,UnicodeError,subprocess.SubprocessError) as exc:
+            print(json.dumps({"status":"BLOCKED","errors":[str(exc)],"grants_authority":False},ensure_ascii=False,indent=2))
+            return 1
+    if a.complete:
+        p.error("--complete requires --prepare-plan")
     r=evaluate(a.repo,a.project_id,a.base,a.head,os.environ.get("FDE_TRANSITION_APPROVAL",""),
                trusted_skill_tree=a.trusted_skill_tree,transition_receipt_dir=a.transition_receipt_dir,
                transition_allowed_signers=a.transition_allowed_signers)

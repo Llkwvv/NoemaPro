@@ -218,6 +218,12 @@ class MigrationGitTests(unittest.TestCase):
         old=self.H.read_state(self.repo,self.base);new=self.H.read_state(self.repo,head)
         self.assertEqual(old["completed"],new["completed"])
         self.assertEqual(self.git("rev-parse",self.base+":AGENTS.md"),self.git("rev-parse",head+":"+A.ARCHIVE_SCOPE))
+        # Synthetic native authority: verify the new stage entry really uses
+        # the original Guard signature path, not just the state label.
+        approved=A.migration_candidate(self.base,head,58,approved=True)
+        self.assertEqual(approved["status"],"PASS")
+        self.assertEqual(approved["approval_digest"],result["approval_digest"])
+        self.assertEqual(approved["approved_stage_checks"]["enter:D04"],"PASS")
 
     def test_cannot_open_engineering_or_rewrite_frozen_evidence(self):
         def change(state):
@@ -309,6 +315,7 @@ class FormalNativeBoundaryTests(unittest.TestCase):
             else:
                 result=A.check(base,head,58,approved=True)
                 self.assertTrue(result["passed"]);self.assertEqual(transport,[False,True])
+                self.assertEqual(result["admission"],{"risk":"L1","next_action":"none","manual_approval_required":False,"independent_review_reused":False})
     def test_native_approval_precedes_transport(self):self.exercise()
     def test_missing_native_approval_never_signs(self):self.exercise(error=ValueError("independent approval absent"))
     def test_wrong_exact_digest_never_signs(self):self.exercise(expected="e"*64)

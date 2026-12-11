@@ -339,7 +339,12 @@ def check(base,head,number,approved=False):
         print("Independent transition approval digest: "+digest)
     print("Gate status: "+status)
     print(json.dumps({"errors":report.get("errors",[]),"kind":report.get("kind","ordinary")},ensure_ascii=False)[:10000])
-    return {"base":base,"head":head,"number":number,"passed":passed,
+    kind=report.get("kind","ordinary")
+    admission={"risk":"L3" if kind=="control" else ("L1" if kind=="formal" else report.get("admission",{}).get("risk","UNCLASSIFIED")),
+               "next_action":"none" if passed else ("independent_review" if status=="REVIEW_REQUIRED" else "resolve_blocker"),
+               "manual_approval_required":status=="REVIEW_REQUIRED",
+               "independent_review_reused":report.get("admission",{}).get("independent_review_reused",False)}
+    return {"base":base,"head":head,"number":number,"passed":passed,"admission":admission,
             "status":status,"changes":len(report.get("changes",[])),
             "kind":report.get("kind","ordinary"),"stage_summary":stage_summary[:4000],
             "approval_digest":digest,"native_receipt":native_receipt,
@@ -417,7 +422,7 @@ def publish(result):
          "external_id":f"{base}:{head}:{number}",
          "output":{"title":"FDE repository admission","summary":
              f"Trusted base: {base}\nCandidate: {head}\nResult: {'PASS' if passed else 'BLOCKED / REVIEW_REQUIRED'}\n"
-             f"Kind: {result.get('kind','ordinary')}\nStage checks: {result.get('stage_summary','{}')}\n"
+             f"Kind: {result.get('kind','ordinary')}\nRisk/action: {json.dumps(result.get('admission',{}),sort_keys=True)}\nStage checks: {result.get('stage_summary','{}')}\n"
              f"Approval digest: {result.get('approval_digest','') or 'not applicable'}\n"
              f"Native review: {json.dumps(result.get('native_receipt',{}),sort_keys=True)}\n"
              "Repository admission only; semantic review is independently authorized."}})

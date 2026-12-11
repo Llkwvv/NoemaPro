@@ -13,3 +13,7 @@
 用户明确整体体验收敛后，固定精确候选，完成完整适用客观回归、需求符合性、独立REVIEW及业务/体验确认；取得必要独立批准后再正式冻结REVIEW。正式PRD/Spec/工程仍保持锁定。
 
 本机已有Python Playwright和独立Chromium时，从外层仓库执行 `NOEMA_PREVIEW_URL=http://127.0.0.1:5198 NOEMA_BROWSER=/path/to/isolated/chromium NOEMA_CAPTURE_DIR=/tmp/noema-check python3 Noema/docs/04_frontend-prototype/tests/interaction_check.py`。CJS逻辑检查和截图/文件产物与用户认可分别记录，不使用Cloud结果冒充本机实测。
+
+## 当前最终验收候选
+
+整体认可对象2206989dd8，最新源码已从实际协同源归并，独立REVIEW及正式冻结尚未完成。唯一入口http://127.0.0.1:5198/；启动 `python3 Noema/docs/04_frontend-prototype/serve.py --port 5198 --mode collaborative`。保持同一origin、端口和v3存储键，普通刷新，不清数据。治理批准不代替最终验收。

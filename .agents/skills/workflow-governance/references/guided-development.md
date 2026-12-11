@@ -102,3 +102,13 @@ Run trusted code: `python3 <SKILLS>/workflow-governance/scripts/guided_workflow.
 正式节点已定位阻塞控制 PR 时，可在投影传入 `blocking_review_candidates`，键为受阻节点，值为 `{pr, app_id, workflow_id, scope_ref}`（ID 来自可信配置，scope_ref 来自真实控制差异与阻塞关系）。route 在认证 provider 下主动查找该 PR 的审批请求；只在该节点确实被阻塞时输出 `interventions[].provider_review`，真实 USER_ACTION 才提供用户操作入口；不同控制候选不代替专业候选准入。无法取得 provider 时保持阻塞并要求 Agent 修复观察，不生成虚构链接。
 
 原生 control/formal 候选在提示用户审批前，还必须观察精确候选预检、独立代码审查完成和真实 review threads 已解决；不能把 waiting 环境当作可以批准。多个正式节点依赖同一控制候选时复用一次 provider 查询及一个用户操作（affected_tasks）；其他节点引用同一动作，不重复请求。
+
+
+## 同一次受保护流转自动准备后续准入（2.2.1）
+
+已有独立批准拓扑的项目，在当前目标真实完成证据进入 protected main 后，Agent 使用 `hosted_stage_gate.py --repo <Git根> --project-id <owner/repo> --base <实际main SHA> --prepare-plan <实际stage-plan.json> --complete <完成目标ID>`（多目标重复 --complete）只读生成同一个 state-only 候选：冻结新完成目标，自动开放本次完成使其全部已声明依赖就绪的后续精确路由；不开放没有预声明拓扑、原先已就绪但保持 deny 或不相关路径。复用真实 Git/Guard 结构检查、既有完成证据和原 transition 检查；CANDIDATE 不是 PASS。Agent 核查并按已授权创建精确状态候选/PR，独立批准仍绑定该候选；合入后下一阶段普通 draft 研发不再额外请求启动审批。不存在预声明拓扑（如历史项目仅到 REVIEW）或路由混合无法精确映射时，主动报告一次必要的独立控制面整改及真实入口；不可自动拓展保护策略。该命令不写文件、签名、合并或放行；实际宿主消费及独立批准另验。
+
+
+## 启动兼容入口（2.2.2）
+
+先核对实际项目保护状态、中央 main 与可信 push CI，再读取中央任务兼容策略、实际选定的项目 Skill 字节和有效 AGENTS。旧客户端规则仅支配实际调用该客户端的严格启动/审计；远端文档研发在当前任务政策允许且项目真实权限满足时无需本机或全量同步。不得将旧阶段说明当作当前保护状态，不得把未确认草案当正式完成。若旧项目有效 AGENTS 仍硬性锁定宿主或阶段，主动准备最窄独立修复，不擅改保护规则或冻结证据。引导式操作说明放在本文件；Guard 指纹包含 stage-admission.md，非语义变更不得改写其已批准字节。正式规则/校验器变更须独立迁移并核验历史项目，不通过兼容版本标签替换规则指纹。

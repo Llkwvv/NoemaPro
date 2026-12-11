@@ -7,7 +7,8 @@
     "protected_ref": "refs/heads/main",
     "protected_paths": [
       "Raw",
-      "docs"
+      "docs",
+      "Noema/docs/archive/governance-ab228e2"
     ],
     "routes": [
       {
@@ -86,8 +87,6 @@
       {
         "id": "locked-formal",
         "roots": [
-          "Noema/docs/PRD.md",
-          "Noema/docs/specs",
           "Noema/docs/architecture",
           "Noema/frontend",
           "Noema/backend",
@@ -105,6 +104,28 @@
         "kind": "deny",
         "basis": "Byte-identical historical prototype and review records from protected main ed6a417ceac410fa46f0a15edce3c899cb587433",
         "objectives": []
+      },
+      {
+        "id": "historical-governance",
+        "roots": [
+          "Noema/docs/archive/governance-ab228e2"
+        ],
+        "kind": "deny",
+        "basis": "Byte-identical pre-migration authority and frozen hashes",
+        "objectives": []
+      },
+      {
+        "id": "d04-contracts",
+        "roots": [
+          "Noema/docs/PRD.md",
+          "Noema/docs/design/ui-ux.md",
+          "Noema/docs/specs/product-spec.md"
+        ],
+        "kind": "stage-required",
+        "basis": "Independent exact control migration; D04 contracts only, no Feature Map, architecture or engineering authorization",
+        "objectives": [
+          "D04"
+        ]
       }
     ]
   },
@@ -162,12 +183,33 @@
       "depends_on": [
         "PROTOTYPE"
       ]
+    },
+    "Noema/docs/PRD.md": {
+      "id": "D04",
+      "stage": "product-prd",
+      "depends_on": [
+        "REVIEW"
+      ]
+    },
+    "Noema/docs/design/ui-ux.md": {
+      "id": "D04",
+      "stage": "product-prd",
+      "depends_on": [
+        "REVIEW"
+      ]
+    },
+    "Noema/docs/specs/product-spec.md": {
+      "id": "D04",
+      "stage": "product-prd",
+      "depends_on": [
+        "REVIEW"
+      ]
     }
   },
   "plan": {
     "schema": 1,
     "scope": {
-      "path": "AGENTS.md",
+      "path": "Noema/docs/archive/governance-ab228e2/scope.md",
       "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
       "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
     },
@@ -178,7 +220,7 @@
         "depends_on": [],
         "sources": [
           {
-            "path": "AGENTS.md",
+            "path": "Noema/docs/archive/governance-ab228e2/scope.md",
             "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
             "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
           },
@@ -269,7 +311,7 @@
         ],
         "sources": [
           {
-            "path": "AGENTS.md",
+            "path": "Noema/docs/archive/governance-ab228e2/scope.md",
             "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
             "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
           },
@@ -337,7 +379,7 @@
         ],
         "sources": [
           {
-            "path": "AGENTS.md",
+            "path": "Noema/docs/archive/governance-ab228e2/scope.md",
             "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
             "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
           },
@@ -405,7 +447,7 @@
         ],
         "sources": [
           {
-            "path": "AGENTS.md",
+            "path": "Noema/docs/archive/governance-ab228e2/scope.md",
             "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
             "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
           },
@@ -488,7 +530,7 @@
         ],
         "sources": [
           {
-            "path": "AGENTS.md",
+            "path": "Noema/docs/archive/governance-ab228e2/scope.md",
             "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
             "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
           },
@@ -686,7 +728,7 @@
         ],
         "sources": [
           {
-            "path": "AGENTS.md",
+            "path": "Noema/docs/archive/governance-ab228e2/scope.md",
             "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
             "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
           },
@@ -865,6 +907,21 @@
             }
           }
         }
+      },
+      {
+        "id": "D04",
+        "stage": "product-prd",
+        "depends_on": [
+          "REVIEW"
+        ],
+        "sources": [
+          {
+            "path": "Noema/docs/archive/governance-ab228e2/scope.md",
+            "anchor": "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）",
+            "sha256": "784c76698cf41cc6c496ea28e5d638e982dc82851bdd76a1df1242c64eeb3dd7"
+          }
+        ],
+        "criteria": {}
       }
     ]
   },

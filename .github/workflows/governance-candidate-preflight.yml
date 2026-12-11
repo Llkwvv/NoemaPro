@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths:
       - '.github/**'
-      - '.agents/skills/workflow-governance/**'
+      - '.agents/skills/**'
       - 'AGENTS.md'
       - 'Noema/AGENTS.md'
 permissions:

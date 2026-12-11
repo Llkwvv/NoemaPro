@@ -7,6 +7,12 @@ description: 面向 FDE 项目交付，从零创建采用标准骨架的产品�
 
 ## 跨 Skill 治理衔接
 
+2.0 默认按 [引导式研发](../workflow-governance/references/guided-development.md) 解释自然语言意图、恢复授权目标及节点合同，主动执行就绪事项；新 AGENTS 模板内置公共入口，存量项目按授权增量迁移。不得由仅初始化请求自动扩大范围。
+
+正式新建/接手先检查独立客户端及实际宿主的 [Skill 版本准入](../workflow-governance/references/skill-version-governance.md)；已安装 Agent 缓存须真实重新发现，不用旧 Skill 内规则冒充独立前置门禁。
+
+新建、接手及正式研发编排先按同级 workflow-governance 的 [FDE 标准研发流程](../workflow-governance/references/FDE-DEVELOPMENT-WORKFLOW.md) 定位本轮目标与实际依赖；下述初始化及正式实现仍为本 Skill 的专业规则。仅初始化不自动启动后续研发；不新增阶段或审批。
+
 **关键节点主动通知：**遵守 [关键节点通知与执行透明度协议](../workflow-governance/references/execution-transparency.md)。进入已获准的关键工程环节、首次依赖已确认技术/产品合同、形成可运行成果及验证结果时主动通知；普通 Task、提交与整改合并进度，不增加审批点。 必要独立审批保持原规则；无需确认的通知不结束执行，未安装参考仍遵守通知与权限边界。
 
 **持续执行与停止复核：**遵守 [阶段持续执行协议](../workflow-governance/references/execution-continuity.md)。每个已授权 Feature 实现、适用测试、修复及验收证据闭环后继续其他就绪授权 Feature；不得因骨架、一个 Task 或一个 PR 完成就请求继续。准备与正式实现的独立必要门槛仍逐项核对。 只有合法停止原因才结束当前授权目标；实际中断保留最小可恢复交接，不新增人工确认节点。未安装参考时仍遵守上述连续执行及原有授权/证据规则。
@@ -210,3 +216,12 @@ Feature AC 明确后使用 `$project-evals` 设计本次 `evals/FNNN.json`，先
 ## 可选的独立工作区管理脚本
 
 `scripts/fde-project.sh` 是保留的独立管理工具，适用于其明确支持的 Ubuntu、HOME 下 `PascalCasePro` 工作区及 GitHub 环境，不是本技能默认初始化入口。它可归档并重置整个工作区、覆盖远程默认分支；普通初始化、Skill 同步、现有项目维护均不得调用其重置流程。仅在用户明确要求独立工作区管理且了解具体影响时，先检查环境和 `--dry-run` 计划，再按脚本要求取得针对目标的明确确认。不得自动输入 RESET 确认或绕过保护；优先使用上述非覆盖式 `init_project.py`。该脚本需独立放在目标工作区外运行，保留原有执行权限。
+
+## 正式初始化与本地 Skills 测试
+
+安装入口：在中央仓库根运行 `bash skills/build-fde-project/scripts/install.sh`。
+`fde-project` 默认从 `~/usr_local_project/fde-skills/`（可用 `FDE_SKILLS_SOURCE` 覆盖仓库根目录）校验 origin 为 `Llkwvv/FDE-SKILLS`、远程默认分支、干净工作树及仅快进关系，同步到远程最新提交；任何认证、网络、领先、分叉或完整性错误均停止。只分发该仓库的 `skills/`，不分发中央管理目录。模板统一使用分发快照，不再支持跨源 `FDE_PROJECT_ASSETS`。
+
+`fde-project --local-skills` 允许未提交修改和未推送 commit，跳过远程访问，但仍要求普通 Git 仓库及完整、安全的 Skills 和模板。来源、分支、完整 HEAD、dirty 状态和文件摘要保存在工程 `.agents/skills-source.json`。该模式不提交或推送源仓库。
+
+`--dry-run` 不 fetch、不快进、不创建工程文件、不写远程；正式模式仅只读查询远程，若 HEAD 不一致则报错说明未同步。工程原有 RESET 确认、归档、备份和回滚机制继续适用。已经初始化的工程保持独立副本，不自动更新。

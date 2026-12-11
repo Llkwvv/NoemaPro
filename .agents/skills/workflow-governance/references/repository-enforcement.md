@@ -85,3 +85,33 @@ GitHub 集成继续要求精确候选检查名与专用 App 来源、strict up-t
 不要要求 FDE 每轮复制 approval_digest 或改 environment variable。保留精确摘要作为机器内部绑定。常规 trusted preflight 从受保护 base 执行 hosted gate（显式清空外部摘要），普通 PASS 直接发布 App check；结构合法且需要独立 review 的单文件阶段候选才产生 REVIEW_REQUIRED，发布失败检查并触发专用 fde-stage-review environment 的 required reviewer 审批。owner 在 Actions Review deployments 审查同一 PR 的完成证据及下一目标范围，一次批准；不在 PR 评论或普通 chat 中伪造 approval。拒绝/无审批保持门禁阻塞。
 
 独立审批任务不接触 App 私钥、无写权限、不执行候选；后续可信发布任务在原 fde-governance 环境从同一 base 再执行结构核验，绑定同一 event base/head/PR、重新核对当前实际 main/PR head，使用 Actions read-only token 获取 GitHub 本次 workflow run、环境配置和 /actions/runs/{run_id}/approvals。调用 native_stage_review.validate_review 验证精确 run/workflow/repository/首次 attempt、唯一预期环境 ID 与真实独立 reviewer ID、确切 approved 记录。缺配置、接口失败、未批准、拒绝、其他身份、其他运行或重跑一律拒绝；不以 job success 或预先生成的摘要替代独立审查。经上述验证后才在可信 runner 重新传入本次精确摘要给原 gate 并完成原签名验证。保持检查 App 来源、strict up-to-date、控制面保护、真实阶段依赖不变。设置环境仅一次，required reviewer 必须与研发授权能力分离；若 PR 由 owner 同账号发起，GitHub prevent self-review 会阻止其审批，应采用独立发起身份，或明确仅以独立 UI 操作通道隔离（研发 connector 必须无环境审批权限）；不能宣称独立双人复核。设置 main-only、关闭管理员 bypass，实测配置缺失/拒绝/批准与真实 merge。原 digest 适配仅作其他宿主兼容；采用 native 模式的项目不得回退旧可变变量。静态 AGENTS 中历史阶段描述不是状态权威，读取受保护 state；既有 AGENTS 如已成为冻结证据不能原地修改破坏历史哈希，需独立证据迁移或保持并明确历史语义。阶段报告成功后输出实际签名核验 PASS 子项，不再显示批准前 REVIEW_REQUIRED。
+
+## 风险分级与独立授权复用
+
+L0 普通已授权研发复用原路由；L1 阶段客观验收与可信分发复用既有独立权威；L2 重大业务决定仍交产品权威；L3 权限、拓扑、冻结证据、规则或信任根变更仍走独立控制审批。不得凭候选标签降低风险。
+
+托管门禁新增可选 --transition-receipt-dir 与 --transition-allowed-signers（均由独立部署方配置，仓库外绝对路径）。仅在原有单文件流转、拓扑、范围及冻结证据检查通过，且路由 ID、根、授权依据不变时，逐个核验新计划所有 complete/enter 的真实独立签名；全部 PASS 才复用证据审核；回执不绑定 Git base/head，仍须先验证独立部署方对当前项目、base、head 与规则指纹的精确流转授权，不得用证据回执跳过环境审批。签发者须独立核验语义、业务授权和实际行为，不得由研发 Agent 或结构校验器自动自签。缺失证明保持 REVIEW_REQUIRED，配置错误拒绝。普通已批准状态复用原机制。
+
+可选 --trusted-skill-tree 仅由部署权威从经认证、中央 CI 通过、且项目授权接收的中央固定提交取得完整 skills tree SHA；不是 PR 参数、候选 lock 或候选声明。批准 tree 必须经过治理风险判断，不可仅凭最新版或中央 CI 自动授权控制规则升级。仅接收单次提交的 .agents/skills 完整匹配，拒绝混合修改、链接、冻结来源和显式保护路径。原运行器固定版本、规则指纹及正式门禁不变；新 Skill 的执行器升级/实际宿主加载另行受审验证。未配置时保持原拒绝。任何新拓扑或授权依据改变仍需独立控制审批。本功能不自动部署、发布或授予业务项目合并权限。
+
+### 准入报告与人工干预观测
+
+托管 evaluate 输出 admission.risk、next_action、independent_review_reused、manual_approval_required；仅反映此次机器准入决定，不是业务风险的完整判断。L2 仍需专业业务权威判断，无法分类返回 UNCLASSIFIED；BLOCKED 不等于可请求审批。宿主按实际项目、base、head 去重记录报告，并从可信审批事件计算真实人工审批次数与等待时间；不得将候选报告计为已发生审批或将多次运行计为多个任务。未接入采集器不宣称统计已完成。可信 Skill 同步严格要求直接基线的单提交候选，含空中间提交也拒绝。
+
+### 引导式路由和观测数据
+
+`governance_observation.py action` 从 stdin 读取 {"report":真实门禁报告,"expected":独立核对的 project_id/base/head}，只输出建议；不验证来源或授予权限。Guided route 可选 admission_observations，按适用节点 ID 提供同样的对象。只有已授权的就绪节点进入判断；BLOCKED 指向整改，REVIEW_REQUIRED 指向真实独立审核，PASS 不授予权限或替代专业检查。未知/错候选拒绝；其他就绪节点继续。候选投影不是可信控制面，实际写入仍由原必需检查约束。
+
+`governance_observation.py metrics` 从 stdin 读取可信宿主采集的列表，每项 project_id/base/head/run_id/status，可选 review（environment_id/reviewer_id/state=approved 或 rejected/requested_at/decided_at，时间带时区）。候选与实际 review 事件去重、冲突拒绝；仅有 REVIEW_REQUIRED 不计作已发生人工审批。输出仅为观察样本，未验证采集完整性，不把无记录视为无人工。实际 API 采集、独立签发主体与部署权限必须在宿主受信边界建立。额外签名证据引用必须属于受检查计划输入，避免批准后丢失证据来源；签发者仍需核验真实语义。
+
+### 独立签发接续
+
+普通已授权阶段流转的 REVIEW_REQUIRED 报告包含 review_requests（精确 Guard action/ruleset/inputs/subjects）及 route_authority_unchanged。独立审核者在受信环境核验实际语义、权威及行为后可用 governance_observation.py review-packet 生成未签名原 Guard 证明：stdin 为 report、expected、action、evidence，逐项真实审核记录。由独立部署主体用已 provision 的 SSH 签名身份按原 guard.md 签发，不能用研发身份、自动结构 PASS 或该工具输出替代真实审核。工具不持密钥、不签名，生成的 JSON 未验签不能放行。新授权/拓扑仍按控制面审批；缺真实签发者时原生审核仍必要。
+
+Guided admission_observations 必须提供真实 source_ref。REVIEW_REQUIRED 生成连续性 approval blocker，其他合法独立工作继续；BLOCKED 保持就绪整改建议（next_remediation），不得直接实施受阻目标或把本地整改当用户审批。机器风险 L1 可因缺有效证明暂需独立审核，不把风险级别当作授权。L2 产品取舍仍通过专业节点用户决定。
+
+原生 GitHub 审批观测可使用 governance_observation.py native-record：stdin 提供 report、expected、run、history、configuration（可信实际 run_id/workflow_id/environment_id/environment_name/reviewer_id）。只读核对 run 归属、精确候选 head、首次运行、可见 PR base 及唯一环境审核身份；空历史不计人工，审批 API 无准确时间时返回 null 并统计未知事件。report 与 expected 必须来自受保护宿主已核对的真实 base/head，工具不认证调用者输入、不替代 native_stage_review 的授权验证。可信 Skill 同步同时重新验签既有完成/准入基线，禁止改动其引用证据。
+
+### 预授权的中央日常分发
+
+`trusted_skill_distribution.py` 在独立受保护宿主运行，读取外部 policy/run JSON 和已认证中央 clone（主分支必须是实时可信 fetch），核对项目 main、已安装完整树、中央历史及精确成功的中央 push CI。策略 schema 1 包含 project_id、central_repository、workflow_id、anchor_commit、allowed_files（明确授权的既有普通 Markdown 文件精确路径）。只有从独立批准 anchor 到目标的变更全部属于这些普通文件及无模式变化的 VERSION/CHANGELOG 时返回 ELIGIBLE 及完整 tree；治理/初始化 Skill、脚本、CI、其他控制或未知路径均不自动授权。策略文件和 provider 数据必须位于两个仓库外、由部署方控制；工具不自行认证 API 数据。ELIGIBLE 仅供可信宿主传给 hosted gate --trusted-skill-tree；仍需候选实际完整树匹配、原有冻结证据与合并门禁。既有项目独立资产、无法识别安装来源或控制面升级走原审批，不自动替换。真实宿主接入需独立授权和测试。

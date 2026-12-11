@@ -177,7 +177,60 @@ def attest(repo,base,project,plan,reports,tmp):
         require(result["status"]=="PASS","approved stage attestation failed verification")
     return receipts,signers
 
-def evaluate(repo,project,base,head,approval=""):
+def verify_transition_receipts(repo, base, project, plan, reports, receipt_dir, signers, forbidden):
+    """Reuse independently issued exact evidence receipts, never candidate assertions."""
+    if receipt_dir is None and signers is None:
+        return False
+    require(receipt_dir is not None and signers is not None, "incomplete external review configuration")
+    directory=R.outside(receipt_dir,forbidden)
+    trust=R.outside(signers,forbidden)
+    require(directory.is_dir() and trust.is_file(),"invalid external review configuration")
+    for op,ident in reports:
+        proof=directory/("stage-"+op+"-"+ident+".json")
+        sig=Path(str(proof)+".sig")
+        if not proof.is_file() or not sig.is_file():
+            return False
+        R.outside(proof,forbidden); R.outside(sig,forbidden)
+        # A receipt may not depend on additional evidence which the approved
+        # plan will not preserve and revalidate after this transition.
+        doc=G.read_json(proof)
+        if not isinstance(doc.get("evidence"),dict) or any(
+                not isinstance(record,dict) or record.get("path") not in reports[(op,ident)]["inputs"]
+                or record.get("path")==R.PLAN_NAME for record in doc["evidence"].values()):
+            return False
+        result=R.stage_on_base(repo,base,[],ident,plan,directory,trust,project,operation=op)
+        if result["status"]!="PASS":
+            return False
+    return bool(reports)
+
+def unchanged_route_authority(old,new):
+    def metadata(state):
+        return {r["id"]:(r["roots"],r["basis"]) for r in state["policy"]["routes"]}
+    return metadata(old)==metadata(new)
+
+def trusted_skill_sync(repo,base,head,changes,evidence,policy,approved_tree):
+    """An opt-in, deployment-pinned entire tree, not a candidate-selected version."""
+    if not approved_tree:
+        return False
+    R.digest_sha(approved_tree)
+    if not changes or any(not R.within(c["path"],".agents/skills") for c in changes):
+        return False
+    if any(c["old_mode"] not in R.REGULAR or c["new_mode"] not in R.REGULAR
+           or c["path"] in evidence
+           or any(R.within(c["path"].casefold(),p.casefold()) for p in policy["protected_paths"])
+           for c in changes):
+        return False
+    if any(c["commit"]!=head for c in changes) or R.git(repo,"rev-parse",head+"^").decode().strip()!=base:
+        return False
+    tree=R.git(repo,"rev-parse",head+":.agents/skills").decode().strip()
+    if tree!=approved_tree or R.git(repo,"cat-file","-t",tree).strip()!=b"tree":
+        return False
+    entries=R.tree_entries(repo,head)
+    return all(mode in {"100644","100755"} and kind=="blob"
+               for name,(mode,kind,oid) in entries.items() if R.within(name,".agents/skills"))
+
+def _evaluate(repo,project,base,head,approval="",*,trusted_skill_tree=None,
+             transition_receipt_dir=None,transition_allowed_signers=None):
     report={"status":"BLOCKED","project_id":project,"base":base,"head":head,"errors":[],
             "kind":"ordinary","changes":[],"stage_checks":{}}
     try:
@@ -215,15 +268,36 @@ def evaluate(repo,project,base,head,approval=""):
                 report["stage_checks"]={op+":"+i:r["status"] for (op,i),r in nr.items()}
                 expected=approval_digest(project,base,head)
                 report["approval_digest"]=expected
+                forbidden={repo,Path(R.git(repo,"rev-parse","--absolute-git-dir").decode().strip()).resolve()}
+                report["route_authority_unchanged"]=unchanged_route_authority(old,new)
+                report["review_requests"]=[{k:r[k] for k in ("action","ruleset","features","inputs","map_scope","review_required")}
+                                           for r in nr.values()]
+                # Evidence receipts bind reviewed inputs, not this Git candidate.
+                # Keep exact deployment authorization mandatory before reusing them.
                 if not isinstance(approval,str) or not hmac.compare_digest(expected,approval):
                     report["status"]="REVIEW_REQUIRED"
                     report["errors"].append("independent deployment approval of exact transition required")
                     return report
+                if report["route_authority_unchanged"] and verify_transition_receipts(
+                        repo,base,project,np,nr,transition_receipt_dir,transition_allowed_signers,forbidden):
+                    report["stage_checks"]={op+":"+i:"PASS" for op,i in nr}
+                    report["approval_source"]="independent_signed_evidence"
+                    report["status"]="PASS"
+                    return report
                 attest(repo,base,project,np,nr,new_dir)
                 report["stage_checks"]={op+":"+i:"PASS" for op,i in nr}
+                report["approval_source"]="exact_independent_approval"
                 report["status"]="PASS"
                 return report
             require(not (set(c["path"] for c in changes)&evidence),"candidate changes frozen completion evidence")
+            reviewed_paths=evidence | {p for r in old_reports.values() for p in r["inputs"] if p!=R.PLAN_NAME}
+            if trusted_skill_sync(repo,base,head,changes,reviewed_paths,old["policy"],trusted_skill_tree):
+                if plan is not None:
+                    attest(repo,base,project,plan,old_reports,old_dir)
+                report.update(status="PASS",kind="trusted-skill-sync",
+                              approved_stage_checks={op+":"+i:"PASS" for op,i in old_reports},
+                              approval_source="deployment_pinned_tree")
+                return report
             receipts=signers=None
             if plan is not None:
                 receipts,signers=attest(repo,base,project,plan,old_reports,old_dir)
@@ -236,6 +310,35 @@ def evaluate(repo,project,base,head,approval=""):
         report["errors"].append(str(exc))
         return report
 
+def evaluate(repo,project,base,head,approval="",*,trusted_skill_tree=None,
+             transition_receipt_dir=None,transition_allowed_signers=None):
+    """Report actual admission risk and required action, not candidate claims."""
+    result=_evaluate(repo,project,base,head,approval,trusted_skill_tree=trusted_skill_tree,
+                     transition_receipt_dir=transition_receipt_dir,
+                     transition_allowed_signers=transition_allowed_signers)
+    status=result["status"]
+    source=result.get("approval_source")
+    kind=result.get("kind")
+    if status=="PASS" and kind=="ordinary":
+        risk="L1" if result.get("stage_checks") else "L0"
+        action="none"
+    elif status=="PASS" and source in {"independent_signed_evidence","deployment_pinned_tree"}:
+        risk="L1"
+        action="none"
+    elif status=="PASS" and source=="exact_independent_approval":
+        risk="L1" if result.get("route_authority_unchanged") else "L3"
+        action="none"
+    elif status=="REVIEW_REQUIRED":
+        risk=("L1" if result.get("route_authority_unchanged") else "L3") if kind=="transition" else "UNCLASSIFIED"
+        action="independent_review"
+    else:
+        risk="L3" if kind=="transition" or any(R.protected(c["path"]) for c in result.get("changes",[])) else "UNCLASSIFIED"
+        action="resolve_blocker"
+    result["admission"]={"risk":risk,"next_action":action,
+                         "independent_review_reused":source=="independent_signed_evidence",
+                         "manual_approval_required":action=="independent_review"}
+    return result
+
 def main():
     import os
     p=argparse.ArgumentParser(description=__doc__)
@@ -243,8 +346,13 @@ def main():
     p.add_argument("--project-id",required=True)
     p.add_argument("--base",required=True)
     p.add_argument("--head",required=True)
+    p.add_argument("--trusted-skill-tree")
+    p.add_argument("--transition-receipt-dir",type=Path)
+    p.add_argument("--transition-allowed-signers",type=Path)
     a=p.parse_args()
-    r=evaluate(a.repo,a.project_id,a.base,a.head,os.environ.get("FDE_TRANSITION_APPROVAL",""))
+    r=evaluate(a.repo,a.project_id,a.base,a.head,os.environ.get("FDE_TRANSITION_APPROVAL",""),
+               trusted_skill_tree=a.trusted_skill_tree,transition_receipt_dir=a.transition_receipt_dir,
+               transition_allowed_signers=a.transition_allowed_signers)
     print(json.dumps(r,ensure_ascii=False,indent=2))
     return G.EXIT[r["status"]]
 

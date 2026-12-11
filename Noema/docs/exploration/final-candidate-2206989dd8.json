@@ -1,0 +1,189 @@
+{
+  "date": "2026-12-09",
+  "source": "/home/lkw/usr_local_project/NoemaPro/Noema/docs/exploration/collaborative-prototype",
+  "revision": "2206989dd8",
+  "source_sha256": {
+    "assets/app.js": "62b119a8c66a987d4818bca2e9c1bdb4f456e692c13c6f1b61fb61553c080c3b",
+    "assets/engine.js": "12558ca6438647b67aaa3f76c0501804621e9c487a2c80498c9053db58bb4d45",
+    "assets/mock-data.js": "bd5a3f62defe72e9c095adc8f8a9824da6abddba086bcb79e2991f8bb9957d1a",
+    "assets/model.js": "c9dbe14e83420841639a202db21cafed116a44c55c5bb0092a0b4784ee9e0f26",
+    "assets/report.js": "bbc106f260db29243e9be2b1f96bf813a456f0b99faa48e1c8f9a966fbe0e708",
+    "assets/styles.css": "05422392c0e199356549a14a30269714d77370bb1dcae23bf400866222617790",
+    "assets/workbench.js": "42a19ac33a625c850de6ad582c55815b6686ddd800b3fd2af0f023719f284f0c",
+    "history.html": "8b8850331a37b4f5404adec7433d34bbd59a681f42931a391840161a48062e46",
+    "index.html": "bdb4821e011cd55501960ff3cc6646faa3ed0400bb91b2f5fb8f646ac6433e46",
+    "serve.py": "f8ac5dcf8929a6582d2e168267f9cb9d54f5b5168323af7d72bca125678fc926",
+    "tests/assets_check.cjs": "2d233bf9f3dd69b42933994d6bfc0543a820fcca5e814893e53ea91176dbfef5",
+    "tests/batch_check.cjs": "bf5b7b6fbb3116c8020c0f5f0cb33b027673c5501a16b867b77e24669e47f41e",
+    "tests/dataset_check.cjs": "a6dfaa88145b00b7f10b8836d0dac7ac052eca5548eab90bb4cd60b80bcdbc5d",
+    "tests/ecommerce_events_check.cjs": "a175f63086fa65e40bf9d14d9dfc8631c46aab779d95bfefd71c8853df456e5e",
+    "tests/interaction_check.py": "9615bf922392e6e85b56eb33d29994c9cd577e508e7eab9eb5fe5eecfaa8b472",
+    "tests/permission_comparison_check.cjs": "65292e2ffd98c87a91adeefdf1741b444a8a7495bace4d87e492719ec1b77d85",
+    "tests/professional_relation_check.cjs": "912859c6d265846f3c3f7dac9e627626f3afea55b796142d174b1137fde186db",
+    "tests/source-permissions.test.cjs": "b5e8c6602bd01a31fd476b7f5af99e0ee4a76635a8094943fdd1d9759e5c58ec",
+    "tests/workbench_check.cjs": "5e8553751e1294d87712897f51fd8119630df814e6d67adee584dd34e738a763",
+    "tests/workbench_ui_check.cjs": "defcb77c7d5952af2aa30d3a2d67536582cdfe4f9575c6c7959a060eb6318fb8"
+  },
+  "user_statement": "我觉得目前的原型已经合格了可以进行下一步的流程了",
+  "interpretation": "整体认可并授权进入最终验收，不补造B-F逐项体验，不代替独立批准",
+  "browser": {
+    "status": "PASS",
+    "checks": [
+      "P01 direct question, actual result, evidence, Escape and CSV",
+      "P05 independently finish and reopen a goal without changing successful executions",
+      "P06 actual PDF/DOCX bytes and editable Word table",
+      "P06 component recompute, versioned dashboard refresh and immutable report",
+      "P02/P04/P07 source preview, preparation, immutable dataset version and statistics",
+      "P03 explicit drill-down and roll-up preserve fixed version and previous result",
+      "P06 dataset plan input replacement and independent component migration preserve originals",
+      "P02/P07 simulated source reuse, disjoint merge, strict conversion, refresh candidate and snapshot diff",
+      "P04/P07 actual forecast observations, estimate, backtest and quality handoff download",
+      "P04 paired Pearson correlation with explicit inference limits",
+      "P04 actual regression parameters, in-sample evaluation and limits",
+      "P04 unmet funnel, retention and hypothesis prerequisites retain successful correlation",
+      "P06 project organizes existing analysis and fixed dataset without reexecution",
+      "P05 goal-derived plan, explicit authorization and real dependency reconciliation",
+      "P05/P06 dependency-local invalidation excludes stale net from new report and retains old snapshot",
+      "P05 pause and resume without losing the queued tasks",
+      "P03/P09 retail contribution reconciliation, daily trend and independent inventory CSV",
+      "P06 reusable retail plan executes new parameters into a new analysis",
+      "P05 failure retry, stop and late response protection, persisted browser reload",
+      "P05 dynamic read-only batch executes explicit tasks without a second authorization",
+      "P07/P08 missing joint disclosure, shared read-only and independent copy",
+      "P06/P08 explicit shared edit creates version while export, copy and delete stay denied",
+      "P08/P09 denied direct URLs and individual fields, aggregate HR remains allowed",
+      "P09 HR cost components, historical organization, performance and editable per-person standard",
+      "P08/P09 source revoke and restore, independent ecommerce event query",
+      "P08 live cross-tab revocation removes cached results and report export entry",
+      "P01/P03 cross-page draft, selected detail and page restore with identity and analysis isolation",
+      "P05 single-query reload recovers the prior successful state and drops interrupted execution",
+      "History and no unhandled browser errors"
+    ],
+    "browser_errors": []
+  },
+  "logic_and_syntax": [
+    {
+      "test": "assets_check.cjs",
+      "exit": 0,
+      "output": " and no inherited permission\nPASS edit creates new version only after explicit grant\nPASS private dataset cannot grant\nPASS foreign source and personal results denied\nPASS filter uses full actual rows and no mutation\nPASS dashboard refresh preserves snapshot\nPASS only supported reusable plan\nPASS component parameter recompute uses actual engine and preserves history\nPASS recompute checks permission and conditions, fails without mutation\nPASS explicit editor can recompute but revoked source cannot\nPASS dashboard adopts newly computed component only on explicit refresh\n13 asset tests passed\nPASS fixed dataset distribution component recomputes field without changing version or old result\nPASS dataset grouped and professional components use real existing methods\nPASS dataset component recompute refuses unauthorized missing mismatched or invalid versions\nPASS composition membership edits create new version without altering old snapshots\nPASS composition rejects empty duplicate foreign and dataset components\nPASS dataset replay selects an explicit version without mutating the original asset\nPASS project references reject foreign and forged objects and retain old versions\nPASS identical original saves across sessions reuse the same result\nPASS different result, kind or fixed dataset version stays distinct\nPASS explicit copies, other owners and edited histories are not duplicate saves\n"
+    },
+    {
+      "test": "batch_check.cjs",
+      "exit": 0,
+      "output": "PASS plan and dynamic have explicit tasks\nPASS step cannot silently batch\nPASS goal needs explicit scope\nPASS goal valid exact authorization\nPASS goal rejects different scope\nPASS ambiguous question blocks batch\nPASS duplicate question not reexecuted\nPASS private fields rejected\nPASS cross-source denied\nPASS goal generates bounded plan without manually listing metrics\nPASS generated goal rejects unsupported and ambiguous scope\nPASS dependent failure does not stop independent tasks, retry reopens dependent\nPASS actual engine integer cents reconcile and reject mismatched dependency\n13 batch tests passed\nPASS independent pending tasks can be reordered before approval\nPASS dependency order cannot be violated\nPASS cancel pending task blocks dependent but keeps independent ready\nPASS paused adjustments cannot mutate successful evidence\nPASS running finished and stopped batches reject adjustments\nPASS reorder preserves exact reconciliation evidence and original dependency order\n"
+    },
+    {
+      "test": "dataset_check.cjs",
+      "exit": 0,
+      "output": "period amounts not exposed as additive\n19 dataset tests passed\nPASS quality scans authorized sources without mutating them\nPASS quality denies unavailable source\nPASS isolated demo catches duplicate and missing without modifying baseline\nPASS source scan flags actual bad date and sign\nPASS simulated connection reuses exact source version and failures preserve it\nPASS strict integer conversion preserves raw source\nPASS strict conversion rejects invalid integer values\nPASS invalid normalized refresh preserves previous versions\nPASS handoff distinguishes demo and unresolved issues\nPASS no findings does not imply full acceptance\nPASS snapshot difference identifies added removed and changed rows\nPASS difference rejects unauthorized or ambiguous identity\nPASS same-source partition union retains disjoint rows and persisted rules\nPASS merge rejects all, repeated, unknown, cross-source and invalid line identities\nPASS retail aggregation preview reconciles signed cents and lineage\nPASS aggregation avoids unsafe event and headcount totals\nPASS aggregation rejects duplicate lineage and invalid integers\nPASS combined scope label applies only to fixed dataset versions\nPASS refresh candidate configuration is explicit and does not mutate versions\nPASS refresh impact reports only valid owned fixed-version references\nPASS field exploration conditions preserve fixed version and whitelisted field\n"
+    },
+    {
+      "test": "ecommerce_events_check.cjs",
+      "exit": 0,
+      "output": "PASS distinct date fields and cross-month event\nPASS payments follow payment date\nPASS refunds follow refund date\nPASS net independently aggregated\nPASS single month lineage includes prior payment event refund\n5 ecommerce event tests passed\n"
+    },
+    {
+      "test": "permission_comparison_check.cjs",
+      "exit": 0,
+      "output": "PASS explicit source permissions\nPASS personal fields denied and nonseparable\nPASS partial independent request\nPASS employee engine denies direct intent\nPASS session history denial\nPASS no rows distinct from zero\nPASS actual scoped date lineage\nPASS previous-only groups remain visible\nPASS top N chart and full rows\n9 permission/comparison tests passed\nPASS retail contribution reconciles signed cents before top N\nPASS contribution rejects unavailable or identical periods\nPASS zero net change yields undefined contribution rate not zero percent\nPASS ecommerce contribution respects independent event dates\nPASS explicit contribution routes independently and keeps personal restriction\nPASS staffing criterion computes each period per person when headcounts differ\nPASS single-period performance has count semantics and retains distribution percentages\n"
+    },
+    {
+      "test": "professional_relation_check.cjs",
+      "exit": 0,
+      "output": "PASS actual stats and source evidence\nPASS actual least squares on scaled value\nPASS same field and nonnumeric field rejected\nPASS unauthorized dataset blocked\nPASS two months not sufficient for forecast\nPASS independent six point forecast with backtest\nPASS forecast demo does not refresh as raw data\nPASS many-to-one relationship reconciles both sources\nPASS cross-source and no permissions blocked\nPASS unmatched relationship fails rather than guessing\nPASS joint fixture aggregates each source before joining\nPASS both visible is not joint disclosure\nPASS joint fixture rejects periods, keys and unmatched rows\n13 professional/relation tests passed\nPASS Pearson uses paired numeric fields and refuses constant input\n"
+    },
+    {
+      "test": "source-permissions.test.cjs",
+      "exit": 0,
+      "output": "PASS configured default\nPASS member cannot grant\nPASS cannot grant cross department\nPASS cannot grant unsupported personal source\nPASS revoke and block preview\nPASS restore known grant\nPASS malformed configuration denies\n7 access configuration checks\n"
+    },
+    {
+      "test": "workbench_check.cjs",
+      "exit": 0,
+      "output": "[\n  [ '识别明确来源', true ],\n  [ '含糊来源不猜测', true ],\n  [ '未获准来源拒绝', true ],\n  [ '来源冲突提示', true ],\n  [ '多来源不擅自合并', true ],\n  [ '完整单步条件', true ],\n  [ '缺月份询问', true ],\n  [ '缺范围询问', true ],\n  [ '比较不误判单期', true ],\n  [ '未知门店不默认', true ],\n  [ '明确全部门店', true ],\n  [ '拒绝越权预览', true ],\n  [ '实际筛选分页', true ],\n  [ '人资预览不展示姓名', true ],\n  [ '完整销售记录单步', true ],\n  [ '销售记录不补比较期', true ],\n  [ '销售明细单期不补比较', true ],\n  [ '销售记录缺月份仅澄清', true ],\n  [ '完整绩效分布直接运行', true ],\n  [ '绩效分布明确人数与单期', true ],\n  [ '绩效分布缺月份仅澄清', true ]\n]\n"
+    },
+    {
+      "test": "workbench_ui_check.cjs",
+      "exit": 0,
+      "output": "PASS W3 saves merged normalized dataset\nPASS W3 renders quality handoff\nPASS W3 hands summary to download boundary\nPASS W3 candidate plan persists without background execution\nPASS W3 field preview exposes actual groups\nPASS W3 to W2 handoff creates fixed-version analysis\nPASS W2 saves fixed-version component\nPASS W4 component recalculation preserves history\nPASS W4 composition preserves old snapshot\nPASS W3 refresh reports old references\nPASS W3 difference shows unchanged snapshot\nPASS W2 independent target reorder leaves dependency intact\nPASS W2 canceled prerequisite blocks only dependent target\n13 simulated DOM event checks passed\n"
+    },
+    {
+      "syntax": "app.js",
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "syntax": "engine.js",
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "syntax": "mock-data.js",
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "syntax": "model.js",
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "syntax": "report.js",
+      "exit": 0,
+      "output": ""
+    },
+    {
+      "syntax": "workbench.js",
+      "exit": 0,
+      "output": ""
+    }
+  ],
+  "coverage": {
+    "path": "Noema/docs/exploration/collaborative-prototype/REQUIREMENT-COVERAGE.md",
+    "sha256": "12e5e650f5243acf502c7a63f5d506b9a156f11870b67a476fca5c71a97cc126",
+    "ids": [
+      "business-question",
+      "confirm-scope",
+      "data-exploration",
+      "data-access",
+      "data-preparation",
+      "dataset-lifecycle",
+      "ad-hoc-query",
+      "comparison-ranking",
+      "multidimensional-analysis",
+      "business-analysis-methods",
+      "deep-investigation",
+      "statistical-analysis",
+      "analytical-modeling",
+      "time-series-forecast",
+      "human-ai-collaboration",
+      "guided-investigation",
+      "multiple-goals",
+      "evidence-view",
+      "failure-gaps",
+      "stage-summary",
+      "history-csv",
+      "project-analysis",
+      "analysis-components",
+      "bi-dashboard",
+      "reusable-analysis-plan",
+      "field-visibility",
+      "cross-domain-analysis",
+      "result-protection",
+      "asset-collaboration",
+      "industry-knowledge",
+      "sales-returns",
+      "inventory-history",
+      "ecommerce-change",
+      "hr-cost-structure",
+      "hr-organization-allocation",
+      "hr-performance",
+      "production-validation"
+    ],
+    "boundary": "沿用代表性合成原型边界，不是生产能力验收"
+  },
+  "raw_evidence": "/tmp/noema-final-2206989dd8",
+  "independent_review": "pending",
+  "formal_freeze": "not-completed",
+  "governance": "PR44 open draft, head795e5a0a58b1f1e99f2cbc3ef7ab9a01059565fc unmerged"
+}

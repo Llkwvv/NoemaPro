@@ -182,7 +182,9 @@ class MigrationGitTests(unittest.TestCase):
         self.temp=tempfile.TemporaryDirectory(); self.addCleanup(self.temp.cleanup)
         self.repo=Path(self.temp.name)/"repo"
         subprocess.run(["git","clone","--quiet","--shared","--no-checkout",str(A.ROOT),str(self.repo)],check=True)
-        self.base=subprocess.check_output(["git","-C",str(A.ROOT),"rev-parse","HEAD"],text=True).strip()
+        # Approved pre-migration snapshot, available in the full CI history.
+        # Future migration/D04 checkouts must not become this fixture's input.
+        self.base="ab228e215e52239d25c651be0986a44c4ab103bb"
         self.git("checkout","--quiet","-B","main",self.base)
         self.git("config","user.name","Synthetic"); self.git("config","user.email","synthetic@example.invalid")
         self.git("checkout","--quiet","-b","candidate")

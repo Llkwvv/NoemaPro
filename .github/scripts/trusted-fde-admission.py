@@ -60,7 +60,7 @@ def control_candidate(base,head,number,report):
     # This is a narrow independent control review, never ordinary stage admission.
     paths=sorted(set(git("diff","--name-only",base,head).splitlines())
                  | {c["path"] for c in report.get("changes",[])})
-    if not paths or not set(paths)<=CONTROL_PATHS or report.get("kind")!="ordinary":
+    if not paths or not all(p in CONTROL_PATHS or p.startswith(".agents/skills/") for p in paths) or report.get("kind")!="ordinary":
         return None
     if report.get("status") not in {"BLOCKED","REVIEW_REQUIRED"}:
         return None

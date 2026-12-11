@@ -138,3 +138,39 @@ class ControlReviewTests(unittest.TestCase):
         report={'kind':'ordinary','status':'BLOCKED','approved_stage_checks':{'enter:REVIEW':'PASS'},'changes':[{'path':'.github/fde-stage-state.json'}]}
         with patch.object(A,'git',side_effect=self.git):
             self.assertIsNone(A.control_candidate(self.base,self.head,1,report))
+
+
+
+class ControlScopeTests(unittest.TestCase):
+    def candidate(self, paths, stages=None, status="BLOCKED", kind="ordinary"):
+        report={"kind":kind,"status":status,"approved_stage_checks":stages if stages is not None else {"BU":"PASS","REVIEW":"PASS"}}
+        with patch.object(A,"git",return_value="\n".join(paths)):
+            return A.control_candidate("a"*40,"b"*40,54,report)
+
+    def test_skill_sync_requires_independent_review(self):
+        result=self.candidate([".agents/skills/product-prd/SKILL.md"])
+        self.assertEqual(result["status"],"REVIEW_REQUIRED")
+        self.assertEqual(result["kind"],"control")
+        self.assertEqual(len(result["approval_digest"]),64)
+
+    def test_skill_and_adapter_sync(self):
+        self.assertIsNotNone(self.candidate([".agents/skills/workflow-governance/scripts/guard.py", ".github/scripts/trusted-fde-admission.py"]))
+
+    def test_unrelated_or_frozen_paths_rejected(self):
+        for path in ["Noema/docs/PRD.md",".github/fde-stage-state.json","AGENTS.md","Noema/docs/03_prototype-design/verification.md",".agents/skills-evil/file","Noema/frontend/app.js"]:
+            with self.subTest(path=path):
+                self.assertIsNone(self.candidate([".agents/skills/product-prd/SKILL.md",path]))
+
+    def test_incomplete_stage_evidence_rejected(self):
+        for stages in [{},{"REVIEW":"BLOCKED"},{"BU":"PASS","REVIEW":"REVIEW_REQUIRED"}]:
+            self.assertIsNone(self.candidate([".agents/skills/product-prd/SKILL.md"],stages=stages))
+
+    def test_not_an_ordinary_blocked_candidate(self):
+        self.assertIsNone(self.candidate([],status="BLOCKED"))
+        self.assertIsNone(self.candidate([".agents/skills/product-prd/SKILL.md"],kind="transition"))
+        self.assertIsNone(self.candidate([".agents/skills/product-prd/SKILL.md"],status="PASS"))
+
+    def test_digest_binds_exact_paths_and_head(self):
+        one=self.candidate([".agents/skills/product-prd/SKILL.md"])
+        two=self.candidate([".agents/skills/product-spec/SKILL.md"])
+        self.assertNotEqual(one["approval_digest"],two["approval_digest"])

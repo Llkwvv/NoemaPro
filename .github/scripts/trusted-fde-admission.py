@@ -169,6 +169,73 @@ def migration_candidate(base, head, number, approved=False):
         "review_requests": [r for r in reports.values()]}
 
 
+
+# One-time exact post-D04 clarification. Never authorize a generic AGENTS edit.
+AGENTS_REFRESH_PINS = {
+    "AGENTS.md": ("eebb55ca70f823453b4328d92c199fb0e989f426", "cc82184cefdfc4b05f9ffe78408dcca42bdb910d"),
+    "Noema/AGENTS.md": ("b44b54a907cbbae32dbdef688ba36e84b8af4d0b", "c88bf712863f6dc97c5ed6998634c5ca673a52ed"),
+}
+AGENTS_REFRESH_SECTION = "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）\n\n- 实际准入唯一权威为当前受保护 main 的 `.github/fde-stage-state.json`，以实际 topology、routes、completed 与真实 Guard 为准，不以历史部署记录或旧阶段文字判断当前阶段。原冻结权威保留在 `Noema/docs/archive/governance-ab228e2/scope.md`；历史记录不构成新的业务授权。\n- 每次接续先核对实际授权、当前主分支完整 SHA、目标路径、有效 AGENTS 和所需 Skill。远端宿主先读取中央 Llkwvv/FDE-SKILLS 当前 main 的 `skills/workflow-governance/references/execution-contract.json` 兼容政策及可信 push CI，再核对项目固定 Skill 字节、Git 对象与实际准入；可通过认证 GitHub 连接器读取、构造候选及查看可信检查。无本地 checkout、全局客户端或其他设备状态不是远端文档研发的前置条件；不得将未知本机状态报告为已验证。普通本地任务使用实际支持的 `fde-skills run --task <节点> -- <Agent>`；严格全量审计和分发仍按中央规则。旧规则与当前已批准兼容政策冲突时，以实际受保护项目规则及当前中央任务政策为准，不绕过真实限制。\n- 当前阶段及合法写入由实时保护状态决定：已批准的 stage-required 正式文档路径可进行普通 draft 研发；PSC 必须满足实际合入的 confirmed PRD/UI/UX 依赖。未知路径、冻结证据及尚未准入的工程范围继续拒绝。专业校验器从实际兼容快照读取并核对字节，可在独立执行环境运行；记录真实命令和结果，禁止伪造 PASS。正式确认仍需真实业务决定、原 Guard 及独立审批。\n- 当前阶段成果按实际授权合并后，受保护流转按可信拓扑、完整证据、规则指纹及独立精确候选审批执行。候选不得改变自身权限、冻结证据、保护状态或规则集。可信 main runner 执行固定代码，App 只发布精确 head 检查；候选代码不在受信凭证环境执行。普通合并保留 active ruleset、指定 App、strict up-to-date、无绕过。\n- 遇到阻塞立即核对实际失败与独立审批请求，能自主整改则整改；确需用户操作时，提供准确候选、真实入口、操作步骤和恢复条件，避免重复审批。禁止以隔离草案替代正式目标或因无关设备/同步停止已准入任务。历史阶段规则不再作为当前固定锁；见实际保护状态及治理部署说明。\n\n"
+AGENTS_REFRESH_OLD_INTRO = "- 默认由 AI 引导研发：用户无需指定 Skill、阶段号或提示词模板。先读实际已安装的 workflow-governance/SKILL.md 及 references/guided-development.md，核对当前目标、真实项目/产物根、实际版本、有效授权和证据。"
+AGENTS_REFRESH_NEW_INTRO = "- 默认由 AI 引导研发：用户无需指定 Skill、阶段号或提示词模板。先读取受保护项目状态及中央当前任务兼容政策，再读实际兼容的 workflow-governance/SKILL.md 与 references/guided-development.md，核对当前目标、项目/产物根、有效授权和证据；远端使用认证连接器实际读取，不要求本机预加载。"
+
+
+def refresh_agents_bytes(original):
+    text = original.decode("utf-8")
+    marker = "## 强制接续检查（DEC-NOEMA-GATE-001 · 受保护阶段状态）"
+    end = "<!-- FDE-GUIDED-ENTRY:2 -->"
+    if text.count(marker) != 1 or text.count(end) != 1 or text.count(AGENTS_REFRESH_OLD_INTRO) != 1:
+        raise ValueError("unexpected historical AGENTS structure")
+    start = text.index(marker)
+    stop = text.index(end, start)
+    return (text[:start] + AGENTS_REFRESH_SECTION + text[stop:]).replace(
+        AGENTS_REFRESH_OLD_INTRO, AGENTS_REFRESH_NEW_INTRO).encode("utf-8")
+
+
+def agents_refresh_candidate(base, head, number, report):
+    paths = set(git("diff", "--name-only", base, head).splitlines())
+    if paths != set(AGENTS_REFRESH_PINS):
+        return None
+    H = hosted_module()
+    if git("rev-list", "--parents", "-n", "1", head).split() != [head, base]:
+        raise ValueError("AGENTS refresh must be one direct single-parent commit")
+    changes = candidate_paths(H, base, head)
+    if (len(changes) != len(paths) or {c["path"] for c in changes} != paths
+            or any(c["commit"] != head or c["status"] != "M"
+                   or c["old_mode"] != "100644" or c["new_mode"] != "100644" for c in changes)):
+        raise ValueError("AGENTS refresh must contain only exact regular-file changes")
+    old = H.read_state(ROOT, base)
+    if H.read_state(ROOT, head) != old:
+        raise ValueError("AGENTS refresh must not change the protected state")
+    route = next((r for r in old["policy"]["routes"] if r["id"] == "d04-contracts"), None)
+    if not route or route["kind"] != "stage-required" or set(route["roots"]) != set(D04_PATHS) or route["objectives"] != ["D04"]:
+        raise ValueError("D04 route must already be independently admitted")
+    if set(old["completed"]) != {"BU","NORM","BOARD","DESIGN","PROTOTYPE","REVIEW"}:
+        raise ValueError("unexpected completed objectives")
+    def references(value):
+        if isinstance(value, dict):
+            return value.get("path") in paths or any(references(v) for v in value.values())
+        if isinstance(value, list):
+            return any(references(v) for v in value)
+        return False
+    if references(old["plan"]) or old["plan"]["scope"]["path"] != ARCHIVE_SCOPE:
+        raise ValueError("frozen authority must remain in the historical archive")
+    stages = report.get("approved_stage_checks", {})
+    required = {"complete:"+i for i in old["completed"]} | {"enter:D04"}
+    if report.get("kind") != "ordinary" or report.get("status") != "BLOCKED" or set(stages) != required or set(stages.values()) != {"PASS"}:
+        raise ValueError("exact trusted baseline checks must already pass")
+    for name, (before, after) in AGENTS_REFRESH_PINS.items():
+        if git("rev-parse", base+":"+name) != before or git("rev-parse", head+":"+name) != after:
+            raise ValueError("AGENTS refresh blob differs from independently reviewed exact text")
+        original = H.R.git(ROOT, "show", base+":"+name)
+        if H.R.git(ROOT, "show", head+":"+name) != refresh_agents_bytes(original):
+            raise ValueError("AGENTS refresh content mismatch")
+    digest = hashlib.sha256(H.canonical_json({"purpose":"noema-post-d04-agents-refresh-v1",
+        "project":REPO,"base":base,"head":head,"number":number,
+        "pins":AGENTS_REFRESH_PINS,"ruleset":H.G.ruleset_fingerprint()})).hexdigest()
+    return {**report,"kind":"control","status":"REVIEW_REQUIRED","approval_digest":digest}
+
+
 def formal_candidate(base, head, number, report, approved=False):
     H = hosted_module()
     paths = {c["path"] for c in report.get("changes", [])}
@@ -293,7 +360,7 @@ def check(base,head,number,approved=False):
             raise ValueError("checker report not bound to exact candidate")
         return run,report
     run,report=evaluate()
-    report=migration_candidate(base,head,number) or control_candidate(base,head,number,report) or formal_candidate(base,head,number,report)
+    report=migration_candidate(base,head,number) or agents_refresh_candidate(base,head,number,report) or control_candidate(base,head,number,report) or formal_candidate(base,head,number,report)
     native_receipt={}
     if approved and report.get("kind") in {"control", "formal"}:
         if report["approval_digest"]!=os.environ.get("FDE_NATIVE_EXPECTED_DIGEST",""):

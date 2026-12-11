@@ -321,3 +321,60 @@ class FormalNativeBoundaryTests(unittest.TestCase):
     def test_native_approval_precedes_transport(self):self.exercise()
     def test_missing_native_approval_never_signs(self):self.exercise(error=ValueError("independent approval absent"))
     def test_wrong_exact_digest_never_signs(self):self.exercise(expected="e"*64)
+
+
+class PostD04AgentsRefreshTests(unittest.TestCase):
+    """Exact frozen-safe one-time AGENTS refresh, actual Git objects and gate."""
+    def setUp(self):
+        MigrationGitTests.setUp(self)
+        self.base="b3e6dca63147bef45e9739d98f3078c9b2163cde"
+        self.git("checkout","--quiet","-B","main",self.base)
+        self.git("checkout","--quiet","-B","candidate",self.base)
+
+    git = MigrationGitTests.git
+
+    def refresh(self):
+        for name in A.AGENTS_REFRESH_PINS:
+            p=self.repo/name
+            p.write_bytes(A.refresh_agents_bytes(p.read_bytes()))
+        self.git("add","--",*sorted(A.AGENTS_REFRESH_PINS))
+        self.git("commit","--quiet","-m","synthetic exact refresh")
+        return self.git("rev-parse","HEAD")
+
+    def report(self,head):
+        return self.H.evaluate(self.repo,A.REPO,self.base,head)
+
+    def test_exact_refresh_requires_independent_review(self):
+        head=self.refresh()
+        report=self.report(head)
+        result=A.agents_refresh_candidate(self.base,head,61,report)
+        self.assertEqual(result["status"],"REVIEW_REQUIRED")
+        self.assertEqual(result["kind"],"control")
+        self.assertEqual(result["approved_stage_checks"]["enter:D04"],"PASS")
+        self.assertEqual(self.H.read_state(self.repo,self.base),self.H.read_state(self.repo,head))
+        self.assertEqual(self.git("rev-parse",self.base+":"+A.ARCHIVE_SCOPE),
+                         self.git("rev-parse",head+":"+A.ARCHIVE_SCOPE))
+        for path,(_,after) in A.AGENTS_REFRESH_PINS.items():
+            self.assertEqual(self.git("rev-parse",head+":"+path),after)
+
+    def test_modified_agents_rejected(self):
+        self.refresh();p=self.repo/"AGENTS.md";p.write_bytes(p.read_bytes()+b"extra authority")
+        self.git("add","AGENTS.md");self.git("commit","--quiet","--amend","--no-edit")
+        head=self.git("rev-parse","HEAD")
+        with self.assertRaisesRegex(ValueError,"blob differs"):
+            A.agents_refresh_candidate(self.base,head,61,self.report(head))
+
+    def test_mixed_business_changes_not_refresh(self):
+        self.refresh();p=self.repo/A.D04_PATHS[0];p.write_bytes(p.read_bytes()+b"\n# unrelated\n")
+        self.git("add","--",A.D04_PATHS[0]);self.git("commit","--quiet","--amend","--no-edit")
+        head=self.git("rev-parse","HEAD")
+        self.assertIsNone(A.agents_refresh_candidate(self.base,head,61,self.report(head)))
+
+    def test_draft_formal_prd_gate_works_without_client(self):
+        p=self.repo/A.D04_PATHS[0]
+        p.write_bytes(p.read_bytes()+b"\n<!-- synthetic candidate, never merge -->\n")
+        self.git("add","--",A.D04_PATHS[0]);self.git("commit","--quiet","-m","synthetic ordinary draft")
+        head=self.git("rev-parse","HEAD")
+        report=self.report(head)
+        self.assertEqual(report["status"],"PASS",report)
+        self.assertEqual(A.formal_candidate(self.base,head,61,report)["kind"],"ordinary")

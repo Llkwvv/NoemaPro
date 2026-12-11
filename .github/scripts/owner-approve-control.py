@@ -6,6 +6,7 @@ credential-store access, repository setting change, or merge is performed.
 import argparse
 import base64
 import json
+import re
 import subprocess
 import time
 import urllib.request
@@ -24,6 +25,37 @@ def scope(pr, base, head):
     if item['state'] != 'open' or item['base']['sha'] != base or item['head']['sha'] != head or actual != base:
         raise ValueError('PR/main changed: review the new exact candidate; do not reuse approval')
     return item
+
+def review_state(comments, threads, head):
+    # Only the installed reviewer bot's exact-head receipt is evidence.
+    receipts=[]
+    for comment in comments:
+        if comment['user']['login'] != 'chatgpt-codex-connector[bot]' or comment['user']['type'] != 'Bot':
+            continue
+        match=re.search(r'<!-- codex-review-state:v1 (.*?) -->',comment['body'])
+        if match:
+            state=json.loads(match.group(1))['code_review']
+            if state['commit_sha']==head:
+                receipts.append(state)
+    if not receipts or any(r['status']!='completed' or r['has_unresolved_findings'] is not False for r in receipts):
+        raise ValueError('Exact candidate code review is missing, running or has unresolved findings')
+    if threads['pageInfo']['hasNextPage'] or any(not t['isResolved'] for t in threads['nodes']):
+        raise ValueError('Unresolved review threads or incomplete review-thread coverage')
+
+def review_ready(pr, head):
+    comments=[]
+    page=1
+    while True:
+        batch=gh(f'repos/{REPO}/issues/{pr}/comments?per_page=100&page={page}')
+        comments.extend(batch)
+        if len(batch)<100:
+            break
+        page+=1
+    query='query($number:Int!){repository(owner:"Llkwvv",name:"NoemaPro"){pullRequest(number:$number){reviewThreads(first:100){nodes{isResolved} pageInfo{hasNextPage}}}}}'
+    result=json.loads(subprocess.check_output(['gh','api','graphql','-f','query='+query,
+                                             '-F','number='+str(pr)],text=True))
+    review_state(comments,
+                 result['data']['repository']['pullRequest']['reviewThreads'],head)
 
 def request(method, path, token, body=None):
     req = urllib.request.Request('https://api.github.com'+path, method=method,
@@ -44,8 +76,10 @@ def approve(args):
     # Observe the exact new event, not a fixed delay or an older completed run.
     for _ in range(90):
         scope(args.pr,args.base,args.head)
+        # Event workflow SHA may be the trusted base; REST runs also expose
+        # the candidate head. Bind either representation to this exact PR/head.
         runs=[run for run in gh(runs_path)['workflow_runs']
-              if run['id'] not in prior and run['head_sha']==args.head
+              if run['id'] not in prior and run['head_sha'] in (args.base,args.head)
               and any(pr['number']==args.pr and pr['head']['sha']==args.head for pr in run['pull_requests'])]
         settled=bool(runs) and all(run['status']=='completed' for run in runs)
         checks=gh(f'repos/{REPO}/commits/{args.head}/check-runs?per_page=100')['check_runs']
@@ -58,6 +92,7 @@ def approve(args):
         time.sleep(4)
     else:
         raise ValueError('Checks have not settled; no approval published')
+    review_ready(args.pr,args.head)
     from cryptography.hazmat.primitives import hashes,serialization
     from cryptography.hazmat.primitives.asymmetric import padding
     encode=lambda b:base64.urlsafe_b64encode(b).rstrip(b'=')
@@ -74,6 +109,7 @@ def approve(args):
     token=request('POST',f"/app/installations/{candidates[0]['id']}/access_tokens",jwt,
                   {'repositories':['NoemaPro'],'permissions':{'checks':'write','contents':'read','pull_requests':'read'}})['token']
     scope(args.pr,args.base,args.head)
+    review_ready(args.pr,args.head)
     summary=f'Independent owner control review; project {REPO}; base {args.base}; head {args.head}. One-time 1.20.0 collaborative-review compatibility, historical evidence preserved; no general bypass, no automatic final acceptance.'
     result=request('POST',f'/repos/{REPO}/check-runs',token,
                    {'name':CHECK,'head_sha':args.head,'status':'completed','conclusion':'success',

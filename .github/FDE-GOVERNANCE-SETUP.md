@@ -1,3 +1,47 @@
+# GitHub 点击式控制审批接入候选（尚未部署）
+
+本轮授权：将项目控制面升级审批从 Owner 本地私钥脚本改为 GitHub 原生点击审批。保留既有 App 6035198、fde-governance 密钥环境及 main-only 规则、fde-stage-review 的唯一 Owner、既有状态和证据，不读取或迁移密钥，不修改 Skill 仓库或平台规则集。
+
+部署后：可信 main runner 对明确控制文件集合的普通 BLOCKED/REVIEW_REQUIRED 变更生成绑定项目/Base/Head/PR/路径的独立摘要；现有完成依据及 REVIEW enter 全部 PASS 才进入控制专用审查。只允许本项目可信适配器、Owner脚本、两个对应测试、两个治理工作流及本说明；state、业务资料、正式工程、Skill及其他路径不得混入此审批，仍走各自准入。候选代码不在密钥环境执行，可信 main 读取候选 Git 对象而不 checkout。
+
+用户在本PR关联的 Trusted FDE admission Actions run 中检查精确差异、预检和审查结果，点击 Review deployments → fde-stage-review → Approve and deploy（或Reject）。finalize验证真实唯一Owner批准历史、首次attempt、固定工作流/环境/main分支，重新核对base/head及摘要、GitHub Actions精确候选预检、自动代码审查完成且问题闭环，才发布原App结果；发布前再次回读审批和审查。拒绝、缺批准、旧基线、混合业务路径、错误摘要或未完成审查均不发布成功。阶段流转原路径保持，控制批准不表示REVIEW完成或正式开发获准。
+
+验证：42项本机原生回归，覆盖普通和阶段旧路径、控制等待/批准、错误摘要、未闭环审查、错误App/陈旧候选/失败预检、混入state/业务/工程/未知路径及不合格基线。模拟批准不是实际GitHub点击验收，真实正反例须在可信安装后执行。
+
+## 首次安装限制（必须明确）
+
+当前受保护 main e8bddb644aca6cf204df643bd9f41eaaf8634e77 的适配器仅支持阶段流转，不能把本控制PR路由至原生审批。候选新增点击分支不能给自身授权，也不能靠重跑旧run改变可信代码。当前仓库没有已经安装的控制面网页bootstrap入口。因此本PR尚不能提供可点击的原生控制审批，不能声称用户此刻点一下即可完成。
+
+本次已停止请求用户下载脚本或使用本地私钥。首次启用需要独立控制面完成精确候选可信安装；在现有保护不变、Agent不代签且用户不运行私钥脚本的条件下，目前缺少该能力。不得关闭必需检查、添加临时全局绕过、把App期望来源换成Actions或让候选自签解决。需要仓库治理维护方提供独立可信部署入口，或另行受审的安装方案；安装前保持BLOCKED，不要求用户重复普通审批。旧私钥命令是历史，当前不执行。
+
+---
+
+# 控制面变更审查闭环补强（PR #51 增量）
+
+真实根因核查：PR #44 的自动审查于 2026-12-09 13:34:30 UTC 提交 P2，PR 于 13:37:43 UTC 合并；不是合并后才出现发现。当前 ruleset 28624648 的 required_review_thread_resolution=false、required_approving_review_count=0；Owner 脚本只等待 CI，不读取审查结论。因此“已运行测试”被误当成“候选可以提交批准”，未解决发现没有阻断控制升级。这是当前控制面变更闭环缺口，不推定所有 Skill 或项目都有此问题。
+
+本轮补强：Owner 读取私钥前及发布批准前均回读自动审查。只接受实际安装的 chatgpt-codex-connector[bot] 对精确 Head 的 completed 且无未解决发现的状态回执；审查缺失、运行中、旧 Head、其他身份、未解决讨论或线程覆盖不完整一律拒绝。讨论超过首100条时保守拒绝，须另行评估分页支持，不默认为通过。此检查不会代替 Owner 的独立语义审查。
+
+新增控制脚本时应覆盖真实操作入口的等待、拒绝和签名前路径；第三方字段语义要用真实 API 样本核对。此原则由本次具体故障的 Base/Head、draft新旧运行、失败预检、陈旧候选和审查反例承接，不要求每次重跑无关原型。控制候选必须先完成精确 Head 测试与审查，发现问题则整改并重审，再提供一次 Owner 入口；Head 变化使旧证据和旧命令失效。
+
+本地34项原生回归通过；使用真实 PR #51 旧 Head 的无发现回执和讨论状态验证读取路径成功。新候选仍需远程预检与重新审查。当前 Agent 没有更改 ruleset、App、environment、stage state 或 Skill 仓库；平台级“所有PR未解决讨论禁止合并”仍未启用，不宣称全面强制执行。签名后至合并间审查发生变化仍需合并者重新回读，精确 Head 校验不能消除此平台窗口。未来如需平台强制，应由独立控制面审查启用 required_review_thread_resolution，并明确自动审查完成的必需检查；不是让用户逐条批准普通反馈。
+
+此前 PR #51 的旧 Head 命令不再使用，最新精确入口以 PR 正文为准。保留原型、正式验收候选、历史证据与决定不变。
+
+---
+
+# Owner 可信运行 SHA 匹配修复（PR #44 后续）
+
+PR #44 已合并为 `e8bddb644aca6cf204df643bd9f41eaaf8634e77`，其 P2 后续单独整改，不改写既有原型、验收证据、已确认决定或阶段状态。Owner 等待逻辑接受精确 Base 或 Head 表示的可信运行，仍同时要求 PR 编号及关联候选 Head 一致；draft 转 ready 前的运行仍排除，运行及所有检查须结束，候选预检须成功，main/PR 变化仍拒绝。
+
+不能把事件的 `GITHUB_SHA` 和 REST run 的 `head_sha` 当作同一个字段：真实 `pull_request_target` 运行 [48316702832](https://github.com/Llkwvv/NoemaPro/actions/runs/48316702832) 的 REST `head_sha` 是候选 `182fcd2f155355525683e73e89d53d4c9acf4c64`，关联 Base 为 `e8bddb644aca6cf204df643bd9f41eaaf8634e77`。仅替换成 Base 会破坏这条现有路径。
+
+回归：在旧脚本上新增 Base 完成运行、draft 新 Base 运行两项均复现超时；修复后 `python3 -m unittest discover -s .github/scripts -p 'test_native_*.py' -v` 全部通过。覆盖 Base/Head 两种表示、错误 SHA、错误 PR、陈旧候选、未完成运行、失败预检、待完成检查及 draft 旧运行排除。所有 Owner 路径测试在私钥读取前拦截，不读取密钥或发布批准。真实远程候选预检与重新审查见后续修复 PR；候选预检不是独立 Owner 批准，正式验收及冻结仍走精确阶段流转。
+
+本次修复的 Owner 命令与回执只批准这个脚本修复候选，不授权其他控制升级或最终验收。执行入口仍是下述脚本，必须使用修复 PR 的实时精确 Base/Head，不能复用 PR #44 的旧参数；脚本发布回执中的控制变更说明将绑定此 Base/Head，具体范围以该精确 PR 差异为准。
+
+---
+
 # 1.20.0 持续协同验看兼容候选（待独立批准）
 
 现有受保护main ed6a417仍有效，PR43局部整改未获得用户复看。此次不是PROTOTYPE重新完成或REVIEW完成：completed仍为BU/NORM/BOARD/DESIGN/PROTOTYPE，正式工程仍deny。

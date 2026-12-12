@@ -70,8 +70,45 @@ verify-board 在临时目录运行可信已安装的专业生成器，以实际 
     fde-skills guide --project <Git根> migrate-agents --agents <相对有效指令文件> --apply
     fde-skills guide --project <Git根> check-agents --agents <相对有效指令文件>
 
-只增量插入公共块及替换已知会误导全局停止的单一旧句；其余项目内容逐字保留，不覆盖未知改动的已有块，不新增虚构路径、提交或推送。缺文件需依据真实项目规范创建/选择入口，不自动猜。迁移不是普通 pull 的附带写入，业务仓库 PR 合并仍单独授权。新客户端 `fde-skills run --path <实际开发根> -- codex` 在版本准入后、启动前核对该目录的有效指令公共块，旧入口明确阻止启动并提示迁移；从实际 Git 根启动须有实际根入口，内层项目指定真实路径。该变更是 2.0 的兼容迁移边界。ensure/verify 保留版本检查语义，历史命令不移除。宿主自己的覆盖指令/缓存和实际加载还需真实验证，其他未接入宿主不能宣称不可绕过。
+只增量插入公共块及替换已知会误导全局停止的单一旧句；其余项目内容逐字保留，不覆盖未知改动的已有块，不新增虚构路径、提交或推送。缺文件需依据真实项目规范创建/选择入口，不自动猜。迁移不是普通 pull 的附带写入，业务仓库 PR 合并仍单独授权。严格无范围客户端 `fde-skills run --path <实际开发根> -- codex` 在版本准入后、启动前核对该目录的有效指令公共块，旧入口提示迁移；2.2 普通范围任务使用 `run --task <节点>` 读取真实有效指令，不因公共块尚未迁移而自动阻断；从实际 Git 根启动须有实际根入口，内层项目指定真实路径。该变更是 2.0 的兼容迁移边界。ensure/verify 保留版本检查语义，历史命令不移除。宿主自己的覆盖指令/缓存和实际加载还需真实验证，其他未接入宿主不能宣称不可绕过。
 
 ## 5. 回归与证据
 
 中央 CI 验证九阶段节点完整性、自然语言意图归一后的路由、无新授权时只读/核查、依赖、环境缺口、真实 board 生成和比对、额外 HTML/无关改动、旧 AGENTS 增量迁移、真实子进程启动前检查；这不是对自然语言模型的实际理解或宿主自动接续证明。真实 Agent 试运行必须记录用户原始简短指令、实际 Skill 加载/工具调用、产物差异、真实审批及连续执行轨迹（包括失败替代和停止依据）；优先选取需求规范化→正式看板的存量项目案例，按项目授权运行，不复制客户数据到中央。无法取得真实宿主时报告未验证和具体接续入口。未改变正式 Guard、信任根、阶段独立审核或业务仓库自动合并授权。
+
+## 6. Task admission and isolated draft routing (2.2)
+
+Use the existing execution contract and continuity projection; no new stage or task store. `host_context` replaces generic read/write/runtime flags for task-aware routes. The original schema-1 checkout projection remains compatible and advisory. Verify current protected policy and approved project-compatible snapshot once per routing pass; deduplicate needed Skill content checks within that pass. Separate full distribution/audit from actual task dependencies. Missing capability only blocks its dependent task; unknown remains a probe. No independent work is removed because another task needs review, upgrade, or a different workspace. `remote-route` without local checkout uses the same router, authenticates observable authority facts via existing gh API; other connectors can make the equivalent actual reads. It does not sign, merge or attest model attention.
+
+Host context (observations, not authority):
+- schema:1, session_ref, loading:active-read; locations central_local/project_local/central_remote/project_remote as CURRENT/STALE/UNKNOWN (audit only).
+- central: commit, current_commit, root_tree, skills_tree, source_ref, ci {head_sha,event:push,conclusion:success,source_ref}, trees as observed Git tree OID -> direct {name:{mode,sha}}. Current main execution-contract.json supplies the compatibility/revocation policy via actual provider read, never from task JSON.
+- project: project_id, base, head, current_base, base_root_tree, root_tree, ruleset, artifact_root, source_ref, trees, agents (effective AGENTS/override paths -> {sha,content_b64,read_ref}). Include all actual tree entries traversed for artifact root, Skills, and each affected output. A planned new directory inherits real ancestors; links or candidate instruction changes cannot establish authority. Independent extra Skill assets are not required for unrelated tasks.
+- loads: required Skill -> {commit,session_ref,usage_ref,files}; each relative regular/executable file -> {mode,sha,content_b64,read_ref}. Actual Git bytes and complete tree match required; consume needed professional references. Additional skill_dependencies are additive, not substitutes.
+- capabilities: actual task probes with {state:verified/unavailable/unknown,source_ref}. Contract host_routes are alternatives of required capability sets, not fixed host names. Distinguish workspace_read/write, github_read/write, git_objects, isolated_write, artifact_materialize, script_execute, generator, build_test, browser_visual, database, trusted_check_read, authority_read and dispatch. No global client requirement for remote tasks. Never invent tool or launch receipts.
+- Formal/ordinary protected work keeps stage_access {project_id,base,head,ruleset,status,source_ref}, applicable Guard and exact admission_observations. Actual allowed output_paths must match protected base policy; the advisory result does not replace the independent gate. Candidate changes or revoked evidence require targeted revalidation.
+- For existing D04 document preparation, set mode:draft, with complete node inventory, actual authorization and explicit per-node output_paths in an independently authorized isolated route. The same formal stage_access may be denied/waiting: draft routes use actual protected base policy rather than require formal approval or trusted-check capability. An isolated scratch copy needs isolated_write, not project Git write. Only regular Markdown preparation under the approved isolated route; no state/AGENTS/control/frozen paths, symlink ancestors, unauthorized candidate changes or formal promotion. D04.psc preparation may record shared-contract questions and traceability from draft inputs; formal PSC still requires confirmed PRD and the professional validator/Guard. CHECK_DRAFT is not CHECK_EXIT, formal PASS or stage completion. The continuity objective is namespaced [DRAFT] so draft completion cannot replace the formal baseline. Preserve the original formal tasks and independent approval blocker separately using the existing continuity model; no new approvals for draft work. Formal promotion requires actual complete inputs and current authorized candidate.
+- D02 done still requires actual materialized generator/normalization evidence; no hand-written board substitutes. Across runs reuse independent receipts only if their existing signed scope and inputs remain valid; do not re-run unchanged unrelated checks, but never skip necessary real build, generator or semantic verification.
+
+Run trusted code: `python3 <SKILLS>/workflow-governance/scripts/guided_workflow.py remote-route --artifact-root <actual relative root> < projection.json`. The live authority collector checks current/pinned central commits and push CI, actual protected project base/head and rule fingerprint, and candidate diff. It is read-only and scoped to the existing hosted-state/main path; unsupported project adapters require equivalent authenticated verification, not fabricated observations. Tool capability and actual session consumption are still caller observations, not independent proof. No universal host-proof service, background dispatch or automatic business deployment is required. When CLI cannot run, report actual equivalent evidence and distinguish partial verification from real route execution.
+
+
+## 7. 主动阻塞解除与正式目标恢复（2.2.1）
+
+`interventions` 与 `next_ai` 并存：先向用户展示确实必要的人工操作，同时实际推进可自行解决事项。对于受保护 GitHub 原生审批，读取真实 PR base/head、protected main、指定 App 的当前 required check 与指定 workflow 的真实 waiting run；运行 `python3 <workflow-governance>/scripts/blocker_resolution.py --repo <owner/repo> --pr <number> --app-id <可信配置ID> --workflow-id <可信配置ID>`。USER_ACTION 返回实际入口与明确操作；RECHECK/REMEDIATE 是 Agent 的下一任务而非让用户盲批。重复等待 run 不代表多个业务决定。不得从聊天确认、旧 head、候选代码或非可信检查推断审批。批准后重新读取真实决定、required check 与当前保护状态，重新生成原 formal projection（保留原 baseline、已完成证据；仅将真实已解除的 blocker 回到 pending），继续必要任务。没有后台运行不宣称自动接续已启动。
+
+正式阶段的已授权草稿编辑与成果独立确认是两种行为；实际依赖与保护路由已满足时直接在正式路径工作，不能新造审批。若保护路由仍 deny，立即定位必要控制面修复及其独立批准；不擅改 deny、冻结证据或规则集。隔离草案只为并行准备，不是正式目标的替代；保留正式基线与 blocker，CHECK_DRAFT 不得作为正式完成或停止理由。项目级自动准入需要真实受保护路由适配，中央建议不构成放行。
+
+正式节点已定位阻塞控制 PR 时，可在投影传入 `blocking_review_candidates`，键为受阻节点，值为 `{pr, app_id, workflow_id, scope_ref}`（ID 来自可信配置，scope_ref 来自真实控制差异与阻塞关系）。route 在认证 provider 下主动查找该 PR 的审批请求；只在该节点确实被阻塞时输出 `interventions[].provider_review`，真实 USER_ACTION 才提供用户操作入口；不同控制候选不代替专业候选准入。无法取得 provider 时保持阻塞并要求 Agent 修复观察，不生成虚构链接。
+
+原生 control/formal 候选在提示用户审批前，还必须观察精确候选预检、独立代码审查完成和真实 review threads 已解决；不能把 waiting 环境当作可以批准。多个正式节点依赖同一控制候选时复用一次 provider 查询及一个用户操作（affected_tasks）；其他节点引用同一动作，不重复请求。
+
+
+## 同一次受保护流转自动准备后续准入（2.2.1）
+
+已有独立批准拓扑的项目，在当前目标真实完成证据进入 protected main 后，Agent 使用 `hosted_stage_gate.py --repo <Git根> --project-id <owner/repo> --base <实际main SHA> --prepare-plan <实际stage-plan.json> --complete <完成目标ID>`（多目标重复 --complete）只读生成同一个 state-only 候选：冻结新完成目标，自动开放本次完成使其全部已声明依赖就绪的后续精确路由；不开放没有预声明拓扑、原先已就绪但保持 deny 或不相关路径。复用真实 Git/Guard 结构检查、既有完成证据和原 transition 检查；CANDIDATE 不是 PASS。Agent 核查并按已授权创建精确状态候选/PR，独立批准仍绑定该候选；合入后下一阶段普通 draft 研发不再额外请求启动审批。不存在预声明拓扑（如历史项目仅到 REVIEW）或路由混合无法精确映射时，主动报告一次必要的独立控制面整改及真实入口；不可自动拓展保护策略。该命令不写文件、签名、合并或放行；实际宿主消费及独立批准另验。
+
+
+## 启动兼容入口（2.2.2）
+
+先核对实际项目保护状态、中央 main 与可信 push CI，再读取中央任务兼容策略、实际选定的项目 Skill 字节和有效 AGENTS。旧客户端规则仅支配实际调用该客户端的严格启动/审计；远端文档研发在当前任务政策允许且项目真实权限满足时无需本机或全量同步。不得将旧阶段说明当作当前保护状态，不得把未确认草案当正式完成。若旧项目有效 AGENTS 仍硬性锁定宿主或阶段，主动准备最窄独立修复，不擅改保护规则或冻结证据。引导式操作说明放在本文件；Guard 指纹包含 stage-admission.md，非语义变更不得改写其已批准字节。正式规则/校验器变更须独立迁移并核验历史项目，不通过兼容版本标签替换规则指纹。

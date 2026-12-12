@@ -16,7 +16,17 @@
       "owner": "AI",
       "outputs": "获准非覆盖骨架、项目/Raw 根和真实项目入口",
       "verification": "实际初始化检查、已有文件保留",
-      "boundary": "仅初始化不自动进入后续"
+      "boundary": "仅初始化不自动进入后续",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ]
+      }
     },
     {
       "id": "D01.takeover",
@@ -30,7 +40,19 @@
       "owner": "AI",
       "outputs": "现状、权威入口、实际 Git/范围索引",
       "verification": "核对现有工程和事实来源",
-      "boundary": "不逆向补造新合同"
+      "boundary": "不逆向补造新合同",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "workspace_read"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "github_read"
+        ]
+      }
     },
     {
       "id": "D02.materials",
@@ -45,7 +67,22 @@
       "owner": "AI",
       "outputs": "实际需求资料入口及范围",
       "verification": "来源选择、原件保留",
-      "boundary": "不创建另一份业务事实"
+      "boundary": "不创建另一份业务事实",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D02.business",
@@ -61,7 +98,19 @@
       "owner": "AI",
       "outputs": "业务理解资料及有效决定、未决事项",
       "verification": "真实来源与业务语义核对",
-      "boundary": "仅重大真实业务歧义交有权者"
+      "boundary": "仅重大真实业务歧义交有权者",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "workspace_read"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "github_read"
+        ]
+      }
     },
     {
       "id": "D02.normalize",
@@ -79,7 +128,22 @@
       "owner": "AI",
       "outputs": "实际适用类别的规范化 Markdown、现有 index.md 及必要 AGENTS 背景入口",
       "verification": "来源、稳定身份、确认状态、完整语义和实际文件核验；写后回读真实正文，verify-normalization/逐项原文及状态复核",
-      "boundary": "不默认生成 HTML、临时看板或独立落盘审批；无来源类别不建空目录或占位文档"
+      "boundary": "不默认生成 HTML、临时看板或独立落盘审批；无来源类别不建空目录或占位文档",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D02.board",
@@ -97,7 +161,28 @@
       "owner": "AI",
       "outputs": "已有或标准 board-data.json 与 index.html；中央 build_board.py + 原模板",
       "verification": "实际重生成一致、真实来源哈希、语义和适用验看；生成前实际引用正文及可识别稳定编号检查",
-      "boundary": "不手写替代页面或默认二次审阅"
+      "boundary": "不手写替代页面或默认二次审阅",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "generator",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "generator",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D02.review",
@@ -113,7 +198,19 @@
       "owner": "FDE",
       "outputs": "同一正式生成的看板及实际反馈/认可（需要时）",
       "verification": "真实审阅范围及意见；不自动视为业务批准",
-      "boundary": "没有合格看板不得要求审阅；必要实际审阅才等待"
+      "boundary": "没有合格看板不得要求审阅；必要实际审阅才等待",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "workspace_read"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "github_read"
+        ]
+      }
     },
     {
       "id": "D02.exit",
@@ -134,7 +231,23 @@
       "owner": "AI",
       "outputs": "适用阶段检查、现有证据和真实下一步",
       "verification": "适用 Guard 与原退出/最终报告检查",
-      "boundary": "不新增批准"
+      "boundary": "不新增批准",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read"
+        ]
+      }
     },
     {
       "id": "D03.design",
@@ -149,7 +262,22 @@
       "owner": "AI",
       "outputs": "适用原型设计记录及真实体验方向",
       "verification": "设计、旅程、模拟隔离；必要认可",
-      "boundary": "工作坊/PAM 按需，不复刻另一套系统"
+      "boundary": "工作坊/PAM 按需，不复刻另一套系统",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D03.prototype",
@@ -167,7 +295,18 @@
       "owner": "AI",
       "outputs": "唯一可操作原型及真实预览入口",
       "verification": "运行检查、关键路径与持续协同",
-      "boundary": "不以截图或临时替代冒充实际原型"
+      "boundary": "不以截图或临时替代冒充实际原型",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "build_test",
+          "workspace_read",
+          "workspace_write"
+        ]
+      }
     },
     {
       "id": "D03.review",
@@ -184,7 +323,17 @@
       "owner": "AI",
       "outputs": "精确验收候选、适用真实人机认可与冻结证据",
       "verification": "实际验看、必要独立审批；专业 REVIEW",
-      "boundary": "不提前冻结或自动视为生产验收"
+      "boundary": "不提前冻结或自动视为生产验收",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "browser_visual",
+          "workspace_read"
+        ]
+      }
     },
     {
       "id": "D04.prd",
@@ -200,7 +349,50 @@
       "owner": "AI",
       "outputs": "PRD REQ/NFR/AC",
       "verification": "validator 与 confirm-prd，真实确认",
-      "boundary": "不自动批准业务范围"
+      "boundary": "不自动批准业务范围",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      },
+      "draft_routes": {
+        "isolated": [
+          "authority_read",
+          "github_read",
+          "artifact_materialize",
+          "isolated_write",
+          "script_execute"
+        ],
+        "remote": [
+          "authority_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ],
+        "workspace": [
+          "authority_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ]
+      }
     },
     {
       "id": "D04.uiux",
@@ -215,7 +407,41 @@
       "owner": "AI",
       "outputs": "适用 UI/UX 合同",
       "verification": "有效已确认体验及设计来源",
-      "boundary": "无界面不引入设计阻塞"
+      "boundary": "无界面不引入设计阻塞",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      },
+      "draft_routes": {
+        "isolated": [
+          "authority_read",
+          "github_read",
+          "artifact_materialize",
+          "isolated_write"
+        ],
+        "remote": [
+          "authority_read",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ],
+        "workspace": [
+          "authority_read",
+          "workspace_read",
+          "workspace_write"
+        ]
+      }
     },
     {
       "id": "D04.psc",
@@ -234,7 +460,53 @@
       "owner": "AI",
       "outputs": "项目级 Product Spec 与 PSC",
       "verification": "validator 与 confirm-product-spec",
-      "boundary": "不得重复 PRD 或自批"
+      "boundary": "不得重复 PRD 或自批",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      },
+      "skill_dependencies": [
+        "product-prd"
+      ],
+      "draft_routes": {
+        "isolated": [
+          "authority_read",
+          "github_read",
+          "artifact_materialize",
+          "isolated_write",
+          "script_execute"
+        ],
+        "remote": [
+          "authority_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ],
+        "workspace": [
+          "authority_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ]
+      }
     },
     {
       "id": "D05.arch",
@@ -250,7 +522,26 @@
       "owner": "AI",
       "outputs": "项目架构与必要真实可行性证据",
       "verification": "confirm-architecture",
-      "boundary": "不局部私改全局架构"
+      "boundary": "不局部私改全局架构",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D05.map",
@@ -266,7 +557,26 @@
       "owner": "AI",
       "outputs": "Feature Map 及实际依赖",
       "verification": "confirm-feature-map（map-only）",
-      "boundary": "不从看板阅读顺序推导依赖"
+      "boundary": "不从看板阅读顺序推导依赖",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D05.spec",
@@ -284,7 +594,26 @@
       "owner": "AI",
       "outputs": "适用 Feature Spec 与 AC",
       "verification": "专业规格验证器；只按选定范围",
-      "boundary": "尚无 Plan/Tasks 不伪称已实现"
+      "boundary": "尚无 Plan/Tasks 不伪称已实现",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D06.discovery",
@@ -300,7 +629,26 @@
       "owner": "AI",
       "outputs": "收敛实现方案、必要技术探针",
       "verification": "prepare-feature 及必要上游真实独立验收",
-      "boundary": "阻塞 Feature 不提前内部讨论"
+      "boundary": "阻塞 Feature 不提前内部讨论",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D06.plan",
@@ -318,7 +666,26 @@
       "owner": "AI",
       "outputs": "Plan/Tasks 与有效技术证据",
       "verification": "ready 验证器",
-      "boundary": "不得绕过已确认架构"
+      "boundary": "不得绕过已确认架构",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D06.evals",
@@ -334,7 +701,26 @@
       "owner": "AI",
       "outputs": "AC/PSC 对应用例定义",
       "verification": "用例结构与范围覆盖",
-      "boundary": "定义不是绑定或通过"
+      "boundary": "定义不是绑定或通过",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D06.ready",
@@ -352,7 +738,23 @@
       "owner": "AI",
       "outputs": "真实就绪候选及必要依赖",
       "verification": "prepare/start-feature 实际准入与授权",
-      "boundary": "不自授权正式实施"
+      "boundary": "不自授权正式实施",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read"
+        ]
+      }
     },
     {
       "id": "D07.implement",
@@ -368,7 +770,18 @@
       "owner": "AI",
       "outputs": "获准 Feature 实际工程（存量按 maintain-project）",
       "verification": "真实 start-feature、代码及 Task 结果",
-      "boundary": "不做未授权 Feature 或隐藏 mock"
+      "boundary": "不做未授权 Feature 或隐藏 mock",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "build_test",
+          "workspace_read",
+          "workspace_write"
+        ]
+      }
     },
     {
       "id": "D07.verify",
@@ -385,7 +798,17 @@
       "owner": "AI",
       "outputs": "真实绑定、执行、缺陷回归及完成证据",
       "verification": "Feature complete 验证器及实际检查",
-      "boundary": "不把结构/测试名冒充业务通过"
+      "boundary": "不把结构/测试名冒充业务通过",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "build_test",
+          "workspace_read"
+        ]
+      }
     },
     {
       "id": "D08.accept",
@@ -400,7 +823,17 @@
       "owner": "AI",
       "outputs": "选定范围独立/组合验收证据",
       "verification": "accept-feature / deliver 适用检查及独立证明",
-      "boundary": "不得自签或把自测当独立验收"
+      "boundary": "不得自签或把自测当独立验收",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "build_test",
+          "workspace_read"
+        ]
+      }
     },
     {
       "id": "D08.delivery",
@@ -417,7 +850,22 @@
       "owner": "AI",
       "outputs": "实际可运行交接资料与限制",
       "verification": "真实版本、交付范围与实际运行",
-      "boundary": "不自动部署、签收或扩大范围"
+      "boundary": "不自动部署、签收或扩大范围",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D09.impact",
@@ -431,7 +879,19 @@
       "owner": "AI",
       "outputs": "实际影响、受影响权威源及依赖",
       "verification": "最小影响分析与当前授权",
-      "boundary": "不默认重跑全链"
+      "boundary": "不默认重跑全链",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "workspace_read"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "github_read"
+        ]
+      }
     },
     {
       "id": "D09.change",
@@ -449,7 +909,26 @@
       "owner": "AI",
       "outputs": "受影响的合同、设计或工程增量",
       "verification": "实际专业 Skill 及受影响准入",
-      "boundary": "不跳过受影响正式合同"
+      "boundary": "不跳过受影响正式合同",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read",
+          "workspace_write"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read",
+          "github_write",
+          "git_objects"
+        ]
+      }
     },
     {
       "id": "D09.regression",
@@ -466,7 +945,34 @@
       "owner": "AI",
       "outputs": "最窄充分真实回归证据",
       "verification": "适用现有验证器及证据",
-      "boundary": "不扩大无关检查"
+      "boundary": "不扩大无关检查",
+      "host_routes": {
+        "workspace": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "workspace_read"
+        ],
+        "remote": [
+          "authority_read",
+          "trusted_check_read",
+          "script_execute",
+          "artifact_materialize",
+          "github_read"
+        ]
+      }
     }
-  ]
+  ],
+  "snapshot_compatibility": {
+    "schema": 1,
+    "approved": {
+      "9514f4195c17d7aa9a7cd82a51c1f6b0b6233a92": "092d0f2b165642105be46ed6dea8419cc6cbe195",
+      "81b054901d705f4c6bac8fba9997a4c2bf708773": "e9afcec7ba1cc6548176f1799101cd8242304053",
+      "69c16c9804b36cf42a1a0ecd5b8c61e6a7c008d1": "ed63e3984ac7dbf47998d1b6a1f6a096f35b0d30"
+    },
+    "revoked_commits": [],
+    "revoked_trees": [],
+    "revoked_skill_trees": {}
+  }
 }

@@ -9,7 +9,7 @@ description: 面向 FDE 项目交付，从零创建采用标准骨架的产品�
 
 2.0 默认按 [引导式研发](../workflow-governance/references/guided-development.md) 解释自然语言意图、恢复授权目标及节点合同，主动执行就绪事项；新 AGENTS 模板内置公共入口，存量项目按授权增量迁移。不得由仅初始化请求自动扩大范围。
 
-正式新建/接手先检查独立客户端及实际宿主的 [Skill 版本准入](../workflow-governance/references/skill-version-governance.md)；已安装 Agent 缓存须真实重新发现，不用旧 Skill 内规则冒充独立前置门禁。
+正式新建/接手先检查独立客户端及实际宿主的 [Skill 版本准入](../workflow-governance/references/skill-version-governance.md)；已安装 Agent 缓存须真实重新发现；无本地 checkout 的独立任务采用该协议的可验证远端主动读取路线，不用旧 Skill 内规则冒充独立前置门禁，不以宿主名称或无关设备阻塞任务。
 
 新建、接手及正式研发编排先按同级 workflow-governance 的 [FDE 标准研发流程](../workflow-governance/references/FDE-DEVELOPMENT-WORKFLOW.md) 定位本轮目标与实际依赖；下述初始化及正式实现仍为本 Skill 的专业规则。仅初始化不自动启动后续研发；不新增阶段或审批。
 

@@ -70,3 +70,6 @@
 ## 5. 回归与上线判据
 
 中央确定性反例：有就绪任务却等待、未启动却宣称运行、宿主中断无接续动作、把局部依赖当整体阻塞、用错误责任人发出用户待办、缩减完整目标、暂停误判、完成候选冒充批准。真实跨宿主试运行另核对环境探测、用户首屏行动、实际接续入口、工作区/授权/基线继承、运行回执及跨多个任务的真实实现测试；不能用合成 JSON 或规则文字证明宿主已自动持续执行。发布和项目同步仍独立授权。
+
+
+For host-aware routing use the capability observations and alternative routes defined in the [guided contract](guided-development.md#6-task-admission-and-isolated-draft-routing-22). Four-location audit, distribution upgrades, host maintenance, control maintenance and formal approvals are separate dependency tasks. Reuse existing continuity inventory; only propagate a blocker to its actual dependents. Authorized isolated draft preparation can continue during formal review; never equate it with formal completion. Preserve the actual Git candidate lease/unique writer and re-read base/head before update; a connector with Git object write is not a local checkout or a trusted approval authority. Reuse the original baseline and exact independent evidence, never replay it for a changed candidate. Unknown probes stay pending and actual unavailable dependencies appear in the continuity projection. The current adapter is advisory and does not start any external task.

@@ -63,7 +63,7 @@
 <!-- FDE-GUIDED-ENTRY:2 -->
 ## FDE 2.0 自然语言研发入口
 
-- 默认由 AI 引导研发：用户无需指定 Skill、阶段号或提示词模板。先读实际已安装的 workflow-governance/SKILL.md 及 references/guided-development.md，核对当前目标、真实项目/产物根、实际版本、有效授权和证据。
+- 默认由 AI 引导研发：用户无需指定 Skill、阶段号或提示词模板。先读实际受保护项目状态、中央 Llkwvv/FDE-SKILLS 当前 main 的任务兼容政策（skills/workflow-governance/references/execution-contract.json）及真实 push CI，再读取实际兼容 Skill、有效 AGENTS 和目标依赖。远端使用认证连接器实际读取，不以本机客户端、其他设备或全量同步作为普通任务前置；已有项目更严格的真实保护规则仍优先。
 - “下一步怎么做”“继续”“可以”“带我审阅”等结合上下文理解；已获授权且就绪的工作直接执行，单纯询问/确认不能扩大写入、合并、部署或正式批准权限；明确只读、暂停和局部范围优先。
 - 完整阶段或跨 Skill 目标使用 execution-contract.json 和 guided_workflow.py route 建立完整适用节点投影，前置实测必要能力、按真实依赖接续。各专业 Skill 的正式产物、模板、生成器、实际验收和独立 Guard 保持权威；不自设中间审阅、落盘审批或替代页面。
 - 关键成果用规定的真实入口展示；AI 可继续则通知后立即执行下一动作。最终回复前复用 --exit-check 与 --final-report-check，缺环境如实等价核验并给可执行接续；不冒充宿主强制、后台运行或批准。已确认事项不重复询问，项目专有业务规则、权限及保护路径优先。
@@ -71,7 +71,7 @@
 
 ## 项目接续与阶段准入
 
-- **Skill 使用前版本准入**：使用已安装独立客户端 `fde-skills run -- <Agent命令>` 启动新会话；如宿主只能在会话内检查，先 `fde-skills ensure` 后按实际宿主重新加载/重启，必要时 `fde-skills verify`。严格检查不通过不得使用受阻通用 Skill。遵循 workflow-governance 的 skill-version-governance.md；旧会话缓存、离线与项目远程尚未合并如实报告，独立项目资产、原有业务门禁不变。
+- **Skill 使用前版本准入**：按 workflow-governance 的 skill-version-governance.md 核验实际任务所需项目兼容快照、Skill/依赖、有效指令和工具能力；普通本地 `fde-skills run --task <节点> -- <Agent命令>`，远端用真实认证连接器主动读取。不因无关设备或公共块迁移阻断已准入任务；完整升级、严格审计及正式独立门禁分别执行。获准隔离草案不等于正式准入；禁止改受保护状态、冻结证据或自批。
 
 - **FDE 标准研发流程**：从实际已安装的 `$workflow-governance` Skill 目录读取 `references/FDE-DEVELOPMENT-WORKFLOW.md`，定位本轮 D01–D09 目标、必要依赖及下一专业 Skill；按需读取 skill-mapping、stage-contracts 与 workflow-scenarios。标识仅用于导航，不是新增 Guard 阶段；已有合同可继承，条件路径按需执行，正式准入和独立审批不变。缺 Skill 如实说明并保留现有项目规则。
 

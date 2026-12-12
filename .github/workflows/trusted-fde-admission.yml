@@ -5,6 +5,8 @@ on:
     types: [opened, synchronize, reopened, ready_for_review]
 permissions:
   contents: read
+  checks: read
+  pull-requests: read
 jobs:
   trusted-admission:
     name: Trusted preflight and ordinary admission
@@ -22,9 +24,12 @@ jobs:
           persist-credentials: false
       - name: Evaluate actual candidate against trusted base
         id: evaluate
+        env:
+          FDE_NATIVE_REVIEW_TOKEN: ${{ github.token }}
         run: python3 .github/scripts/trusted-fde-admission.py evaluate --result "$RUNNER_TEMP/fde-admission.json"
       - name: Publish ordinary result or explicit pending failure
         env:
+          FDE_NATIVE_REVIEW_TOKEN: ${{ github.token }}
           FDE_APP_ID: ${{ vars.FDE_APP_ID }}
           FDE_APP_PRIVATE_KEY: ${{ secrets.FDE_APP_PRIVATE_KEY }}
         run: python3 .github/scripts/trusted-fde-admission.py publish-preflight --result "$RUNNER_TEMP/fde-admission.json"

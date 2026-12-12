@@ -968,7 +968,8 @@
     "schema": 1,
     "approved": {
       "9514f4195c17d7aa9a7cd82a51c1f6b0b6233a92": "092d0f2b165642105be46ed6dea8419cc6cbe195",
-      "81b054901d705f4c6bac8fba9997a4c2bf708773": "e9afcec7ba1cc6548176f1799101cd8242304053"
+      "81b054901d705f4c6bac8fba9997a4c2bf708773": "e9afcec7ba1cc6548176f1799101cd8242304053",
+      "69c16c9804b36cf42a1a0ecd5b8c61e6a7c008d1": "ed63e3984ac7dbf47998d1b6a1f6a096f35b0d30"
     },
     "revoked_commits": [],
     "revoked_trees": [],
